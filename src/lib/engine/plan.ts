@@ -12,8 +12,12 @@
  *   rules below,
  * - the house terms to confirm, gathered across menus, one entry per term.
  * The AI writes one thing: the three-sentence synopsis (prompts/plan.md).
- * Every word it names must be printed on the menus; anything else earns
- * one corrected retry (see client.ts), then the plan stops.
+ * Code hands it the facts to write from: how many wines of each color,
+ * the countries and grapes, the cocktails' spirits, and the standouts, such
+ * as the highest priced red by the glass, chosen by code from the menus'
+ * slots (see menu.ts). Every word it names must be printed on the menus or
+ * given in those facts; anything else earns one corrected retry (see
+ * client.ts), then the plan stops.
  *
  * The engine never touches storage. The plan route reads the menus and
  * saves each version, the same split as the reader (decision 52).
@@ -24,7 +28,7 @@ import { z } from "zod";
 import { type AiContent, askForJson } from "@/lib/ai/client";
 import { composePrompt } from "@/lib/ai/prompts";
 import { SCHEMA_VERSION, type Track } from "@/lib/schemas/common";
-import type { Menu, MenuType } from "@/lib/schemas/menu";
+import { type Menu, type MenuItem, type MenuType, uniqueWineNames, type WineColor } from "@/lib/schemas/menu";
 import {
   DEFAULT_PASS_THRESHOLD,
   MAX_ANSWER_LENGTH,
@@ -334,6 +338,9 @@ function sentenceCount(text: string): number {
   return (text.match(/[.!?](?=\s|$)/g) ?? []).length;
 }
 
+/** A price given as a number, which a synopsis never carries: menu prices change. */
+const PRICE_PATTERN = /[$\u20ac\u00a3]\s?\d|\b\d+(\.\d{1,2})?\s?(dollars|usd)\b/i;
+
 /** Problems with synopsis text, whoever wrote it. An empty list means it is fine. */
 export function synopsisProblems(synopsis: string): string[] {
   const problems: string[] = [];
@@ -357,14 +364,32 @@ function tidy(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** Every word the menus print, in matching form: the outlet's name, sections, items, terms, and house terms. */
+/**
+ * Every word the synopsis may use, in matching form: what the menus print
+ * (the outlet's name, sections, items, terms, and house terms), each wine's
+ * teaching name, and the wine and cocktail slots, known values included,
+ * since code hands those to the planner as facts.
+ */
 export function menuWords(outletName: string, menus: readonly Menu[]): string[] {
   const words = [forMatching(outletName)];
   for (const menu of menus) {
+    const wineNames = uniqueWineNames(menu.sections.flatMap((section) => section.items));
     for (const section of menu.sections) {
       words.push(forMatching(section.name));
       for (const item of section.items) {
         words.push(forMatching(item.name), forMatching(item.description));
+        if (item.wine !== null) {
+          const wine = item.wine;
+          words.push(forMatching(wineNames.get(item.itemId) ?? item.name));
+          for (const value of [wine.region?.value, wine.country?.value, ...wine.grapes.map((grape) => grape.value)]) {
+            if (value !== undefined) {
+              words.push(forMatching(value));
+            }
+          }
+        }
+        for (const spirit of item.cocktail?.spirits ?? []) {
+          words.push(forMatching(spirit.category.value));
+        }
       }
     }
     for (const term of menu.terms) {
@@ -419,6 +444,9 @@ export function checkPlannerAnswer(
   if (ADDRESS_PATTERN.test(synopsis) || PHONE_PATTERN.test(synopsis)) {
     problems.push("The synopsis contains a web address, an email address, or a phone number. Leave it out.");
   }
+  if (PRICE_PATTERN.test(synopsis)) {
+    problems.push('The synopsis gives a price. Leave prices out, and say "highest priced" instead.');
+  }
   const unprinted = capitalizedWords(synopsis).filter((name) => !appearsIn(name, words));
   for (const name of unprinted.slice(0, MAX_PROBLEMS_EACH)) {
     problems.push(
@@ -429,21 +457,167 @@ export function checkPlannerAnswer(
   return problems.length === 0 ? { ok: true, value: synopsis } : { ok: false, problems };
 }
 
-/** The menus as the planner sees them: names, descriptions, and tracks only. No prices or allergens. */
+/* The facts the planner writes from, worked out by code */
+
+/** The most countries, grapes, and spirits listed in the facts. */
+const MAX_FACT_VALUES = 8;
+
+const COLOR_LABELS: Readonly<Record<WineColor, string>> = {
+  sparkling: "sparkling",
+  white: "white",
+  rose: "rosé",
+  orange: "orange",
+  red: "red",
+  dessert: "dessert",
+  fortified: "fortified",
+};
+
+/** The colors standouts are chosen from, in the order they are named. */
+const STANDOUT_COLORS: readonly WineColor[] = ["red", "white", "sparkling"];
+
+/** The most standouts a synopsis names. */
+const MAX_STANDOUTS = 3;
+
+export type Standout = {
+  /** As a server says it: "Joseph Drouhin Puligny-Montrachet". */
+  readonly name: string;
+  /** Why it comes first: "our highest priced white by the glass". */
+  readonly note: string;
+};
+
+export type PlannerFacts = {
+  readonly wines: {
+    readonly count: number;
+    readonly colors: Readonly<Record<string, number>>;
+    readonly countries: readonly string[];
+    readonly grapes: readonly string[];
+  } | null;
+  readonly cocktails: {
+    readonly count: number;
+    readonly spirits: readonly string[];
+  } | null;
+  readonly standouts: readonly Standout[];
+};
+
+/** The values seen most often first, each once. */
+function mostCommon(values: readonly string[]): string[] {
+  const counts = new Map<string, { value: string; count: number }>();
+  for (const value of values) {
+    const key = forMatching(value);
+    const entry = counts.get(key) ?? { value, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, MAX_FACT_VALUES)
+    .map((entry) => entry.value);
+}
+
+/** The item with the highest price, the first one on the menu when two tie. */
+function highestPriced(items: readonly MenuItem[], price: (item: MenuItem) => number | null): MenuItem | null {
+  let best: MenuItem | null = null;
+  let bestPrice = -1;
+  for (const item of items) {
+    const value = price(item);
+    if (value !== null && value > bestPrice) {
+      best = item;
+      bestPrice = value;
+    }
+  }
+  return best;
+}
+
+/**
+ * What the planner is told about the menus as a whole, all counted and
+ * compared by code: the wines by color, country, and grape, the cocktails'
+ * spirits, and the standouts. The AI never counts or compares prices
+ * itself, and is never given a price.
+ */
+export function plannerFacts(menus: readonly Menu[]): PlannerFacts {
+  const items = menus.flatMap((menu) => menu.sections.flatMap((section) => section.items));
+  // Each wine's teaching name, unique within its own menu, as the planner sees it.
+  const nameOf = new Map<MenuItem, string>();
+  for (const menu of menus) {
+    const menuItems = menu.sections.flatMap((section) => section.items);
+    const names = uniqueWineNames(menuItems);
+    for (const item of menuItems) {
+      nameOf.set(item, names.get(item.itemId) ?? item.name);
+    }
+  }
+  const wines = items.filter((item) => item.wine !== null);
+  const cocktails = items.filter((item) => item.cocktail !== null);
+
+  const colors: Record<string, number> = {};
+  for (const item of wines) {
+    const color = item.wine?.color?.value;
+    if (color !== undefined) {
+      const label = COLOR_LABELS[color];
+      colors[label] = (colors[label] ?? 0) + 1;
+    }
+  }
+  const standouts: Standout[] = [];
+  const byGlass = wines.some((item) => (item.wine?.glassPrice ?? null) !== null);
+  for (const color of STANDOUT_COLORS) {
+    const ofColor = wines.filter((item) => item.wine?.color?.value === color);
+    const best = highestPriced(ofColor, (item) => (byGlass ? (item.wine?.glassPrice ?? null) : (item.wine?.bottlePrice ?? null)));
+    if (best !== null) {
+      standouts.push({
+        name: nameOf.get(best) ?? best.name,
+        note: `our highest priced ${COLOR_LABELS[color]} ${byGlass ? "by the glass" : "bottle"}`,
+      });
+    }
+  }
+  const bestCocktail = highestPriced(cocktails, (item) => item.price.amount);
+  if (bestCocktail !== null) {
+    standouts.splice(Math.min(2, standouts.length), 0, { name: bestCocktail.name, note: "our highest priced cocktail" });
+  }
+
+  return {
+    wines:
+      wines.length === 0
+        ? null
+        : {
+            count: wines.length,
+            colors,
+            countries: mostCommon(wines.flatMap((item) => (item.wine?.country ? [item.wine.country.value] : []))),
+            grapes: mostCommon(wines.flatMap((item) => item.wine?.grapes.map((grape) => grape.value) ?? [])),
+          },
+    cocktails:
+      cocktails.length === 0
+        ? null
+        : {
+            count: cocktails.length,
+            spirits: mostCommon(cocktails.flatMap((item) => item.cocktail?.spirits.map((spirit) => spirit.category.value) ?? [])),
+          },
+    standouts: standouts.slice(0, MAX_STANDOUTS),
+  };
+}
+
+/**
+ * The menus as the planner sees them: the facts code worked out, then each
+ * item's name, description, and track, with a wine's teaching name. No item
+ * prices or allergens.
+ */
 function plannerContent(outletName: string, menus: readonly Menu[]): AiContent[] {
   const data = {
     restaurant: outletName,
-    menus: menus.map((menu) => ({
-      type: MENU_TYPE_LABELS[menu.menuType],
-      sections: menu.sections.map((section) => ({
-        name: section.name,
-        items: section.items.map((item) => ({
-          name: item.name,
-          description: item.description.slice(0, MAX_DESCRIPTION_SENT),
-          track: item.track,
+    facts: plannerFacts(menus),
+    menus: menus.map((menu) => {
+      const wineNames = uniqueWineNames(menu.sections.flatMap((section) => section.items));
+      return {
+        type: MENU_TYPE_LABELS[menu.menuType],
+        sections: menu.sections.map((section) => ({
+          name: section.name,
+          items: section.items.map((item) => ({
+            name: item.name,
+            ...(item.wine === null ? {} : { teachingName: wineNames.get(item.itemId) ?? item.name }),
+            description: item.description.slice(0, MAX_DESCRIPTION_SENT),
+            track: item.track,
+          })),
         })),
-      })),
-    })),
+      };
+    }),
   };
   return [{ kind: "text", text: `The restaurant's menus, as data:\n${JSON.stringify(data)}` }];
 }

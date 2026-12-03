@@ -273,26 +273,92 @@ export function itemsWithConsumerAdvisory(menu: Menu): MenuItem[] {
   return allItems(menu).filter((item) => item.consumerAdvisory);
 }
 
+/** Lowercase letters and numbers only, for telling whether a name already says a word. */
+function nameWords(text: string): string {
+  return ` ${text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `;
+}
+
 /**
- * A wine's name the way a sommelier says it aloud, with its accents:
- * the producer, then the wine's own name, or its place, or its grape.
- * "Nino Franco Rustico", "Joseph Drouhin Puligny-Montrachet". Without a
- * producer, the wine's own name leads: "Les Cadrans de Lassègue
- * Saint-Émilion Grand Cru". The item's printed name when the slots hold
- * neither.
+ * Label terms that are never a wine's own name, even when the reader puts
+ * one there: they say how a wine was made or aged, not which wine it is.
+ */
+const LABEL_TERMS: ReadonlySet<string> = new Set(
+  [
+    "vieilles vignes",
+    "old vine",
+    "old vines",
+    "reserve",
+    "reserva",
+    "riserva",
+    "gran reserva",
+    "grand cru",
+    "premier cru",
+    "1er cru",
+    "brut",
+    "extra brut",
+    "brut nature",
+    "crianza",
+    "classico",
+    "superiore",
+  ].map((term) => nameWords(term)),
+);
+
+/**
+ * A wine's full teaching name, with its accents: producer, the wine's own
+ * name, its place, and its grape when it has one, each said once. "Caymus
+ * Napa Valley Cabernet Sauvignon" and "Caymus California Cabernet
+ * Sauvignon" stay apart, and "Joseph Drouhin Puligny-Montrachet
+ * Chardonnay" names the grape a new server may not know. A blend of
+ * several grapes is named without them: "Domaines Ott By Ott
+ * Côtes-de-Provence". A label term in the wine-name slot, such as Vieilles
+ * Vignes, is left out of the name; it is taught as a term. The item's
+ * printed name when the slots hold neither a producer nor a wine name. On a list, use uniqueWineNames, which also
+ * keeps two wines that would share a name apart.
  */
 export function spokenWineName(item: Pick<MenuItem, "name" | "wine">): string {
   const wine = item.wine;
-  if (wine === null) {
+  const wineName = wine?.wineName ?? null;
+  const ownName = wineName === null || LABEL_TERMS.has(nameWords(wineName)) ? null : wineName;
+  if (wine === null || (wine.producer === null && ownName === null)) {
     return item.name;
   }
-  const first = wine.producer ?? wine.wineName;
-  if (first === null) {
-    return item.name;
+  const parts: string[] = [];
+  const grape = wine.grapes.length === 1 ? (wine.grapes[0]?.value ?? null) : null;
+  for (const part of [wine.producer, ownName, wine.appellation, grape]) {
+    if (part !== null && !nameWords(parts.join(" ")).includes(nameWords(part))) {
+      parts.push(part);
+    }
   }
-  const second =
-    (wine.producer === null ? null : wine.wineName) ?? wine.appellation ?? wine.grapes[0]?.value ?? null;
-  return second === null ? first : `${first} ${second}`;
+  return parts.join(" ");
+}
+
+/**
+ * Teaching names for the wines on a list, by item, each one unique. When
+ * two wines would share a name, the vintage is added ("Caymus Napa Valley
+ * Cabernet Sauvignon 2022"); when that is not enough, the printed name is
+ * used.
+ */
+export function uniqueWineNames(items: readonly Pick<MenuItem, "itemId" | "name" | "wine">[]): Map<string, string> {
+  const wines = items.filter((item) => item.wine !== null);
+  const count = (names: readonly string[], name: string) => names.filter((other) => other === name).length;
+
+  const first = wines.map((item) => spokenWineName(item));
+  const second = wines.map((item, index) => {
+    const name = first[index] ?? item.name;
+    const vintage = item.wine?.vintage ?? null;
+    return count(first, name) > 1 && vintage !== null ? `${name} ${vintage}` : name;
+  });
+  const names = new Map<string, string>();
+  wines.forEach((item, index) => {
+    const name = second[index] ?? item.name;
+    names.set(item.itemId, count(second, name) > 1 ? item.name : name);
+  });
+  return names;
 }
 
 /** The tracks this menu covers, decided by its items, not by its type. */

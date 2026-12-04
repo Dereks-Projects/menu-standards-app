@@ -2,10 +2,10 @@
  * Location: menu-standards-app/src/app/admin/page.tsx
  *
  * The command screen, at /admin: every group and outlet, where each one
- * stands, and the way into each outlet's work. It starts in Phase 4 with
- * groups, outlets, menus read, and program status, and gains a column or
- * panel as each later phase adds a stage (plan, build, checker flags,
- * links, cost). Phase 8 completes it.
+ * stands, and the way into each outlet's work. It started in Phase 4 with
+ * groups, outlets, menus read, and program status, gained plan status in
+ * Phase 5, and gains a column or panel as each later phase adds a stage
+ * (build, checker flags, links, cost). Phase 8 completes it.
  *
  * Locked. The password gate (src/proxy.ts) checks first, and this page
  * checks the pass again itself (decision 18a). The gate is a door and a
@@ -13,9 +13,11 @@
  *
  * Where the numbers come from:
  * - Groups and outlets: the index (src/lib/storage/index-store.ts).
- * - Menus read: the reader's saved records in storage, counted on every
- *   visit (src/lib/storage/blob.ts). If counting fails, the page still
- *   shows every group and says the counts are unavailable.
+ * - Menus read and plan: one listing of storage on every visit counts each
+ *   outlet's reader records and finds its latest plan version
+ *   (src/lib/storage/blob.ts); each latest plan is then read for its status
+ *   (src/lib/storage/plan-store.ts). If any of this fails, the page still
+ *   shows every group and says the figures are unavailable.
  * - Program: whether the outlet has a program yet. Programs arrive in
  *   Phase 6, so every outlet shows "Not built yet" for now.
  *
@@ -26,9 +28,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { requireUnlocked } from "@/lib/auth/guard";
+import type { PlanStatus } from "@/lib/schemas/plan";
 import { type Group, type GroupKind, groupPath, type Outlet, outletPath } from "@/lib/schemas/tenant";
-import { countMenuRecords, outletCountKey } from "@/lib/storage/blob";
+import { outletCountKey, summarizeOutletFiles } from "@/lib/storage/blob";
 import { readIndex } from "@/lib/storage/index-store";
+import { readPlanVersion } from "@/lib/storage/plan-store";
 
 import styles from "./Admin.module.css";
 
@@ -82,12 +86,47 @@ function activeGroups(groups: readonly Group[], outlets: readonly Outlet[]): Gro
     .map((group) => ({ group, outlets: outletsByGroup.get(group.slug) ?? [] }));
 }
 
-/** Menus read per outlet, or null when storage could not be counted. */
-async function loadMenuCounts(): Promise<ReadonlyMap<string, number> | null> {
+type OutletStanding = {
+  readonly menusRead: number;
+  /** The latest plan's status and version, or null when the outlet has no plan. */
+  readonly plan: { readonly status: PlanStatus; readonly version: number } | null;
+};
+
+const PLAN_LABELS: Readonly<Record<PlanStatus, string>> = {
+  draft: "Draft",
+  approved: "Approved",
+};
+
+function planLabel(standing: OutletStanding | undefined): string {
+  const plan = standing?.plan ?? null;
+  return plan === null ? "Not started" : `${PLAN_LABELS[plan.status]}, version ${plan.version}`;
+}
+
+/**
+ * Menus read and the latest plan for every active outlet, keyed by
+ * outletCountKey, or null when storage could not be read.
+ */
+async function loadStandings(entries: readonly GroupEntry[]): Promise<ReadonlyMap<string, OutletStanding> | null> {
   try {
-    return await countMenuRecords();
+    const figures = await summarizeOutletFiles();
+    const standings = new Map<string, OutletStanding>();
+    await Promise.all(
+      entries.flatMap(({ group, outlets }) =>
+        outlets.map(async (outlet) => {
+          const key = outletCountKey(group.slug, outlet.slug);
+          const found = figures.get(key);
+          const version = found?.latestPlanVersion ?? null;
+          const plan = version === null ? null : await readPlanVersion(group.slug, outlet.slug, version);
+          standings.set(key, {
+            menusRead: found?.menusRead ?? 0,
+            plan: plan === null ? null : { status: plan.status, version: plan.version },
+          });
+        }),
+      ),
+    );
+    return standings;
   } catch (error) {
-    console.error("Counting menu records failed.", error);
+    console.error("Loading outlet figures failed.", error);
     return null;
   }
 }
@@ -95,22 +134,13 @@ async function loadMenuCounts(): Promise<ReadonlyMap<string, number> | null> {
 export default async function AdminPage() {
   await requireUnlocked(PAGE_PATH);
 
-  const [index, menuCounts] = await Promise.all([readIndex(), loadMenuCounts()]);
-
+  const index = await readIndex();
   const entries = activeGroups(index.groups, index.outlets);
+  const standings = await loadStandings(entries);
+
   const outletTotal = entries.reduce((total, entry) => total + entry.outlets.length, 0);
   const menuTotal =
-    menuCounts === null
-      ? null
-      : entries.reduce(
-          (total, entry) =>
-            total +
-            entry.outlets.reduce(
-              (sum, outlet) => sum + (menuCounts.get(outletCountKey(entry.group.slug, outlet.slug)) ?? 0),
-              0,
-            ),
-          0,
-        );
+    standings === null ? null : [...standings.values()].reduce((total, standing) => total + standing.menusRead, 0);
 
   return (
     <section className={styles.page}>
@@ -132,9 +162,9 @@ export default async function AdminPage() {
           </p>
         )}
 
-        {menuCounts === null && (
+        {standings === null && (
           <p className={styles.notice} role="status">
-            Menu counts could not be loaded right now. Refresh the page to try again.
+            Menu counts and plans could not be loaded right now. Refresh the page to try again.
           </p>
         )}
 
@@ -164,8 +194,9 @@ export default async function AdminPage() {
                   ) : (
                     <ul className={styles.outlets}>
                       {outlets.map((outlet) => {
-                        const menusRead = menuCounts?.get(outletCountKey(group.slug, outlet.slug)) ?? 0;
+                        const standing = standings?.get(outletCountKey(group.slug, outlet.slug));
                         const name = isSingle ? group.name : outlet.name;
+                        const outletAdminPath = adminOutletPath(group.slug, outlet.slug);
                         return (
                           <li
                             key={outlet.outletId}
@@ -174,7 +205,7 @@ export default async function AdminPage() {
                             {!isSingle && (
                               <div className={styles.outletName}>
                                 <span className={styles.outletTitle}>{outlet.name}</span>
-                                <code className={styles.address}>{adminOutletPath(group.slug, outlet.slug)}</code>
+                                <code className={styles.address}>{outletAdminPath}</code>
                                 {outlet.description !== "" && (
                                   <span className={styles.description}>{outlet.description}</span>
                                 )}
@@ -183,20 +214,33 @@ export default async function AdminPage() {
                             <dl className={styles.status}>
                               <div className={styles.statusItem}>
                                 <dt>Menus read</dt>
-                                <dd>{menuCounts === null ? "Unavailable" : menusRead}</dd>
+                                <dd>{standings === null ? "Unavailable" : (standing?.menusRead ?? 0)}</dd>
+                              </div>
+                              <div className={styles.statusItem}>
+                                <dt>Plan</dt>
+                                <dd>{standings === null ? "Unavailable" : planLabel(standing)}</dd>
                               </div>
                               <div className={styles.statusItem}>
                                 <dt>Program</dt>
                                 <dd>{outlet.currentProgramId === null ? "Not built yet" : "Built"}</dd>
                               </div>
                             </dl>
-                            <Link
-                              href={`${adminOutletPath(group.slug, outlet.slug)}/upload`}
-                              className={styles.uploadLink}
-                              aria-label={`Upload menus for ${name}`}
-                            >
-                              Upload menus
-                            </Link>
+                            <div className={styles.outletLinks}>
+                              <Link
+                                href={`${outletAdminPath}/upload`}
+                                className={styles.secondaryLink}
+                                aria-label={`Upload menus for ${name}`}
+                              >
+                                Upload menus
+                              </Link>
+                              <Link
+                                href={`${outletAdminPath}/plan`}
+                                className={styles.planLink}
+                                aria-label={`Open the plan for ${name}`}
+                              >
+                                Open plan
+                              </Link>
+                            </div>
                           </li>
                         );
                       })}

@@ -3,7 +3,8 @@
  *
  * The upload screen for one outlet, at /admin/{group}/{outlet}/upload. Menus
  * are added here, and each one is read as soon as it arrives. The fields
- * live in src/components/upload/.
+ * live in src/components/upload/. Once the menus are read, the link at the
+ * bottom leads to the outlet's plan screen.
  *
  * Locked. The password gate (src/proxy.ts) checks first, and this page
  * checks the pass again itself (decision 18a). The gate is a door and a
@@ -18,6 +19,7 @@
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { OtherMenuField } from "@/components/upload/OtherMenuField";
@@ -90,6 +92,11 @@ export default async function UploadPage({ params }: UploadPageProps) {
           />
           <OtherMenuField groupSlug={groupSlug} outletSlug={outletSlug} />
         </div>
+
+        <p className={styles.lead}>
+          When every file shows its item count,{" "}
+          <Link href={`/admin/${groupSlug}/${outletSlug}/plan`}>continue to the plan</Link>.
+        </p>
       </div>
     </section>
   );

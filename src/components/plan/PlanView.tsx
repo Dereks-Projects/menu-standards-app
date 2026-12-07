@@ -7,6 +7,7 @@
  * by src/app/api/plan/route.ts as a new version.
  *
  * What the screen shows, top to bottom:
+ * 0. The outlet's navigation bar (src/components/outlet/OutletNav.tsx).
  * 1. Four numbers: menu items, key terms, house terms to confirm, and study
  *    time per person.
  * 2. The synopsis: three sentences, the way a chef would describe the menu.
@@ -21,6 +22,11 @@
  * and the pass mark carry over. An approved plan is locked. Start a new
  * plan makes a new draft from it, and the approved version stays on record.
  *
+ * A plan uses one read of each menu file (decision 76). Checking a read
+ * unchecks the same file's other reads, and each read that is not the
+ * newest is labeled "older read." The planner enforces the same rule on
+ * the server (src/lib/engine/plan.ts).
+ *
  * Every reply from the route is checked against PlanSchema before it is
  * shown. The browser warns before leaving the page with unsaved changes or
  * while a plan is being written.
@@ -33,6 +39,7 @@ import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { OutletNav } from "@/components/outlet/OutletNav";
 import { UNLOCK_PATH } from "@/lib/auth/access";
 import type { PlanChanges } from "@/lib/engine/plan";
 import type { Track } from "@/lib/schemas/common";
@@ -43,10 +50,12 @@ import {
   MAX_PLAN_MENUS,
   MAX_SYNOPSIS_LENGTH,
   MIN_PASS_THRESHOLD,
+  menuFileKey,
   type Plan,
   type PlanHouseTerm,
   PlanSchema,
   type PlanTrack,
+  repeatedMenuFile,
 } from "@/lib/schemas/plan";
 
 import styles from "./Plan.module.css";
@@ -170,6 +179,37 @@ function includedIds(plan: Plan): string[] {
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   const set = new Set(a);
   return set.size === new Set(b).size && b.every((id) => set.has(id));
+}
+
+/** The newest read of each menu file, by menuId. Every other read is an older read. */
+function newestReadIds(menus: readonly MenuChoice[]): Set<string> {
+  const newest = new Map<string, MenuChoice>();
+  for (const menu of menus) {
+    const key = menuFileKey(menu);
+    const kept = newest.get(key);
+    if (kept === undefined || menu.readAt.localeCompare(kept.readAt) > 0) {
+      newest.set(key, menu);
+    }
+  }
+  return new Set([...newest.values()].map((menu) => menu.menuId));
+}
+
+/**
+ * The selection after one menu is checked or unchecked. Checking a read
+ * unchecks every other read of the same file, so a plan always uses one
+ * read of each file (decision 76).
+ */
+function toggledSelection(menus: readonly MenuChoice[], selected: readonly string[], menuId: string): string[] {
+  if (selected.includes(menuId)) {
+    return selected.filter((id) => id !== menuId);
+  }
+  const chosen = menus.find((menu) => menu.menuId === menuId);
+  if (chosen === undefined) {
+    return [...selected];
+  }
+  const key = menuFileKey(chosen);
+  const sameFile = new Set(menus.filter((menu) => menuFileKey(menu) === key).map((menu) => menu.menuId));
+  return [...selected.filter((id) => !sameFile.has(id)), menuId];
 }
 
 /* Wording */
@@ -297,11 +337,14 @@ function MenuList({
   readonly legend: string;
 }) {
   const hasWineList = menus.some((menu) => menu.menuType === "wine_list");
+  const newest = newestReadIds(menus);
+  const hasOlderReads = newest.size < menus.length;
   return (
     <fieldset className={styles.menuChoices}>
       <legend className={styles.sectionTitle}>{legend}</legend>
       <p className={styles.sectionLead}>
-        Choose up to {MAX_PLAN_MENUS}. When a menu was read more than once, choose the newest read.
+        Choose up to {MAX_PLAN_MENUS}, one read of each menu file.
+        {hasOlderReads && " Checking a read unchecks the same file's other reads."}
         {hasWineList && " The full wine list is left out unless you include it."}
       </p>
       <ul className={styles.menuRows}>
@@ -319,6 +362,7 @@ function MenuList({
                 <span className={styles.menuName}>{menu.fileName}</span>
                 <span className={styles.menuFacts}>
                   {MENU_TYPE_LABELS[menu.menuType]}, {plural(menu.items, "item")}, read <When iso={menu.readAt} dateOnly />
+                  {!newest.has(menu.menuId) && ", older read"}
                 </span>
               </span>
             </label>
@@ -554,9 +598,7 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
   }
 
   function toggleMenu(menuId: string) {
-    setSelected((current) =>
-      current.includes(menuId) ? current.filter((id) => id !== menuId) : [...current, menuId],
-    );
+    setSelected((current) => toggledSelection(menus, current, menuId));
   }
 
   function updateTerm(term: PlanHouseTerm, change: Partial<TermEdit>) {
@@ -573,12 +615,16 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
 
   const isBusy = busy !== null;
   const tooManyMenus = selected.length > MAX_PLAN_MENUS;
+  const repeatedChoice = repeatedMenuFile(menus.filter((menu) => selected.includes(menu.menuId)));
   const menuMessage =
     selected.length === 0
       ? "Choose at least one menu."
       : tooManyMenus
         ? `Choose at most ${MAX_PLAN_MENUS} menus; ${selected.length} are chosen.`
-        : null;
+        : repeatedChoice !== null
+          ? `Choose one read of ${repeatedChoice.fileName}.`
+          : null;
+  const nav = <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="plan" />;
 
   /* No plan yet, or starting a new one from an approved plan */
 
@@ -587,6 +633,7 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
     return (
       <section className={styles.page}>
         <div className={styles.card}>
+          {nav}
           <h1 className={styles.title}>{isNew ? "Make the plan" : "Start a new plan"}</h1>
           <p className={styles.place}>{place}</p>
           <p className={styles.lead}>
@@ -642,23 +689,27 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
   const synopsisLength = edits.synopsis.trim().length;
   const menusChanged = !sameIds(selected, includedIds(plan));
   const builtFrom = plan.menus.filter((menu) => menu.included);
+  const repeatedInPlan = repeatedMenuFile(builtFrom);
   const statusId = `${fieldId}-status`;
   const synopsisId = `${fieldId}-synopsis`;
   const passMarkId = `${fieldId}-pass`;
   const approveReasonId = `${fieldId}-approve-reason`;
 
   const approveReason =
-    waiting > 0
-      ? `Answer or leave out ${plural(waiting, "house term")} to approve.`
-      : passMark === null
-        ? `Set the pass mark to a whole number from ${MIN_PASS_THRESHOLD} to ${MAX_PASS_THRESHOLD} to approve.`
-        : synopsisLength === 0
-          ? "Write a synopsis to approve."
-          : null;
+    repeatedInPlan !== null
+      ? `This plan uses two reads of ${repeatedInPlan.fileName}. Use Adjust plan to keep one, then approve.`
+      : waiting > 0
+        ? `Answer or leave out ${plural(waiting, "house term")} to approve.`
+        : passMark === null
+          ? `Set the pass mark to a whole number from ${MIN_PASS_THRESHOLD} to ${MAX_PASS_THRESHOLD} to approve.`
+          : synopsisLength === 0
+            ? "Write a synopsis to approve."
+            : null;
 
   return (
     <section className={styles.page}>
       <div className={styles.card}>
+        {nav}
         <div className={styles.top}>
           <div>
             <h1 className={styles.title}>Plan</h1>

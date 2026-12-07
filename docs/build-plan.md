@@ -124,6 +124,7 @@ Settings first, then two tranches of files, then a light test and Milestone 1. C
 - [x] `tsx` 4.23.15, a development tool only
 - [x] `scripts/read-menu.ts`: runs the reader on a menu in `private/`, saves results to `private/results/`, and compares two models with `--compare` (decision 57)
 - [x] Trick-test menus, made for a fictional restaurant: a PDF with visible and hidden instructions, and a specials-board photo with a visible one
+- [x] `trick-btg.pdf`: a by-the-glass trick list with a visible note to the AI, hidden white text, and 2-point text, added December 3, 2026 for the wine slots and passed (decision 75). Run it whenever the reader changes: `pnpm exec tsx scripts/read-menu.ts private/trick-btg.pdf by_the_glass`
 
 ### Testing
 - [x] Light test: `pnpm lint` and `pnpm build` pass, one real menu read end to end, and the trick test
@@ -169,14 +170,36 @@ A minimal "new group" form comes first, because every upload belongs to an outle
 
 ---
 
-## Phase 5: Planner and plan screen
+## Phase 5: Planner and plan screen (complete)
 
-- [ ] `src/lib/ai/prompts/plan.md`
-- [ ] `src/lib/engine/plan.ts`
-- [ ] `src/app/api/plan/route.ts`
-- [ ] `src/app/admin/[group]/[outlet]/plan/page.tsx`
-- [ ] `src/components/plan/`: four numbers, synopsis, house terms to confirm (inline answers), what gets built (by track), Adjust and Approve
-- [ ] Approval saves the approved plan as a version
+Closed December 7, 2026 (decision 79). On November 3, 2026, the phase grew with a drop-in exercise: the reader and the synopsis were sharpened so the AI is a scalpel, not a sword (decisions 69 to 75).
+
+### Plan (done)
+- [x] `src/lib/schemas/plan.ts`: the plan's shape (menus, synopsis, house terms, what gets built by track, pass mark, versions), and the one-read-per-file rule shared by the planner and the plan screen (decisions 68 and 76)
+- [x] `src/lib/ai/prompts/plan.md`: the planner writes three sentences from the facts code gives it (decision 69)
+- [x] `src/lib/ai/prompts.ts`: the plan prompt added to the approved list
+- [x] `src/lib/engine/plan.ts`: the build counts, house terms, facts and standouts, synopsis checks, versions, and approval (decisions 68, 69, and 76)
+- [x] `src/lib/storage/blob.ts` and `src/lib/storage/plan-store.ts`: each plan version saved once and never overwritten; each outlet's menus and latest plan read for the screens
+- [x] `src/app/api/plan/route.ts`: make, save, and approve; checks the pass, that the request came from this site, the outlet, and that no newer version was saved in the meantime
+- [x] `next.config.ts`: bundles the prompt files with the plan route
+- [x] `src/app/admin/[group]/[outlet]/plan/page.tsx`: the plan screen for one outlet
+- [x] `src/components/plan/PlanView.tsx` and `Plan.module.css`: four numbers, synopsis, house terms to confirm (inline answers), what gets built (by track), pass mark, Adjust, Approve, and Start a new plan
+- [x] Approval saves the approved plan as a version and locks it
+- [x] `src/app/admin/page.tsx` and `Admin.module.css`: plan status and an Open plan button for each outlet (decision 63)
+- [x] `src/app/admin/[group]/[outlet]/upload/page.tsx`: a link on to the plan once every file is read
+
+### Drop-in: a sharper reader and synopsis (done)
+- [x] `src/lib/schemas/menu.ts`: wine and cocktail slots, each detail marked printed or known, and teaching names (decisions 70 and 73)
+- [x] `src/lib/engine/read.ts`: code checks every slot against the menu's own words, asks once more for missing slots, then notes what is still missing (decision 70)
+- [x] `src/lib/engine/accents.ts`: accents in three layers (decision 72)
+- [x] `read-base.md`, `read-btg.md`, `read-wine-list.md`, and `read-cocktail.md`: slot rules, practical wine knowledge, and accents (decisions 71 and 72)
+- [x] `scripts/read-menu.ts`: prints each wine's and cocktail's slots, with known details marked
+- [x] Tested December 3, 2026: `btg.png` read in full with every accent and teaching name right, and `trick-btg.pdf` refused (decision 75)
+
+### Navigation and one read per file (done)
+- [x] `src/components/outlet/OutletNav.tsx` and `OutletNav.module.css`: the navigation bar on the upload and plan screens (decision 77)
+- [x] One read of each menu file: the plan screen unchecks a file's other reads, and the planner refuses two (decision 76)
+- [x] Verified live: Test Kitchen's plan approved as version 3 and shown on the command screen (December 4, 2026); the navigation bar and the automatic uncheck checked on the live site (December 7, 2026)
 
 ---
 
@@ -186,7 +209,12 @@ A minimal "new group" form comes first, because every upload belongs to an outle
 - [ ] Builder prompts: `build-course.md`, `build-flashcards.md`, `build-roleplay.md`, `build-quiz.md`, `build-exam.md`, `build-preshift.md`
 - [ ] `src/lib/ai/prompts/check.md`
 - [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
-- [ ] `src/lib/engine/quiz-templates.ts`: quiz questions from menu fields, no AI
+- [ ] `src/lib/engine/quiz-templates.ts`: quiz questions built by code from the reader's slots, no AI (decision 74)
+  - A price comparison on every quiz: the most expensive red, white, and sparkling by the glass, and the most expensive cocktail
+  - Wines: the difference between two wines of the same grape, and who produces each grape on the list
+  - Cocktails: which cocktails carry a spirit, the brand in a named cocktail, and the serve style as multiple choice (neat, rocks, one rock, Collins)
+- [ ] Style words printed on a menu (Prosecco, Champagne, Crémant) taught to every server, alongside each producer (decision 74)
+- [ ] Every wine shown and taught by its teaching name, with its label terms taught too (decision 73)
 - [ ] `src/lib/engine/service-match.ts`: attaches service library entries, no AI
 - [ ] `src/lib/schemas/program.ts`: course cards carry the raw or undercooked warning (decision 51)
 - [ ] `src/lib/engine/allergen-lock.ts`: copies allergens and the raw or undercooked warning from the reader, overwriting anything a builder wrote
@@ -205,6 +233,8 @@ A minimal "new group" form comes first, because every upload belongs to an outle
 One set of pages with two modes: your workspace (editable) and the manager link (read only).
 
 - [ ] `src/app/admin/[group]/[outlet]/page.tsx`: the program home
+- [ ] `src/components/outlet/OutletNav.tsx`: the program screens join the navigation bar's tabs (decision 77)
+- [ ] Navnotes: short notes on each screen saying what is happening and what to do next, attached to the navigation bar (decision 77)
 - [ ] `src/components/ui/`: shared building blocks (button, field, card, status badge), added once two screens need the same piece (decision 67)
 - [ ] `src/components/program/FormatTiles.tsx`: course, flashcards, role play, quizzes, exam, foundations
 - [ ] `src/components/program/TrackToggle.tsx`: All, Food, Beverage
@@ -228,6 +258,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 
 - [ ] `src/app/admin/page.tsx`: complete the command screen, started in Phase 4 (decision 63)
   - Every group and outlet with program status (done in Phase 4, with menus read)
+  - Plan status and an Open plan button for each outlet (done in Phase 5)
   - All open flags, every link and its status, demo days remaining
   - Cost per build, last menu upload
 - [ ] Edit, archive, or delete groups and outlets (requested October 12, 2026; none of this exists yet)

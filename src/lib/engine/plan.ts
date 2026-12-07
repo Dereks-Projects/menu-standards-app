@@ -7,7 +7,8 @@
  * Code does almost all of the work, so the plan comes out the same every
  * time for the same menus:
  * - which menus are included: the newest read of each file, without the
- *   full wine list, unless the manager chooses,
+ *   full wine list, unless the manager chooses, and never two reads of
+ *   the same file (decision 76),
  * - the four numbers and what gets built for each track, from the fixed
  *   rules below,
  * - the house terms to confirm, gathered across menus, one entry per term.
@@ -31,17 +32,20 @@ import { SCHEMA_VERSION, type Track } from "@/lib/schemas/common";
 import { type Menu, type MenuItem, type MenuType, uniqueWineNames, type WineColor } from "@/lib/schemas/menu";
 import {
   DEFAULT_PASS_THRESHOLD,
+  includedMenus,
   MAX_ANSWER_LENGTH,
   MAX_LISTED_MENUS,
   MAX_PASS_THRESHOLD,
   MAX_PLAN_MENUS,
   MAX_SYNOPSIS_LENGTH,
   MIN_PASS_THRESHOLD,
+  menuFileKey,
   type Plan,
   type PlanHouseTerm,
   type PlanMenu,
   PlanSchema,
   type PlanTrack,
+  repeatedMenuFile,
 } from "@/lib/schemas/plan";
 
 /* Build rules: what gets built, from what the menus hold */
@@ -141,10 +145,16 @@ function byNewest(menus: readonly Menu[]): Menu[] {
   return [...menus].sort((a, b) => b.readAt.localeCompare(a.readAt));
 }
 
+/** The menu file a read came from, in the shape menuFileKey and repeatedMenuFile take. */
+function fileOf(menu: Menu): { menuType: MenuType; fileName: string } {
+  return { menuType: menu.menuType, fileName: menu.sourceFile.fileName };
+}
+
 /**
  * The menus a new plan includes unless the manager chooses: the newest
  * read of each file, so reading a menu twice never counts it twice. At most
- * MAX_PLAN_MENUS, newest first.
+ * MAX_PLAN_MENUS, newest first. A plan never uses two reads of one file;
+ * createPlan and approvePlan refuse it (decision 76).
  *
  * A full wine list is left out until the manager includes it (product rule:
  * wines by the glass by default, the full list by choice). If a wine list
@@ -154,7 +164,7 @@ export function defaultMenuSelection(menus: readonly Menu[]): string[] {
   const seen = new Set<string>();
   const chosen: string[] = [];
   for (const menu of byNewest(menus)) {
-    const key = `${menu.menuType}|${menu.sourceFile.fileName.toLowerCase()}`;
+    const key = menuFileKey(fileOf(menu));
     if (menu.menuType === "wine_list" || seen.has(key)) {
       continue;
     }
@@ -673,6 +683,14 @@ function checkCreateInput(input: CreatePlanInput): Set<string> {
   if ([...included].some((menuId) => !known.has(menuId))) {
     throw new PlanRuleError("A chosen menu was not found for this outlet.");
   }
+  // One read of each menu file (decision 76): two reads of one file would
+  // teach the same menu twice, and the two reads can disagree.
+  const repeated = repeatedMenuFile(input.menus.filter((menu) => included.has(menu.menuId)).map(fileOf));
+  if (repeated !== null) {
+    throw new PlanRuleError(
+      `Choose one read of ${repeated.fileName}. A plan is built from one read of each menu file.`,
+    );
+  }
   return included;
 }
 
@@ -802,10 +820,19 @@ export function revisePlan(plan: Plan, changes: PlanChanges, version: number, no
 
 /**
  * Saves the manager's changes and approves the plan, as a new version.
- * Every house term must be answered or left out first.
+ * Every house term must be answered or left out first, and the plan must
+ * use one read of each menu file. A draft saved before that rule
+ * (decision 76) can still be opened and saved, but not approved until its
+ * menus are adjusted.
  */
 export function approvePlan(plan: Plan, changes: PlanChanges, version: number, now: Date = new Date()): Plan {
   const applied = applyChanges(plan, changes);
+  const repeated = repeatedMenuFile(includedMenus(plan));
+  if (repeated !== null) {
+    throw new PlanRuleError(
+      `This plan uses two reads of ${repeated.fileName}. Adjust the plan to keep one, then approve.`,
+    );
+  }
   const waiting = applied.houseTerms.filter((term) => term.status === "pending").length;
   if (waiting > 0) {
     throw new PlanRuleError(

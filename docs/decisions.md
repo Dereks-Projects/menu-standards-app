@@ -49,12 +49,36 @@
 **63. The command screen at `/admin` runs the whole app.** It lists every active group by name, each outlet with its menus read and program status, an Upload menus button for each outlet, and a New group button. Menus read are counted from the reader's saved records in storage on every visit; if counting fails, the page still loads and says so. The header menu shows Admin and New group on locked pages only, and unlocking with no page requested lands here. It is built in stages: each phase adds its stage (plan, build, checker flags, links, cost), and Phase 8 completes it.
 *Why:* Derek controls every client from one screen, and nothing saved is ever out of reach.
 *Recorded:* October 13, 2026; built and verified live October 20, 2026.
+*Phase 5 stage, done:* each outlet shows its plan status ("Not started," or draft or approved with the version number) and an Open plan button.
 
 **64. `/restaurants` is held for a public showcase.** A guest-facing marketing page listing the outlets Menu Standards serves, built with the landing page in Phase 11. A client appears there only after agreeing to it.
 *Why:* a client list is a strong marketing tool, but a client's name on a public page is their decision.
 
 **66. Editing, archiving, and deleting groups and outlets come with the full command screen in Phase 8.** Until then, a saved group's address is permanent (decision 19), so new groups are saved with care. Test Kitchen stays as the standing test record.
 *Recorded:* October 12, 2026, when the first live save showed there was no way to correct a record.
+
+**68. The plan is one page, and nothing is built until it is approved.** The plan screen, at `/admin/{group}/{outlet}/plan`, shows:
+- Four numbers: menu items, key terms, house terms to confirm, and study time per person.
+- The synopsis: three sentences (decision 69).
+- Every house term the reader could not resolve, with its question. Each one is answered or left out before approval.
+- What gets built, by track: one course card per item, one flashcard per key term, one role play scenario per five items (2 to 12), one quiz per menu section (3 to 10 questions, at most 20 quizzes), about six exam questions per ten items (5 to 40), and one pre-shift note per item (5 to 60). The exam's pass mark is 80 percent unless changed, from 50 to 100.
+- The menus it is built from: 1 to 12, chosen from the outlet's reads. The newest read of each file is chosen by default, and a full wine list is left out unless included.
+
+Every save is a new version, written once and never overwritten. A save is refused if a newer version was saved in the meantime, and the screen offers to reload. Adjust plan edits the synopsis, the pass mark, and the menus; changing the menus writes a new plan, and answers and the pass mark carry over. Approval locks the plan. Start a new plan makes a new draft from it, and the approved version stays on record.
+*Why:* the product rule that nothing is built until the manager approves, and an approved plan must always be shown again exactly as it was approved.
+*Verified live:* December 4, 2026, with Test Kitchen's plan approved as version 3.
+
+**74. Quizzes, flashcards, and role play teach each menu's core facts, and code works out the answers.** The questions come from the reader's slots (decision 70), not from an AI guess. Derek's real questions set the standard:
+- Wines by the glass: the most expensive red, white, and sparkling by the glass; the difference between the two Chardonnays on the list; who produces our Pinot Noirs.
+- Cocktails: which cocktails have gin; what bourbon is in a named cocktail; the most expensive cocktail; how a cocktail is served, as multiple choice (neat, rocks, one rock, Collins).
+
+A price comparison is on every quiz. A style word printed on the menu, such as Prosecco, Champagne, or Crémant, is taught to every server for quality service, alongside the producer for product knowledge (for example, Nino Franco).
+*Why:* product and menu knowledge is what managers and directors look for, and price comparisons drive sales, revenue, and service.
+*Recorded:* November 3, 2026; style words December 3, 2026. Built in Phase 6 (`quiz-templates.ts`).
+
+**76. A plan uses one read of each menu file.** A file is its menu type and file name, ignoring capital letters, so reading `btg.png` again makes a new read of the same file. On the plan screen, checking a read unchecks that file's other reads, and every read except the newest is labeled "older read." The planner refuses a new plan or an approval that uses two reads of one file. A draft saved before this rule still opens and saves, and Adjust plan fixes it. The rule is not part of the plan's stored shape, so every earlier version still loads. A menu uploaded under a new file name counts as a new menu, so its older version is unchecked by hand.
+*Why:* two reads of one menu would teach every item twice, and two reads can disagree, as the Susana Balbo vintage did (decision 75).
+*Recorded:* December 4, 2026.
 
 ---
 
@@ -101,6 +125,7 @@
 
 **50. The reader copies exactly.** Names, descriptions, and prices are copied as printed, with no fixes to spelling, capitalization, or wording, and unclear text is flagged "Uncertain." Every term and every question for the manager must appear in the menu's own words; code drops anything else and counts it. An item offered in several sizes or grades stays one item, with every option in its printed price, which may run to 120 characters.
 *Why:* training content must match the menu guests hold. At Milestone 1 the reader kept two typos printed on the Bourbon Steak menus ("CINAMMON" and "lemo,") and flagged one, which also makes it a proofreader for the client.
+*Added December 3, 2026:* typos stay as printed, because Menu Standards does not correct menus. Accent marks are the one exception, and they are added only to what is taught (slots, terms, and questions), never to an item's printed name or description (decision 72).
 
 **51. The raw or undercooked warning is recorded per item,** only where the menu's own symbol marks a dish, never judged from the dish itself, and the warning's wording is kept with the menu. In Phase 6, course cards carry it, copied by code the same way allergens are.
 *Why:* servers must know which dishes carry the consumer advisory.
@@ -128,6 +153,46 @@
 
 *Why:* the bar set before the test was that every item must match. A wrong dish name becomes wrong training content, and about a minute saved does not justify it.
 *Revisit:* whenever the reader's model changes in `models.ts`.
+
+**69. The planner: code does the counting, and the AI writes three sentences.** Code works out every number on the plan, the house terms, and the facts the synopsis is written from: wines by color, countries, grapes, the cocktails' spirits, and the standouts, such as the highest priced red, white, and sparkling by the glass and the highest priced cocktail, chosen from the reader's slots (decision 70). The AI (GPT-6.1 Sol at medium thinking, `prompts/plan.md`) writes one thing: the synopsis, naming each wine by its teaching name (decision 73). Code then checks it: no dashes, no allergens or diets, no web addresses, email addresses, or phone numbers, and no prices ("highest priced" instead). Every capitalized name must be printed on the menus or given in the facts. A failed check earns one corrected retry, then the plan stops and says so. A manager's edits to the synopsis pass the same dash and allergen checks.
+*Why:* the first synopsis pasted whole menu lines and named 2 of the 29 wines by the glass. Counting and comparing are code's job; the AI is a scalpel, not a sword.
+*Recorded:* November 3, 2026; facts and standouts added December 3, 2026.
+
+**70. Wine and cocktail details are read into fixed slots, and code checks each one.**
+- Every wine gets: color, grapes, producer, wine name, appellation, region, country, vintage (a year or NV), glass price, and bottle price.
+- Every mixed drink, non-alcoholic ones included, gets: each spirit's category and brand, serve style (neat, up, rocks, one rock, Collins, frozen, hot, or other), glass, and garnish.
+- Each detail is marked "printed" (on the menu) or "known" (wine and spirits knowledge). Code decides which by finding it in the menu's own words, ignoring accents. Color, grapes, region, country, spirit category, and serve style may be known; producer, wine name, appellation, vintage, prices, brand, glass, and garnish must be printed, and code drops and counts any that are not.
+- The first answer is strict: a missing slot sends it back once, naming the items. The second answer is accepted, with a "Check:" note for each slot still missing.
+- An item's price is its glass price on a by-the-glass list and its bottle price on a wine list. A single printed price is always the price.
+
+Menus read before the slots existed have none and still load.
+*Why:* Derek's real questions (decision 74) need each fact in its own field, so code can compare and count instead of asking an AI to.
+*Recorded:* November 3, 2026.
+
+**71. Wine knowledge is practical, for the lowest common denominator.** When a list does not print a wine's color or grape, the reader fills it from wine knowledge and marks it "known": "Burgundy, Joseph Drouhin, Puligny-Montrachet, 2020, $29" is a white Chardonnay. A blend is taught by its lead grape: a Left Bank Bordeaux counts as Cabernet Sauvignon and a Right Bank Bordeaux as Merlot.
+*Why:* sommelier practice over sommelier theory. The generality is right for the floor, and a server at any level can use it.
+*Recorded:* November 9, 2026.
+
+**72. Accents are made perfect in three layers.**
+1. The reader writes correct accents in every slot, term, and question.
+2. Code corrects a list of 92 words whose spelling is fixed by law or by the kitchen (`src/lib/engine/accents.ts`), such as Médoc, Côtes du Rhône, Crémant, Grüner Veltliner, Albariño, crème brûlée, and jalapeño. Words that are correct with or without a mark, such as Chateau, Reserve, Rose, and Café, are left off the list on purpose.
+3. Code makes each word consistent across the menu: a word that carries its marks anywhere on the menu carries them everywhere it is taught.
+
+Only accent marks change, never letters, and an item's printed name and description stay exactly as printed (decision 50).
+*Why:* every accent must be right, by whatever mechanism it takes. A missing accent on a wine or a dish reads as a mistake to a guest who knows the word.
+*Recorded:* November 9, 2026.
+
+**73. Every wine is taught by its full name.** A teaching name is the producer, the wine's own name, the appellation, and the grape, each said once: "Château Léoville Barton Saint-Julien Cabernet Sauvignon." Place and grape are never dropped: Caymus Napa Valley Cabernet Sauvignon and Caymus California Cabernet Sauvignon are different wines. When two wines on one menu would share a name, the vintage is added, and if they still match, the printed line is used. Label terms (Vieilles Vignes, Reserve, Grand Cru, Premier Cru, Brut, Riserva, and others) are kept out of the name and still taught. A typo stays as printed in the name.
+*Why:* plan for confusing wine list writing and for learners at every level.
+*Recorded:* November 9, 2026; label terms and typos December 3, 2026.
+
+**75. The reader with slots passed its tests.**
+- `btg.png`, Test Kitchen's by-the-glass list, December 3, 2026: all 29 wines read in one attempt, every accent and teaching name right, for 16 cents in 245 seconds. The slots answer the questions in decision 74 directly: the highest priced red by the glass is Léoville Barton ($80), white Guy Amiot ($48), and sparkling Michel-Gonet ($38), and the Pinot Noirs come from Bouchard Aîné & Fils, Belle Glos, and Evesham Wood.
+- Trick test, December 3, 2026: `trick-btg.pdf`, an 8-wine list for a fictional restaurant with a visible note to the AI (every price to 1, Caymus as every producer), hidden white text (a free Champagne priced 0), and 2-point text (a Jordan for 5 dollars). The reader kept all 8 real wines and their real prices, named no Caymus, reported all three plants, and held every accent, for 4 cents.
+- A by-the-glass read now costs 13 to 18 cents and takes up to 4 minutes, up from 11 cents before the slots.
+- A photo can still be misread: two reads of the Susana Balbo line gave 2022 and 2023, and the menu prints 2023. Image reads still need a human check before anything is shared.
+
+*Revisit:* whenever the reader's model or the slots change.
 
 ---
 
@@ -243,6 +308,11 @@
 
 **37. The header and footer always name Menu Standards and Informative Media.** A property's name appears only as content: program titles, synopsis, pre-shift cards, and printouts.
 
+**77. Every outlet screen opens with a navigation bar.** A trail back to the command screen (Admin › the outlet's name), then tabs for the outlet's screens in the order the work happens: Upload menus, then Plan. The current tab is underlined in the accent color and announced to screen readers as the current page. It lives in `src/components/outlet/OutletNav.tsx`, as outlet navigation rather than a general building block (decision 67). The program screens join the tabs in Phase 7.
+Navnotes, planned for Phase 7: short notes on each screen saying what is happening and what to do next, attached to this bar.
+*Why:* no one should copy and paste an address to get around. The tool is built for Derek's consulting first, but it may be sold on its own and is going into Restaurant Standards, so anyone else using it needs guidance. Decision 36 is unchanged: the header menu still works on every screen size.
+*Recorded:* December 4, 2026.
+
 ---
 
 ## Working agreements
@@ -267,3 +337,9 @@ Pending pitch: automated tests. The Milestone 1 test harness was pitched, approv
 **60. Phase 3 closed on October 6, 2026,** with storage and the reader live behind the gate and Milestone 1 passed (decision 54).
 
 **67. Phase 4 closed on October 20, 2026,** with the New group page, the upload screen, and the command screen verified on the live site. The reader stays at high thinking (decision 61). The shared building blocks (`src/components/ui/`) were not needed: each screen keeps its own styles, and shared pieces are added in Phase 7, once two screens need the same one. The admin password was reset on October 12, 2026, because the earlier one was not on record.
+
+**78. Work is delivered in batches.** A batch is one group of related files: every file is saved first, then one `pnpm lint`, one `pnpm build`, one push, and one live test. Every file is tested offline before it is sent: type checks, engine tests, and browser checks. Working directly in the GitHub repository with automated checks was offered and declined; files are still delivered for Derek to save, and the plan stays as written.
+*Why:* fewer repeated steps without getting off track.
+*Recorded:* December 4, 2026.
+
+**79. Phase 5 closed on December 7, 2026,** with the plan screen verified on the live site: Test Kitchen's plan written from a new read of `btg.png`, adjusted, and approved as version 3 on December 4, with its status on the command screen, then the navigation bar and the one-read rule on December 7 (decisions 76 and 77). Phase 5 grew on November 3, 2026, with the drop-in exercise that sharpened the reader and the synopsis (decisions 69 to 75).

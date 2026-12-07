@@ -11,10 +11,14 @@
  * cost control, not user accounts.
  *
  * This page reads, through src/lib/storage/plan-store.ts; the plan route
- * (src/app/api/plan/route.ts) makes and saves every version. The page shows the outlet's latest version, or the
- * menus to make the first plan from. An outlet with no menus read yet is
- * pointed to its upload screen. If storage cannot be read, the page says
- * so instead of failing.
+ * (src/app/api/plan/route.ts) makes and saves every version. The page
+ * shows the outlet's latest version, or the menus to make the first plan
+ * from. An outlet with no menus read yet is pointed to its upload screen.
+ * If storage cannot be read, the page says so instead of failing.
+ *
+ * Every version of the screen opens with the outlet's navigation bar
+ * (src/components/outlet/OutletNav.tsx): a way back to Admin, and tabs
+ * between Upload menus and Plan.
  */
 
 import type { Metadata } from "next";
@@ -22,6 +26,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { OutletNav } from "@/components/outlet/OutletNav";
 import { type MenuChoice, PlanView } from "@/components/plan/PlanView";
 import { requireUnlocked } from "@/lib/auth/guard";
 import { defaultMenuSelection } from "@/lib/engine/plan";
@@ -52,11 +57,20 @@ function menuChoices(menus: readonly Menu[]): MenuChoice[] {
   }));
 }
 
+type PlanMessageProps = {
+  readonly groupSlug: string;
+  readonly outletSlug: string;
+  readonly place: string;
+  readonly text: string;
+  readonly children?: ReactNode;
+};
+
 /** A short message in place of the plan, for an outlet with nothing to plan or a failed load. */
-function PlanMessage({ place, text, children }: { place: string; text: string; children?: ReactNode }) {
+function PlanMessage({ groupSlug, outletSlug, place, text, children }: PlanMessageProps) {
   return (
     <section className={styles.page}>
       <div className={styles.card}>
+        <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="plan" />
         <h1 className={styles.title}>Plan</h1>
         <p className={styles.place}>{place}</p>
         <p className={styles.lead}>{text}</p>
@@ -92,12 +106,24 @@ export default async function PlanPage({ params }: PlanPageProps) {
     [menus, { plan }] = await Promise.all([readOutletMenus(groupSlug, outletSlug), readLatestPlan(groupSlug, outletSlug)]);
   } catch (error) {
     console.error("Loading the plan screen failed.", error);
-    return <PlanMessage place={place} text="The plan could not be loaded right now. Refresh the page to try again." />;
+    return (
+      <PlanMessage
+        groupSlug={groupSlug}
+        outletSlug={outletSlug}
+        place={place}
+        text="The plan could not be loaded right now. Refresh the page to try again."
+      />
+    );
   }
 
   if (menus.length === 0 && plan === null) {
     return (
-      <PlanMessage place={place} text="No menus have been read for this outlet yet. Upload its menus first.">
+      <PlanMessage
+        groupSlug={groupSlug}
+        outletSlug={outletSlug}
+        place={place}
+        text="No menus have been read for this outlet yet. Upload its menus first."
+      >
         <div className={styles.actions}>
           <Link href={uploadPath} className={styles.primaryButton}>
             Upload menus

@@ -19,6 +19,12 @@
  *   term carries its answer,
  * - an approved plan has no pending house terms and records when it was
  *   approved; a draft records neither.
+ *
+ * One read of each menu file (decision 76): menuFileKey and
+ * repeatedMenuFile below are shared by the planner, which refuses a new
+ * plan or an approval that uses two reads of one file, and by the plan
+ * screen, which unchecks a file's other reads when one is checked. The rule
+ * is not part of PlanSchema itself, so versions saved before it still load.
  */
 
 import { z } from "zod";
@@ -33,7 +39,7 @@ import {
   SlugSchema,
   TrackSchema,
 } from "./common";
-import { MenuTypeSchema } from "./menu";
+import { type MenuType, MenuTypeSchema } from "./menu";
 
 /** The most menus one program is built from (see ProgramSchema). */
 export const MAX_PLAN_MENUS = 12;
@@ -178,4 +184,34 @@ export function pendingPlanTerms(plan: Plan): PlanHouseTerm[] {
 /** The menus the program is built from. */
 export function includedMenus(plan: Plan): PlanMenu[] {
   return plan.menus.filter((menu) => menu.included);
+}
+
+/* One read of each menu file */
+
+/** What names a menu file: its type and its file name. */
+type MenuFile = {
+  readonly menuType: MenuType;
+  readonly fileName: string;
+};
+
+/**
+ * The key for the file a menu was read from: its type and file name,
+ * ignoring capital letters. Reading the same file again gives a new read
+ * with the same key. A file uploaded under a new name is a new menu.
+ */
+export function menuFileKey(menu: MenuFile): string {
+  return `${menu.menuType}|${menu.fileName.toLowerCase()}`;
+}
+
+/** The first menu here whose file an earlier menu here also came from, or null when each file appears once. */
+export function repeatedMenuFile<T extends MenuFile>(menus: readonly T[]): T | null {
+  const seen = new Set<string>();
+  for (const menu of menus) {
+    const key = menuFileKey(menu);
+    if (seen.has(key)) {
+      return menu;
+    }
+    seen.add(key);
+  }
+  return null;
 }

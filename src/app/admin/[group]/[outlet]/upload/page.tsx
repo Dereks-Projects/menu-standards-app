@@ -3,8 +3,8 @@
  *
  * The upload screen for one outlet, at /admin/{group}/{outlet}/upload. Menus
  * are added here, and each one is read as soon as it arrives. The fields
- * live in src/components/upload/. Once the menus are read, the link at the
- * bottom leads to the outlet's plan screen.
+ * live in src/components/upload/. Once the menus are read, the Plan tab at
+ * the top, or the link at the bottom, leads to the outlet's plan screen.
  *
  * Locked. The password gate (src/proxy.ts) checks first, and this page
  * checks the pass again itself (decision 18a). The gate is a door and a
@@ -16,12 +16,17 @@
  *
  * The square brackets in the folder names stand for the group's and the
  * outlet's addresses, which Next.js reads from the browser's address bar.
+ *
+ * The screen opens with the outlet's navigation bar
+ * (src/components/outlet/OutletNav.tsx): a way back to Admin, and tabs
+ * between Upload menus and Plan.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { OutletNav } from "@/components/outlet/OutletNav";
 import { OtherMenuField } from "@/components/upload/OtherMenuField";
 import { UploadField } from "@/components/upload/UploadField";
 import { requireUnlocked } from "@/lib/auth/guard";
@@ -60,6 +65,7 @@ export default async function UploadPage({ params }: UploadPageProps) {
   return (
     <section className={styles.page}>
       <div className={styles.card}>
+        <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="upload" />
         <h1 className={styles.title}>Upload menus</h1>
         <p className={styles.place}>{place}</p>
         <p className={styles.lead}>

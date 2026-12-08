@@ -1,0 +1,1020 @@
+<!-- Location: menu-standards-app/scripts/preview-practice.html -->
+<!--
+  The page that scripts/preview-practice.ts fills in. It is a test page for
+  looking at the practice tools built from a menu. It is not part of the
+  site and is never deployed.
+
+  The script replaces the data marker below with the tools, as JSON. Menu
+  text is untrusted input, so:
+  - the JSON is escaped by the script before it is placed here,
+  - every piece of text is escaped again before it is shown (see esc), and
+  - the page loads nothing from the network (see the policy below).
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Practice preview | Menu Standards</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #fafafa;
+        --surface: #fff;
+        --hover: #f5f5f5;
+        --border: #e5e5e5;
+        --border-strong: #8a8a8a;
+        --text: #1e1e1e;
+        --muted: #666;
+        --ink: #1e1e1e;
+        --accent: #800000;
+        --accent-soft: #f6eded;
+        --warn-t: #7a4a00;
+        --warn-b: #fff6e5;
+        --warn-l: #f0d19a;
+        --bad-t: #b42318;
+        --bad-b: #fef3f2;
+        --bad-l: #f5c2bd;
+        --ok-t: #05603a;
+        --ok-b: #ecfdf3;
+        --ok-l: #a6e4c3;
+        --r-sm: 8px;
+        --r-md: 12px;
+        --r-lg: 16px;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      * {
+        margin: 0;
+      }
+      body {
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: var(--text);
+        background: var(--page);
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      p,
+      li,
+      td,
+      th,
+      button {
+        overflow-wrap: anywhere;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 0.875rem;
+        line-height: 1.4;
+      }
+
+      .bar {
+        padding: 10px 16px;
+        font-size: 0.875rem;
+        color: #fff;
+        background: var(--ink);
+      }
+      .bar strong {
+        font-weight: 600;
+      }
+      .wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 24px 16px 72px;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tab {
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--muted);
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+      }
+      .tab[aria-pressed="true"] {
+        color: #fff;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .menu-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .menu-head h1 {
+        font-size: 1.5rem;
+      }
+      .section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .section > h2 {
+        padding-top: 16px;
+        font-size: 1.125rem;
+        border-top: 1px solid var(--border);
+      }
+      .notice {
+        padding: 10px 12px;
+        font-size: 0.875rem;
+        line-height: 1.4;
+        color: var(--warn-t);
+        background: var(--warn-b);
+        border: 1px solid var(--warn-l);
+        border-radius: var(--r-sm);
+      }
+
+      .tool {
+        overflow: hidden;
+        background: var(--surface);
+        border: 1px solid #dcc3c3;
+        border-radius: var(--r-lg);
+      }
+      .tool-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        padding: 12px 16px;
+        background: var(--accent-soft);
+      }
+      .tool-top h3 {
+        flex: 1;
+        min-width: 12ch;
+        font-size: 1rem;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-radius: 999px;
+      }
+      .chip-kind {
+        color: #fff;
+        background: var(--accent);
+      }
+      .chip-done {
+        color: var(--ok-t);
+        background: var(--ok-b);
+        border: 1px solid var(--ok-l);
+      }
+      .chip-known {
+        color: var(--warn-t);
+        background: var(--warn-b);
+        border: 1px solid var(--warn-l);
+      }
+      .tool-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+      }
+      .setup {
+        font-size: 1.0625rem;
+      }
+      .tool-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 16px;
+        font-size: 0.8125rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+      }
+      .textbtn {
+        min-height: 36px;
+        padding: 0 4px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--accent);
+        background: none;
+        border: 0;
+      }
+      .btn {
+        align-self: flex-start;
+        min-height: 44px;
+        padding: 8px 16px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+      }
+      .btn-ink {
+        color: #fff;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .btn:disabled {
+        opacity: 0.45;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .row-between {
+        justify-content: space-between;
+      }
+      .pick {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        line-height: 1.3;
+        text-align: left;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+      }
+      .pick:hover:not(:disabled) {
+        background: var(--hover);
+      }
+      .pick[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+      }
+      .pick.is-done {
+        color: var(--ok-t);
+        background: var(--ok-b);
+        border-color: var(--ok-l);
+        box-shadow: none;
+      }
+      .pick.is-wrong {
+        color: var(--bad-t);
+        background: var(--bad-b);
+        border-color: var(--bad-l);
+        box-shadow: none;
+      }
+      .pick.is-missed {
+        color: var(--warn-t);
+        background: var(--warn-b);
+        border-color: var(--warn-l);
+        border-style: dashed;
+        box-shadow: none;
+      }
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .answers {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .answers .pick {
+        width: 100%;
+      }
+      .fb {
+        padding: 8px 12px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        line-height: 1.4;
+        border: 1px solid;
+        border-radius: var(--r-sm);
+      }
+      .fb-ok {
+        color: var(--ok-t);
+        background: var(--ok-b);
+        border-color: var(--ok-l);
+      }
+      .fb-no {
+        color: var(--bad-t);
+        background: var(--bad-b);
+        border-color: var(--bad-l);
+      }
+      .flipcard {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 168px;
+        padding: 20px;
+        text-align: center;
+        background: var(--page);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-md);
+      }
+      .flipcard.is-back {
+        color: #fff;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      .flip-side,
+      .label {
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+      .flip-text {
+        font-size: 1.1875rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .matchgrid,
+      .cmpgrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .col .pick {
+        width: 100%;
+      }
+      .bigitem {
+        padding: 16px;
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.3;
+        text-align: center;
+        background: var(--page);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--r-md);
+      }
+      .buckets {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .bucket {
+        padding: 12px;
+        background: var(--page);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+      }
+      .bucket h4 {
+        margin-bottom: 6px;
+        font-size: 0.8125rem;
+      }
+      .bucket ul {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 0;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+        list-style: none;
+      }
+      .bucket li {
+        color: var(--ok-t);
+      }
+      .bucket li.was-wrong {
+        color: var(--bad-t);
+      }
+      .ranklist {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 0;
+        list-style: none;
+      }
+      .rankrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 6px 8px 6px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+      }
+      .rankrow.is-right {
+        color: var(--ok-t);
+        background: var(--ok-b);
+        border-color: var(--ok-l);
+      }
+      .rankrow.is-off {
+        color: var(--bad-t);
+        background: var(--bad-b);
+        border-color: var(--bad-l);
+      }
+      .rank-n {
+        width: 1.5em;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .rank-label {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        line-height: 1.3;
+      }
+      .rank-val {
+        font-weight: 600;
+      }
+      .rank-move {
+        display: flex;
+        gap: 4px;
+      }
+      .iconbtn {
+        width: 40px;
+        height: 40px;
+        font-weight: 700;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-sm);
+      }
+      .iconbtn:disabled {
+        opacity: 0.3;
+      }
+      .cmp-q {
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .cmp {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 96px;
+        padding: 12px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-align: center;
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        font-size: 0.875rem;
+        line-height: 1.35;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+        border-top: 1px solid var(--border);
+      }
+      thead th {
+        border-top: 0;
+      }
+      tbody th {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      tr.differs td {
+        font-weight: 600;
+      }
+      .slot {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .built,
+      .guest {
+        padding: 12px 16px;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.4;
+        background: var(--page);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+      }
+      .guest {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar"><strong>Practice preview.</strong> A test page built by code from your menu reads. Not the final look of the product.</div>
+    <main class="wrap" id="app"></main>
+
+    <script id="practice-data" type="application/json">
+      __PRACTICE_DATA__
+    </script>
+    <script>
+      "use strict";
+
+      /* The data the script placed above. Everything in it came from a menu, so it is treated as text only. */
+      const DATA = JSON.parse(document.getElementById("practice-data").textContent);
+      const TOOLS = DATA.menus.flatMap((menu) => [...menu.sections.flatMap((section) => section.tools), ...menu.wholeMenu]);
+      const INDEX = new Map(TOOLS.map((tool, index) => [tool, index]));
+      const STATE = { menu: 0, tools: new Map() };
+
+      /** Makes any text safe to place inside the page. Every piece of menu text goes through this. */
+      function esc(value) {
+        return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      }
+
+      /** A repeatable shuffle, so a tool looks the same each time the page is opened. */
+      function shuffled(list, seed) {
+        let state = 2166136261;
+        for (const character of String(seed)) {
+          state = Math.imul(state ^ character.codePointAt(0), 16777619) >>> 0;
+        }
+        const random = () => {
+          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+          return state / 4294967296;
+        };
+        const result = [...list];
+        for (let index = result.length - 1; index > 0; index -= 1) {
+          const other = Math.floor(random() * (index + 1));
+          [result[index], result[other]] = [result[other], result[index]];
+        }
+        return result;
+      }
+
+      const positions = (list) => list.map((_, index) => index);
+      const ok = (html) => `<p class="fb fb-ok" role="status">${html}</p>`;
+      const no = (html) => `<p class="fb fb-no" role="status">${html}</p>`;
+      const act = (index, op, arg) => `data-tool="${index}" data-op="${op}"${arg === undefined ? "" : ` data-arg="${arg}"`}`;
+
+      /*
+       * One entry for each kind of tool: where it starts, when it is done,
+       * how it looks, and what a tap does.
+       */
+      const KINDS = {
+        flip: {
+          start: () => ({ at: 0, flipped: false, seen: new Set() }),
+          done: (tool, state) => state.seen.size === tool.cards.length,
+          view(tool, state, index) {
+            const card = tool.cards[state.at];
+            return `<button type="button" class="flipcard ${state.flipped ? "is-back" : ""}" ${act(index, "flip")}>
+                <span class="flip-side">${state.flipped ? "Answer" : `Card ${state.at + 1} of ${tool.cards.length}`}</span>
+                <span class="flip-text">${esc(state.flipped ? card.back : card.front)}</span>
+                <span class="small">Tap to turn over</span>
+              </button>
+              <div class="row row-between">
+                <button type="button" class="btn" ${act(index, "back")} ${state.at === 0 ? "disabled" : ""}>Back</button>
+                <span class="muted small">${state.seen.size} of ${tool.cards.length} turned</span>
+                <button type="button" class="btn" ${act(index, "next")} ${state.at === tool.cards.length - 1 ? "disabled" : ""}>Next</button>
+              </div>`;
+          },
+          act(tool, state, op) {
+            if (op === "flip") {
+              state.flipped = !state.flipped;
+              state.seen.add(state.at);
+            }
+            if (op === "back" && state.at > 0) {
+              state.at -= 1;
+              state.flipped = false;
+            }
+            if (op === "next" && state.at < tool.cards.length - 1) {
+              state.at += 1;
+              state.flipped = false;
+            }
+          },
+        },
+
+        match: {
+          start: (tool) => ({ order: shuffled(positions(tool.pairs), tool.toolId), picked: null, done: new Set(), wrong: null, misses: 0 }),
+          done: (tool, state) => state.done.size === tool.pairs.length,
+          view(tool, state, index) {
+            const side = (pair, at, which) => {
+              const matched = state.done.has(at);
+              const wrong = state.wrong !== null && state.wrong[which === "left" ? 0 : 1] === at;
+              const pressed = which === "left" ? ` aria-pressed="${state.picked === at}"` : "";
+              return `<button type="button" class="pick ${matched ? "is-done" : ""} ${wrong ? "is-wrong" : ""}"${pressed} ${matched ? "disabled" : ""} ${act(index, which, at)}>${esc(pair[which])}</button>`;
+            };
+            const message = this.done(tool, state)
+              ? ok(`All ${tool.pairs.length} matched${state.misses > 0 ? `, with ${state.misses} ${state.misses === 1 ? "miss" : "misses"}` : " on the first try"}.`)
+              : state.wrong !== null
+                ? no("Not a match. Try again.")
+                : `<p class="muted small">Tap one on the left, then its match on the right.</p>`;
+            return `${message}<div class="matchgrid">
+                <div class="col">${tool.pairs.map((pair, at) => side(pair, at, "left")).join("")}</div>
+                <div class="col">${state.order.map((at) => side(tool.pairs[at], at, "right")).join("")}</div>
+              </div>`;
+          },
+          act(tool, state, op, arg) {
+            const at = Number(arg);
+            if (op === "left") {
+              state.picked = at;
+              state.wrong = null;
+            }
+            if (op === "right" && state.picked !== null) {
+              if (at === state.picked) {
+                state.done.add(at);
+                state.wrong = null;
+              } else {
+                state.wrong = [state.picked, at];
+                state.misses += 1;
+              }
+              state.picked = null;
+            }
+          },
+        },
+
+        sort: {
+          start: (tool) => ({ queue: shuffled(positions(tool.cards), tool.toolId), at: 0, results: [] }),
+          done: (tool, state) => state.at >= tool.cards.length,
+          view(tool, state, index) {
+            const last = state.results[state.results.length - 1];
+            const feedback =
+              last === undefined
+                ? ""
+                : last.right
+                  ? ok(`${esc(tool.cards[last.card].label)}: ${esc(tool.buckets[tool.cards[last.card].bucket])}.`)
+                  : no(`${esc(tool.cards[last.card].label)} belongs under ${esc(tool.buckets[tool.cards[last.card].bucket])}.`);
+            if (this.done(tool, state)) {
+              const right = state.results.filter((result) => result.right).length;
+              const buckets = tool.buckets
+                .map((bucket, at) => {
+                  const rows = state.results
+                    .filter((result) => tool.cards[result.card].bucket === at)
+                    .map((result) => `<li class="${result.right ? "" : "was-wrong"}">${esc(tool.cards[result.card].label)}</li>`);
+                  return `<div class="bucket"><h4>${esc(bucket)}</h4><ul>${rows.join("")}</ul></div>`;
+                })
+                .join("");
+              return `${ok(`${right} of ${tool.cards.length} sorted right.`)}<div class="buckets">${buckets}</div>`;
+            }
+            return `<p class="muted small">Card ${state.at + 1} of ${tool.cards.length}.</p>
+              <p class="bigitem">${esc(tool.cards[state.queue[state.at]].label)}</p>
+              <div class="choices">${tool.buckets.map((bucket, at) => `<button type="button" class="pick" ${act(index, "pick", at)}>${esc(bucket)}</button>`).join("")}</div>
+              ${feedback}`;
+          },
+          act(tool, state, op, arg) {
+            if (op === "pick" && state.at < tool.cards.length) {
+              const card = state.queue[state.at];
+              state.results.push({ card, right: tool.cards[card].bucket === Number(arg) });
+              state.at += 1;
+            }
+          },
+        },
+
+        rank: {
+          right(tool) {
+            const direction = tool.order === "lowest_first" ? 1 : -1;
+            return positions(tool.items).sort((a, b) => direction * (tool.items[a].value - tool.items[b].value));
+          },
+          start(tool) {
+            let order = shuffled(positions(tool.items), tool.toolId);
+            if (order.join() === this.right(tool).join()) {
+              order = order.reverse();
+            }
+            return { order, checked: false };
+          },
+          done(tool, state) {
+            return state.checked && state.order.join() === this.right(tool).join();
+          },
+          view(tool, state, index) {
+            const right = this.right(tool);
+            const rows = state.order
+              .map((item, at) => {
+                const good = right[at] === item;
+                const label = esc(tool.items[item].label);
+                const end = state.checked
+                  ? `<span class="rank-val">${esc(tool.items[item].shown)}</span>`
+                  : `<span class="rank-move">
+                      <button type="button" class="iconbtn" aria-label="Move ${label} up" ${at === 0 ? "disabled" : ""} ${act(index, "up", at)}>&uarr;</button>
+                      <button type="button" class="iconbtn" aria-label="Move ${label} down" ${at === state.order.length - 1 ? "disabled" : ""} ${act(index, "down", at)}>&darr;</button>
+                    </span>`;
+                return `<li class="rankrow ${state.checked ? (good ? "is-right" : "is-off") : ""}"><span class="rank-n">${at + 1}</span><span class="rank-label">${label}</span>${end}</li>`;
+              })
+              .join("");
+            const foot = !state.checked
+              ? `<button type="button" class="btn btn-ink" ${act(index, "check")}>Check the order</button>`
+              : this.done(tool, state)
+                ? ok("That is the right order.")
+                : `${no("Not yet. The red rows are out of place.")}
+                   <div class="row">
+                     <button type="button" class="btn" ${act(index, "edit")}>Keep trying</button>
+                     <button type="button" class="btn" ${act(index, "solve")}>Show the order</button>
+                   </div>`;
+            return `<p class="muted small">Use the arrows to move a row.</p><ol class="ranklist">${rows}</ol>${foot}`;
+          },
+          act(tool, state, op, arg) {
+            const at = Number(arg);
+            if (op === "up" && at > 0) {
+              [state.order[at - 1], state.order[at]] = [state.order[at], state.order[at - 1]];
+            }
+            if (op === "down" && at < state.order.length - 1) {
+              [state.order[at + 1], state.order[at]] = [state.order[at], state.order[at + 1]];
+            }
+            if (op === "check") {
+              state.checked = true;
+            }
+            if (op === "edit") {
+              state.checked = false;
+            }
+            if (op === "solve") {
+              state.order = this.right(tool);
+              state.checked = true;
+            }
+          },
+        },
+
+        spot: {
+          start: () => ({ picked: new Set(), checked: false }),
+          done: (tool, state) => state.checked && tool.cards.every((card, at) => state.picked.has(at) === card.hit),
+          view(tool, state, index) {
+            const cards = tool.cards
+              .map((card, at) => {
+                const picked = state.picked.has(at);
+                const look = !state.checked ? "" : card.hit && picked ? "is-done" : card.hit ? "is-missed" : picked ? "is-wrong" : "";
+                const mark = state.checked && card.hit && !picked ? `<span class="label">missed</span>` : "";
+                return `<button type="button" class="pick ${look}" aria-pressed="${picked}" ${state.checked ? "disabled" : ""} ${act(index, "toggle", at)}>${mark}${esc(card.label)}</button>`;
+              })
+              .join("");
+            const hits = tool.cards.filter((card) => card.hit).length;
+            const found = tool.cards.filter((card, at) => card.hit && state.picked.has(at)).length;
+            const extra = tool.cards.filter((card, at) => !card.hit && state.picked.has(at)).length;
+            const foot = !state.checked
+              ? `<button type="button" class="btn btn-ink" ${act(index, "check")} ${state.picked.size > 0 ? "" : "disabled"}>Check</button>`
+              : this.done(tool, state)
+                ? ok(`All ${hits} found, and nothing extra.`)
+                : `${no(`${found} of ${hits} found${extra > 0 ? `, and ${extra} that ${extra === 1 ? "does" : "do"} not belong` : ""}.`)}
+                   <button type="button" class="btn" ${act(index, "again")}>Try again</button>`;
+            return `<div class="choices">${cards}</div>${foot}`;
+          },
+          act(tool, state, op, arg) {
+            const at = Number(arg);
+            if (op === "toggle" && !state.checked) {
+              if (state.picked.has(at)) {
+                state.picked.delete(at);
+              } else {
+                state.picked.add(at);
+              }
+            }
+            if (op === "check") {
+              state.checked = true;
+            }
+            if (op === "again") {
+              state.picked.clear();
+              state.checked = false;
+            }
+          },
+        },
+
+        compare: {
+          start: () => ({ at: 0, answers: [], last: null }),
+          done: (tool, state) => state.at >= tool.questions.length,
+          view(tool, state, index) {
+            const finished = this.done(tool, state);
+            const feedback =
+              state.last === null ? "" : state.last.right ? ok(`Right. ${esc(state.last.text)}`) : no(`Not that one. ${esc(state.last.text)}`);
+            if (finished) {
+              const rows = tool.rows
+                .map(
+                  (row) =>
+                    `<tr class="${row.left !== row.right ? "differs" : ""}"><th scope="row">${esc(row.label)}</th><td>${esc(row.left)}</td><td>${esc(row.right)}</td></tr>`,
+                )
+                .join("");
+              return `${feedback}${ok(`${state.answers.filter(Boolean).length} of ${tool.questions.length} right. Here is what sets them apart.`)}
+                <div class="tablewrap"><table>
+                  <thead><tr><th scope="col"></th><th scope="col">${esc(tool.left)}</th><th scope="col">${esc(tool.right)}</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table></div>`;
+            }
+            return `<p class="cmp-q">${esc(tool.questions[state.at].prompt)}</p>
+              <p class="muted small">Question ${state.at + 1} of ${tool.questions.length}.</p>
+              <div class="cmpgrid">
+                <button type="button" class="pick cmp" ${act(index, "pick", "left")}>${esc(tool.left)}</button>
+                <button type="button" class="pick cmp" ${act(index, "pick", "right")}>${esc(tool.right)}</button>
+              </div>${feedback}`;
+          },
+          act(tool, state, op, arg) {
+            if (op === "pick" && state.at < tool.questions.length) {
+              const question = tool.questions[state.at];
+              const right = question.answer === arg;
+              state.answers.push(right);
+              state.last = { right, text: `${question.prompt} ${tool[question.answer]}.` };
+              state.at += 1;
+            }
+          },
+        },
+
+        build: {
+          start: () => ({ picks: new Map(), checked: false }),
+          done: (tool, state) => state.checked && tool.slots.every((slot, at) => state.picks.get(at) === slot.answer),
+          view(tool, state, index) {
+            const slots = tool.slots
+              .map((slot, at) => {
+                const options = slot.options
+                  .map((option, choice) => {
+                    const chosen = state.picks.get(at) === choice;
+                    const look = state.checked && chosen ? (choice === slot.answer ? "is-done" : "is-wrong") : "";
+                    return `<button type="button" class="pick ${look}" aria-pressed="${chosen}" ${act(index, "pick", `${at}:${choice}`)}>${esc(option)}</button>`;
+                  })
+                  .join("");
+                return `<div class="slot"><span class="label">${esc(slot.label)}</span><div class="choices">${options}</div></div>`;
+              })
+              .join("");
+            const all = tool.slots.every((_, at) => state.picks.has(at));
+            const check = `<button type="button" class="btn btn-ink" ${act(index, "check")} ${all ? "" : "disabled"}>Check</button>`;
+            const foot = this.done(tool, state)
+              ? `${ok("Built.")}<p class="built">${esc(tool.result)}</p>`
+              : state.checked
+                ? `${no("Not quite. Change the red parts and check again.")}${check}`
+                : check;
+            return `<p class="built">${esc(tool.subject)}</p>${slots}${foot}`;
+          },
+          act(tool, state, op, arg) {
+            if (op === "pick") {
+              const [at, choice] = String(arg).split(":").map(Number);
+              state.picks.set(at, choice);
+              state.checked = false;
+            }
+            if (op === "check") {
+              state.checked = true;
+            }
+          },
+        },
+
+        call: {
+          start: () => ({ pick: null }),
+          done: (tool, state) => state.pick !== null && tool.options[state.pick].right,
+          view(tool, state, index) {
+            const finished = this.done(tool, state);
+            const options = tool.options
+              .map((option, at) => {
+                const look = state.pick === at ? (option.right ? "is-done" : "is-wrong") : "";
+                return `<button type="button" class="pick ${look}" ${finished ? "disabled" : ""} ${act(index, "pick", at)}>${esc(option.text)}</button>`;
+              })
+              .join("");
+            const feedback =
+              state.pick === null
+                ? ""
+                : tool.options[state.pick].right
+                  ? ok(esc(tool.options[state.pick].why))
+                  : no(`${esc(tool.options[state.pick].why)} Try another.`);
+            return `<div class="guest"><span class="label">Guest</span>${esc(tool.guest)}</div>${feedback}<div class="answers">${options}</div>`;
+          },
+          act(tool, state, op, arg) {
+            if (op === "pick") {
+              state.pick = Number(arg);
+            }
+          },
+        },
+      };
+
+      function stateOf(index) {
+        if (!STATE.tools.has(index)) {
+          STATE.tools.set(index, KINDS[TOOLS[index].kind].start(TOOLS[index]));
+        }
+        return STATE.tools.get(index);
+      }
+
+      function toolView(tool) {
+        const index = INDEX.get(tool);
+        const kind = KINDS[tool.kind];
+        const state = stateOf(index);
+        const from = `Built from ${tool.sources.length} menu ${tool.sources.length === 1 ? "item" : "items"}`;
+        return `<section class="tool" id="tool-${index}" aria-label="${esc(DATA.kindNames[tool.kind])}: ${esc(tool.title)}">
+            <header class="tool-top">
+              <span class="chip chip-kind">${esc(DATA.kindNames[tool.kind])}</span>
+              <h3>${esc(tool.title)}</h3>
+              ${kind.done(tool, state) ? `<span class="chip chip-done">Done</span>` : ""}
+            </header>
+            <div class="tool-body">
+              <p class="setup">${esc(tool.setup)}</p>
+              <p><strong>${esc(tool.prompt)}</strong></p>
+              ${kind.view(tool, state, index)}
+            </div>
+            <footer class="tool-foot">
+              <span>${from}${tool.basis === "known" ? ` <span class="chip chip-known">Uses facts not printed on the menu</span>` : ""}</span>
+              <button type="button" class="textbtn" ${act(index, "reset")}>Start over</button>
+            </footer>
+          </section>`;
+      }
+
+      function menuView(menu) {
+        const total = menu.sections.reduce((sum, section) => sum + section.tools.length, 0) + menu.wholeMenu.length;
+        const sections = menu.sections
+          .map((section) => {
+            const count = `${section.itemTotal} ${section.itemTotal === 1 ? "item" : "items"}`;
+            const body =
+              section.tools.length > 0
+                ? section.tools.map(toolView).join("")
+                : `<p class="muted small">No practice built for this part. The menu gives too little to work with here.</p>`;
+            return `<section class="section"><h2>${esc(section.name)} <span class="muted small">${count}</span></h2>${body}</section>`;
+          })
+          .join("");
+        const whole =
+          menu.wholeMenu.length > 0
+            ? `<section class="section"><h2>The whole menu</h2>${menu.wholeMenu.map(toolView).join("")}</section>`
+            : "";
+        const rejected =
+          menu.rejected.length > 0
+            ? `<p class="notice">${menu.rejected.length} ${menu.rejected.length === 1 ? "tool was" : "tools were"} left out because ${menu.rejected.length === 1 ? "it" : "they"} broke a rule. The details are in the terminal. Please send them to Claude.</p>`
+            : "";
+        return `<header class="menu-head">
+            <h1>${esc(menu.fileName)}</h1>
+            <p class="muted small">${esc(menu.typeLabel)}. Read ${esc(menu.readOn)}. ${menu.itemTotal} items, ${total} practice ${total === 1 ? "tool" : "tools"}.</p>
+            ${rejected}
+          </header>${sections}${whole}`;
+      }
+
+      function render() {
+        const app = document.getElementById("app");
+        if (DATA.menus.length === 0) {
+          app.innerHTML = `<p>No menus to show.</p>`;
+          return;
+        }
+        const tabs =
+          DATA.menus.length > 1
+            ? `<nav class="tabs" aria-label="Menus">${DATA.menus
+                .map((menu, at) => `<button type="button" class="tab" aria-pressed="${at === STATE.menu}" data-menu="${at}">${esc(menu.fileName)}</button>`)
+                .join("")}</nav>`
+            : "";
+        app.innerHTML = `${tabs}${menuView(DATA.menus[STATE.menu])}`;
+      }
+
+      document.addEventListener("click", (event) => {
+        const button = event.target instanceof Element ? event.target.closest("button") : null;
+        if (button === null || button.disabled) {
+          return;
+        }
+        if (button.dataset.menu !== undefined) {
+          STATE.menu = Number(button.dataset.menu);
+          render();
+          window.scrollTo(0, 0);
+          return;
+        }
+        if (button.dataset.tool === undefined) {
+          return;
+        }
+        const index = Number(button.dataset.tool);
+        const tool = TOOLS[index];
+        if (tool === undefined) {
+          return;
+        }
+        if (button.dataset.op === "reset") {
+          STATE.tools.delete(index);
+        } else {
+          KINDS[tool.kind].act(tool, stateOf(index), button.dataset.op, button.dataset.arg);
+        }
+        const scroll = window.scrollY;
+        const { op, arg } = button.dataset;
+        render();
+        window.scrollTo(0, scroll);
+        // The page was redrawn, so put the keyboard back where it was.
+        const same = [...document.querySelectorAll(`#tool-${index} button`)].find(
+          (other) => other.dataset.op === op && other.dataset.arg === arg && !other.disabled,
+        );
+        (same ?? document.querySelector(`#tool-${index} button:not(:disabled)`))?.focus({ preventScroll: true });
+      });
+
+      render();
+    </script>
+  </body>
+</html>

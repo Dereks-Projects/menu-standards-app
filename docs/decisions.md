@@ -16,6 +16,7 @@
 
 **2. Secret links are read only.** Manager, director, and student links each end in a long random code. Only a fingerprint of each code is stored. Client links never expire; demo links expire after 30 days. Any link can be canceled and reissued.
 *Why:* managers and staff need access without accounts, and a leaked storage file must not open a program.
+*Reaffirmed December 7, 2026:* a box that let the manager link post a daily note was tried in the prototype and removed the same day. Every secret link stays read only (decision 84).
 
 **3. The student link stays locked until every checker flag is cleared.**
 *Why:* nothing unverified reaches staff.
@@ -28,6 +29,7 @@
 
 **6. Pre-shift notes are written and checked during the build.** "Generate" on a manager link draws from that approved pool. The note of the day rotates by date and is the same on every device.
 *Why:* no live AI on open links, so no cost exposure and nothing unchecked.
+*Changed December 7, 2026:* the rotating note of the day is replaced by a 30-day plan (decision 84). The plan is still written and checked during the build, still runs by the date, and still uses no live AI on a link.
 
 **7. Service notes come from a curated library, never from the AI.** Each entry is marked standard (non-negotiable) or best practice. The build matches entries to menu items; the checker confirms every service note came from the library.
 *Why:* service steps such as the seafood fork or foie gras accompaniments must be exact.
@@ -67,6 +69,7 @@
 Every save is a new version, written once and never overwritten. A save is refused if a newer version was saved in the meantime, and the screen offers to reload. Adjust plan edits the synopsis, the pass mark, and the menus; changing the menus writes a new plan, and answers and the pass mark carry over. Approval locks the plan. Start a new plan makes a new draft from it, and the approved version stays on record.
 *Why:* the product rule that nothing is built until the manager approves, and an approved plan must always be shown again exactly as it was approved.
 *Verified live:* December 4, 2026, with Test Kitchen's plan approved as version 3.
+*To revisit in Phase 6:* the build counts above (one course card per item, and so on) change to match the lesson pattern (decision 81).
 
 **74. Quizzes, flashcards, and role play teach each menu's core facts, and code works out the answers.** The questions come from the reader's slots (decision 70), not from an AI guess. Derek's real questions set the standard:
 - Wines by the glass: the most expensive red, white, and sparkling by the glass; the difference between the two Chardonnays on the list; who produces our Pinot Noirs.
@@ -75,10 +78,68 @@ Every save is a new version, written once and never overwritten. A save is refus
 A price comparison is on every quiz. A style word printed on the menu, such as Prosecco, Champagne, or Crémant, is taught to every server for quality service, alongside the producer for product knowledge (for example, Nino Franco).
 *Why:* product and menu knowledge is what managers and directors look for, and price comparisons drive sales, revenue, and service.
 *Recorded:* November 3, 2026; style words December 3, 2026. Built in Phase 6 (`quiz-templates.ts`).
+*Added December 8, 2026:* the practice tools inside each lesson are built by code from the same slots (decision 81), and every question is worded to the plain standard (decision 82).
 
 **76. A plan uses one read of each menu file.** A file is its menu type and file name, ignoring capital letters, so reading `btg.png` again makes a new read of the same file. On the plan screen, checking a read unchecks that file's other reads, and every read except the newest is labeled "older read." The planner refuses a new plan or an approval that uses two reads of one file. A draft saved before this rule still opens and saves, and Adjust plan fixes it. The rule is not part of the plan's stored shape, so every earlier version still loads. A menu uploaded under a new file name counts as a new menu, so its older version is unchecked by hand.
 *Why:* two reads of one menu would teach every item twice, and two reads can disagree, as the Susana Balbo vintage did (decision 75).
 *Recorded:* December 4, 2026.
+
+**81. A lesson is a written piece, with practice after each part.** Each lesson covers one part of a menu and follows one pattern:
+- "Start here": two short paragraphs on what the lesson is for.
+- Numbered sections that teach in sentences.
+- After a section, a practice tool, set up by one line that says what to do.
+- Each menu item as a one-line row: its name, a plain line, and its price. A tap opens the menu line as printed.
+- A three-question check at the end, with a link to the lesson's quiz.
+
+The tools come from one palette, built once and shared by every lesson: Flip, Match, Sort, Rank, Spot, Compare, Build, and Make the call. Three rules hold:
+- The writing gives the context. A lesson is never tools alone.
+- A tool uses only what the lesson has taught.
+- A tool appears only where it earns its place. One rosé gets no ranking.
+
+Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner sections make 6 lessons, and its four menus make 12. The builders write the sentences. Code builds the tools and the checks from the reader's slots, the same way it builds the quizzes (decision 74).
+*Why:* Derek's courses on Somm.Site proved the pattern: people learn a skill by using it, and tools without context lose their point. The first prototype showed cards and tools with no writing, and an employee could not tell what it was.
+*Recorded:* December 8, 2026, after the Red wine lesson and the grill lesson were approved and the other ten were rewritten to match. The palette is the working set and may change.
+*To build in Phase 6:* `src/lib/schemas/program.ts` gains lessons and tools.
+*Built December 8, 2026:* the tools' shape (`src/lib/schemas/practice.ts`) and the code that builds them from a menu read (`src/lib/engine/build-practice.ts`), with no AI. How the code decides:
+- A section gets about one tool for every two items, six at most, and a section with one item gets none. The questions managers ask first are tried first (decision 74). Flip cards appear only where no other tool can be built.
+- A card never gives its own answer away: a wine is shown without its grape when the grape is the question.
+- A fact the menu does not print is used only when the reader was at least 0.7 sure of it, and the tool is marked so a reviewer sees it first.
+- The same menu always builds the same tools. Dish and cocktail names appear as the menu prints them.
+- `scripts/preview-practice.ts` turns saved reads into a page to click through, kept in `private/results/`.
+
+**82. Everything staff read is written for the server on the floor.** The reader is a working server, often reading in a second language, on a phone, before a shift. A hospitality person: not a wine person, not a manager, and not someone who uses AI. One standard covers lessons, flashcards, quizzes, role play, and the daily lessons:
+- Short sentences. The prototype averages 7 to 8 words a sentence, and none runs past 16.
+- Every trade word is explained the first time it appears, in the same plain form: "Pinot Noir is a grape."
+- Plain words replace trade words: winery, year, main grape, most expensive, and the star (*) for the raw or undercooked mark.
+- Every item answers what guests ask: what is it, where is it from, and how much is it.
+- No sound guides for foreign names.
+- "Light" and "bold" are used only for the clear cases: Pinot Noir is light, and Cabernet Sauvignon and Malbec are bold.
+
+*Why:* AI is used by people who are at ease with computers. In a restaurant, no such thing can be assumed, and clarity protects that gap. Sound guides were removed because an AI cannot be trusted to get every one right.
+*To build in Phase 6:* code checks sentence length, and that each trade word is explained before it is used. A lesson that fails is sent back once, then stopped, the way the synopsis is checked (decision 69).
+*Recorded:* December 7 and 8, 2026.
+*Revisit:* light and bold, approved "for now."
+
+**84. Pre-shift is a 30-day plan.** It replaces the rotating note of the day (decision 6). The plan is built with the program and runs by the date:
+- 24 lesson days, alternating food and beverage. Each has one menu lesson, one service lesson, and three questions: two from that day and one from an earlier day.
+- A quiz every seventh day, a practice test on day 29, and the exam on day 30. Then the plan starts again.
+- The manager sees the day's lineup and all 30 days.
+- The employee's daily page shows the manager's note, the menu lesson of the day, the service lesson of the day, the day's three questions, and a notice when the program has changed since their last visit.
+
+How it runs with no accounts:
+- A start date in the program picks the day, the same on every device.
+- The "changed since your last visit" notice uses the phone's own memory of the last version it saw.
+- Service lessons come from the service library, never from AI (decision 7).
+- Who took a quiz or passed the exam cannot be tracked. A result shows on the employee's own screen, and the manager uses a printed sign-off sheet.
+
+The manager link stays read only (decision 2). For now, the daily note is entered in Derek's workspace.
+*Why:* pre-shift has been done poorly for decades. A manager needs a plan that teaches a little each day, quizzes along the way, and tests at the end.
+*Recorded:* December 7, 2026. The layout of the 30 days is the prototype's and may change.
+*Open:* how a manager posts the daily note, and tracking results. Both wait for accounts.
+
+**85. The student link opens on a welcome, then a daily page.** "Start here" is a permanent first tab: what this is, in three sentences and three steps, with one button to begin. "Today" is the daily page (decision 84). The student link shows no statistics: no counts of items, terms, lessons, or minutes.
+*Why:* an employee opening the first prototype had no idea what it was, and the welcome must not disappear after one visit. Counts mean little to this reader (decision 82).
+*Recorded:* December 7, 2026.
 
 ---
 
@@ -86,6 +147,7 @@ A price comparison is on every quiz. A style word printed on the menu, such as P
 
 **10. Code runs the pipeline; each AI step does one job.** Reader, planner, builders, checker, and role play scorer each have their own prompt file and model. No AI step has tools. Builders never see the raw menu, only the approved terms and their format rules.
 *Why:* predictable, reviewable, and resistant to instructions hidden inside an uploaded menu.
+*Considered December 8, 2026:* a separate research step with web search. It is shelved, and this decision stands (decision 87).
 
 **11. Allergens are copied by code from the reader's result** and overwrite anything a builder writes. Anything unconfirmed is marked "confirm with chef."
 *Why:* a wrong allergen answer ends an account.
@@ -193,6 +255,19 @@ Only accent marks change, never letters, and an item's printed name and descript
 - A photo can still be misread: two reads of the Susana Balbo line gave 2022 and 2023, and the menu prints 2023. Image reads still need a human check before anything is shared.
 
 *Revisit:* whenever the reader's model or the slots change.
+
+**83. General knowledge is taught, and true house words go to the manager.** Common food and beverage knowledge is taught in the lesson: cuts of beef, grapes, grades such as A5, places, and well-known producers. Derek's examples set the line:
+- Delmonico is a thick ribeye with no bone.
+- 2GR is the producer in Australia that raises the wagyu.
+- Olive wagyu comes from cattle in Japan fed on olives.
+
+A true house word is one nobody outside the building can know, such as the "Twinkiee" or a martini's "secret recipe." Those stay with the manager on the plan screen (decision 68), and the answer appears in the lesson. Staff never see an empty box: a house word with no answer is left out. Allergens are unchanged and are never inferred (decision 49).
+*Why:* this is ordinary knowledge that an AI should not get wrong, and holding it back left a lesson with nothing to teach about a steak. House content is still never invented.
+*Recorded:* December 8, 2026.
+
+**87. A research step is shelved until after Phase 6.** A separate "researcher" step with web search was pitched for terms the model does not know, such as "Aussie Platinum Filet." It would receive only a short, cleaned term and never the menu file, return one plain sentence with its sources, and show the manager a suggestion to confirm. It is not built. It is reconsidered after Phase 6, and only if testing finds definite cases that need it. Until then, a term the model does not know becomes a question for the manager.
+*Why:* build it only on proven need. Web search is also set at the OpenAI organization level, which reaches Derek's other products (decision 47), and that setting has not been checked.
+*Recorded:* December 8, 2026.
 
 ---
 
@@ -307,11 +382,16 @@ Only accent marks change, never letters, and an item's printed name and descript
 **36. No bottom mobile navigation in version 1.** The header menu works on every screen size.
 
 **37. The header and footer always name Menu Standards and Informative Media.** A property's name appears only as content: program titles, synopsis, pre-shift cards, and printouts.
+*Added December 7, 2026:* the program's title is the property's edition, such as "Bourbon Steak Edition" (decision 86).
 
 **77. Every outlet screen opens with a navigation bar.** A trail back to the command screen (Admin › the outlet's name), then tabs for the outlet's screens in the order the work happens: Upload menus, then Plan. The current tab is underlined in the accent color and announced to screen readers as the current page. It lives in `src/components/outlet/OutletNav.tsx`, as outlet navigation rather than a general building block (decision 67). The program screens join the tabs in Phase 7.
 Navnotes, planned for Phase 7: short notes on each screen saying what is happening and what to do next, attached to this bar.
 *Why:* no one should copy and paste an address to get around. The tool is built for Derek's consulting first, but it may be sold on its own and is going into Restaurant Standards, so anyone else using it needs guidance. Decision 36 is unchanged: the header menu still works on every screen size.
 *Recorded:* December 4, 2026.
+
+**86. The program is titled as the property's edition.** The header keeps "Menu Standards" as the brand, with "Bourbon Steak Edition" as the program's title beside it. The browser tab reads "Bourbon Steak Edition | Menu Standards."
+*Why:* the property's name is content, and Menu Standards stays the platform (decision 37). "Edition" tells the manager the program was built for them.
+*Recorded:* December 7, 2026.
 
 ---
 
@@ -343,3 +423,13 @@ Pending pitch: automated tests. The Milestone 1 test harness was pitched, approv
 *Recorded:* December 4, 2026.
 
 **79. Phase 5 closed on December 7, 2026,** with the plan screen verified on the live site: Test Kitchen's plan written from a new read of `btg.png`, adjusted, and approved as version 3 on December 4, with its status on the command screen, then the navigation bar and the one-read rule on December 7 (decisions 76 and 77). Phase 5 grew on November 3, 2026, with the drop-in exercise that sharpened the reader and the synopsis (decisions 69 to 75).
+
+**80. The program is prototyped before it is built.** Before Phase 6, one complete program was made by hand as a clickable prototype, from the Bourbon Steak dinner menu, wines by the glass, and two cocktail pages. It shows every screen a manager and an employee would see. The order of work is now:
+1. Derek shapes the courses on the prototype.
+2. What he approves is written into `src/lib/schemas/program.ts`.
+3. Phase 6: the builders are built to fill that shape.
+4. Phase 7: the real screens copy the prototype.
+
+The prototype lives outside the repository, and none of it ships. Its course wording, role play scoring, and service lessons are stand-ins written by the development agent.
+*Why:* the plan built the engine before any screen existed, so the courses would have been designed blind. The builders write into `program.ts`, and reshaping the courses after they were built would mean building them twice.
+*Recorded:* December 7, 2026. Nothing from Phases 1 to 5 changed.

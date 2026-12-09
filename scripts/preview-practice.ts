@@ -1,10 +1,11 @@
 /*
  * Location: menu-standards-app/scripts/preview-practice.ts
  *
- * The practice preview. Builds the practice tools (decision 81) from menus
- * that were already read, on this computer, and writes one page to open and
- * click through. No AI is used, so a run costs nothing. Nothing is saved to
- * storage and nothing touches the live site.
+ * The practice preview. Builds the practice tools (decision 81) and the quiz
+ * questions (decision 74) from menus that were already read, on this
+ * computer, and writes one page to open and click through. No AI is used,
+ * so a run costs nothing. Nothing is saved to storage and nothing touches
+ * the live site.
  *
  * Run from the top level of menu-standards-app:
  *
@@ -31,8 +32,10 @@ import path from "node:path";
 import { z } from "zod";
 
 import { buildPractice, type RejectedTool } from "@/lib/engine/build-practice";
+import { buildQuestions, pickQuiz, type RejectedQuestion } from "@/lib/engine/quiz-templates";
 import { itemCount, type Menu, MenuSchema, type MenuType } from "@/lib/schemas/menu";
 import { PRACTICE_KIND_NAMES, type PracticeKind, type PracticeTool } from "@/lib/schemas/practice";
+import type { Question } from "@/lib/schemas/quiz";
 
 const RESULTS_FOLDER = path.join("private", "results");
 const TEMPLATE_PATH = path.join("scripts", "preview-practice.html");
@@ -40,6 +43,9 @@ const OUTPUT_NAME = "practice-preview.html";
 
 /** Where the tools go in the page template. */
 const DATA_MARKER = "__PRACTICE_DATA__";
+
+/** How many questions the sample quiz on the page holds. */
+const SAMPLE_QUIZ_LENGTH = 8;
 
 /** The largest result file read. A real read is far smaller. */
 const MAX_RESULT_BYTES = 5 * 1024 * 1024;
@@ -145,6 +151,9 @@ function newestOfEachFile(reads: readonly LoadedRead[]): { used: LoadedRead[]; o
 
 type PageSection = { readonly name: string; readonly itemTotal: number; readonly tools: PracticeTool[] };
 
+/** A question with the name of the part of the menu it is about, for the page to show. */
+type PageQuestion = Question & { readonly sectionName: string };
+
 type PageMenu = {
   readonly fileName: string;
   readonly typeLabel: string;
@@ -153,9 +162,20 @@ type PageMenu = {
   readonly sections: PageSection[];
   readonly wholeMenu: PracticeTool[];
   readonly rejected: readonly RejectedTool[];
+  readonly questions: PageQuestion[];
+  /** The identifiers of the questions in the sample quiz, in order. */
+  readonly sampleQuiz: string[];
+  readonly rejectedQuestions: readonly RejectedQuestion[];
 };
 
-function pageMenu(menu: Menu, tools: readonly PracticeTool[], rejected: readonly RejectedTool[]): PageMenu {
+function pageMenu(
+  menu: Menu,
+  tools: readonly PracticeTool[],
+  rejected: readonly RejectedTool[],
+  questions: readonly Question[],
+  rejectedQuestions: readonly RejectedQuestion[],
+): PageMenu {
+  const sectionNames = new Map(menu.sections.map((section) => [section.sectionId, section.name]));
   return {
     fileName: menu.sourceFile.fileName,
     typeLabel: MENU_TYPE_LABELS[menu.menuType],
@@ -168,6 +188,12 @@ function pageMenu(menu: Menu, tools: readonly PracticeTool[], rejected: readonly
     })),
     wholeMenu: tools.filter((tool) => tool.sectionId === null),
     rejected,
+    questions: questions.map((question) => ({
+      ...question,
+      sectionName: question.sectionId === null ? "The whole menu" : (sectionNames.get(question.sectionId) ?? "The whole menu"),
+    })),
+    sampleQuiz: pickQuiz(questions, SAMPLE_QUIZ_LENGTH, menu.menuId).map((question) => question.questionId),
+    rejectedQuestions,
   };
 }
 
@@ -227,7 +253,9 @@ function report(read: LoadedRead, page: PageMenu): void {
   const total = page.sections.reduce((sum, section) => sum + section.tools.length, 0) + page.wholeMenu.length;
   console.log(`\n${printable(page.fileName)} (${page.typeLabel.toLowerCase()}), read ${page.readOn}`);
   console.log(`  From ${read.relativePath}`);
-  console.log(`  ${plural(page.itemTotal, "item", "items")}, ${plural(total, "practice tool", "practice tools")}`);
+  console.log(
+    `  ${plural(page.itemTotal, "item", "items")}, ${plural(total, "practice tool", "practice tools")}, ${plural(page.questions.length, "quiz question", "quiz questions")}`,
+  );
   for (const section of page.sections) {
     const tools = section.tools.length === 0 ? "none" : kindsLine(section.tools);
     console.log(`    ${printable(section.name)} (${plural(section.itemTotal, "item", "items")}): ${tools}`);
@@ -236,13 +264,24 @@ function report(read: LoadedRead, page: PageMenu): void {
     console.log(`    The whole menu: ${kindsLine(page.wholeMenu)}`);
   }
   const known = [...page.sections.flatMap((section) => section.tools), ...page.wholeMenu].filter((tool) => tool.basis === "known").length;
-  if (known > 0) {
-    console.log(`  ${plural(known, "tool uses", "tools use")} a fact the menu does not print. Each is marked on the page.`);
+  const knownQuestions = page.questions.filter((question) => question.basis === "known").length;
+  if (known > 0 || knownQuestions > 0) {
+    console.log(
+      `  ${plural(known, "tool", "tools")} and ${plural(knownQuestions, "question", "questions")} use a fact the menu does not print. Each is marked on the page.`,
+    );
   }
   if (page.rejected.length > 0) {
     console.log(`  ${plural(page.rejected.length, "tool was", "tools were")} left out for breaking a rule. Send these lines to Claude:`);
     for (const entry of page.rejected) {
       console.log(`    ${entry.rule} (${entry.kind}) in ${entry.sectionId ?? "the whole menu"}: ${printable(entry.problems.join("; "))}`);
+    }
+  }
+  if (page.rejectedQuestions.length > 0) {
+    console.log(
+      `  ${plural(page.rejectedQuestions.length, "question was", "questions were")} left out for breaking a rule. Send these lines to Claude:`,
+    );
+    for (const entry of page.rejectedQuestions) {
+      console.log(`    ${entry.rule} (${entry.topic}) in ${entry.sectionId ?? "the whole menu"}: ${printable(entry.problems.join("; "))}`);
     }
   }
 }
@@ -280,10 +319,11 @@ async function main(): Promise<void> {
   let rejectedTotal = 0;
   for (const read of used) {
     const { tools, rejected } = buildPractice(read.menu);
-    const page = pageMenu(read.menu, tools, rejected);
+    const quiz = buildQuestions(read.menu);
+    const page = pageMenu(read.menu, tools, rejected, quiz.questions, quiz.rejected);
     report(read, page);
     pages.push(page);
-    rejectedTotal += rejected.length;
+    rejectedTotal += rejected.length + quiz.rejected.length;
   }
 
   const savedTo = await writePage(pages);

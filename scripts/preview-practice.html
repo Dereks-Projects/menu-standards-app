@@ -1,8 +1,8 @@
 <!-- Location: menu-standards-app/scripts/preview-practice.html -->
 <!--
   The page that scripts/preview-practice.ts fills in. It is a test page for
-  looking at the practice tools built from a menu. It is not part of the
-  site and is never deployed.
+  looking at the practice tools and quiz questions built from a menu. It is
+  not part of the site and is never deployed.
 
   The script replaces the data marker below with the tools, as JSON. Menu
   text is untrusted input, so:
@@ -83,6 +83,9 @@
       }
       button:disabled {
         cursor: default;
+      }
+      a {
+        color: var(--accent);
       }
       :focus-visible {
         outline: 2px solid var(--accent);
@@ -542,6 +545,28 @@
         gap: 4px;
         font-weight: 500;
       }
+      .question {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+      }
+      .question-prompt {
+        font-size: 1.0625rem;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .part {
+        padding-top: 8px;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
     </style>
   </head>
   <body>
@@ -558,7 +583,7 @@
       const DATA = JSON.parse(document.getElementById("practice-data").textContent);
       const TOOLS = DATA.menus.flatMap((menu) => [...menu.sections.flatMap((section) => section.tools), ...menu.wholeMenu]);
       const INDEX = new Map(TOOLS.map((tool, index) => [tool, index]));
-      const STATE = { menu: 0, tools: new Map() };
+      const STATE = { menu: 0, tools: new Map(), quizMode: new Map(), answers: new Map() };
 
       /** Makes any text safe to place inside the page. Every piece of menu text goes through this. */
       function esc(value) {
@@ -937,6 +962,67 @@
           </section>`;
       }
 
+      /* The quiz: a sample drawn the way a real quiz will be, or every question built for the menu. */
+
+      const answerKey = (question) => `${STATE.menu}|${question.questionId}`;
+
+      function questionView(question, number) {
+        const picked = STATE.answers.get(answerKey(question));
+        const answered = picked !== undefined;
+        const options = question.options
+          .map((option, at) => {
+            const look = !answered ? "" : at === question.answer ? "is-done" : at === picked ? "is-wrong" : "";
+            return `<button type="button" class="pick ${look}" ${answered ? "disabled" : ""} data-question="${esc(question.questionId)}" data-pick="${at}">${esc(option)}</button>`;
+          })
+          .join("");
+        const feedback = !answered ? "" : picked === question.answer ? ok(`Right. ${esc(question.explanation)}`) : no(`Not that one. ${esc(question.explanation)}`);
+        const known = question.basis === "known" ? `<span class="chip chip-known">Uses facts not printed on the menu</span>` : "";
+        return `<div class="question" id="question-${esc(question.questionId)}">
+            <p class="question-prompt">${number}. ${esc(question.prompt)}</p>
+            <div class="answers">${options}</div>
+            ${feedback}${known}
+          </div>`;
+      }
+
+      function quizView(menu) {
+        if (menu.questions.length === 0) {
+          return `<section class="section"><h2>Quiz</h2><p class="muted small">No questions built. The menu gives too little to ask about.</p></section>`;
+        }
+        const mode = STATE.quizMode.get(STATE.menu) ?? "sample";
+        const byId = new Map(menu.questions.map((question) => [question.questionId, question]));
+        const shown = mode === "sample" ? menu.sampleQuiz.map((id) => byId.get(id)).filter(Boolean) : menu.questions;
+        const done = shown.filter((question) => STATE.answers.has(answerKey(question)));
+        const right = done.filter((question) => STATE.answers.get(answerKey(question)) === question.answer).length;
+        const score =
+          done.length === 0
+            ? ""
+            : done.length < shown.length
+              ? `<p class="muted small">${done.length} of ${shown.length} answered.</p>`
+              : ok(`${right} of ${shown.length} right.`);
+        let part = null;
+        const body = shown
+          .map((question, at) => {
+            const heading = mode === "all" && question.sectionName !== part ? `<p class="part">${esc(question.sectionName)}</p>` : "";
+            part = question.sectionName;
+            return `${heading}${questionView(question, at + 1)}`;
+          })
+          .join("");
+        const rejected =
+          menu.rejectedQuestions.length > 0
+            ? `<p class="notice">${menu.rejectedQuestions.length} ${menu.rejectedQuestions.length === 1 ? "question was" : "questions were"} left out for breaking a rule. The details are in the terminal. Please send them to Claude.</p>`
+            : "";
+        return `<section class="section" id="quiz">
+            <h2>Quiz</h2>
+            <p class="muted small">A real quiz draws a few questions, mixes the topics, and always asks about a price. The sample shows one draw.</p>
+            <nav class="tabs" aria-label="Quiz view">
+              <button type="button" class="tab" aria-pressed="${mode === "sample"}" data-quiz-mode="sample">Sample quiz (${menu.sampleQuiz.length})</button>
+              <button type="button" class="tab" aria-pressed="${mode === "all"}" data-quiz-mode="all">All ${menu.questions.length} questions</button>
+            </nav>
+            ${rejected}${body}${score}
+            <button type="button" class="btn" data-quiz-reset="1" ${done.length === 0 ? "disabled" : ""}>Start the quiz over</button>
+          </section>`;
+      }
+
       function menuView(menu) {
         const total = menu.sections.reduce((sum, section) => sum + section.tools.length, 0) + menu.wholeMenu.length;
         const sections = menu.sections
@@ -959,9 +1045,10 @@
             : "";
         return `<header class="menu-head">
             <h1>${esc(menu.fileName)}</h1>
-            <p class="muted small">${esc(menu.typeLabel)}. Read ${esc(menu.readOn)}. ${menu.itemTotal} items, ${total} practice ${total === 1 ? "tool" : "tools"}.</p>
+            <p class="muted small">${esc(menu.typeLabel)}. Read ${esc(menu.readOn)}. ${menu.itemTotal} items, ${total} practice ${total === 1 ? "tool" : "tools"}, ${menu.questions.length} quiz ${menu.questions.length === 1 ? "question" : "questions"}.</p>
+            ${menu.questions.length > 0 ? `<p class="small"><a href="#quiz">Jump to the quiz</a></p>` : ""}
             ${rejected}
-          </header>${sections}${whole}`;
+          </header>${sections}${whole}${quizView(menu)}`;
       }
 
       function render() {
@@ -988,6 +1075,33 @@
           STATE.menu = Number(button.dataset.menu);
           render();
           window.scrollTo(0, 0);
+          return;
+        }
+        const keepPlace = () => {
+          const scroll = window.scrollY;
+          render();
+          window.scrollTo(0, scroll);
+        };
+        if (button.dataset.quizMode !== undefined) {
+          STATE.quizMode.set(STATE.menu, button.dataset.quizMode);
+          keepPlace();
+          return;
+        }
+        if (button.dataset.quizReset !== undefined) {
+          for (const key of [...STATE.answers.keys()]) {
+            if (key.startsWith(`${STATE.menu}|`)) {
+              STATE.answers.delete(key);
+            }
+          }
+          keepPlace();
+          return;
+        }
+        if (button.dataset.question !== undefined) {
+          const question = DATA.menus[STATE.menu].questions.find((entry) => entry.questionId === button.dataset.question);
+          if (question !== undefined && !STATE.answers.has(answerKey(question))) {
+            STATE.answers.set(answerKey(question), Number(button.dataset.pick));
+            keepPlace();
+          }
           return;
         }
         if (button.dataset.tool === undefined) {

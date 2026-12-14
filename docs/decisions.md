@@ -16,7 +16,8 @@
 
 **2. Secret links are read only.** Manager, director, and student links each end in a long random code. Only a fingerprint of each code is stored. Client links never expire; demo links expire after 30 days. Any link can be canceled and reissued.
 *Why:* managers and staff need access without accounts, and a leaked storage file must not open a program.
-*Reaffirmed December 7, 2026:* a box that let the manager link post a daily note was tried in the prototype and removed the same day. Every secret link stays read only (decision 84).
+*Reaffirmed December 7, 2026:* a box that let the manager link post a daily note was tried in the prototype and removed the same day. Every secret link stays read only.
+*Added December 10, 2026:* the director link is the group view: every outlet in one group. The manager and student links are outlet views (decision 88).
 
 **3. The student link stays locked until every checker flag is cleared.**
 *Why:* nothing unverified reaches staff.
@@ -29,7 +30,8 @@
 
 **6. Pre-shift notes are written and checked during the build.** "Generate" on a manager link draws from that approved pool. The note of the day rotates by date and is the same on every device.
 *Why:* no live AI on open links, so no cost exposure and nothing unchecked.
-*Changed December 7, 2026:* the rotating note of the day is replaced by a 30-day plan (decision 84). The plan is still written and checked during the build, still runs by the date, and still uses no live AI on a link.
+*Changed December 7, 2026:* the rotating note of the day is replaced by a 30-day plan for managers (decision 84).
+*Changed December 10, 2026:* the note of the day becomes the Current Bulletin (decision 89), and nothing in version 1 is driven by the date (decision 88). Whether the build still writes a pool of pre-shift notes is not settled. It waits on the form of the 30-day plan (decision 84).
 
 **7. Service notes come from a curated library, never from the AI.** Each entry is marked standard (non-negotiable) or best practice. The build matches entries to menu items; the checker confirms every service note came from the library.
 *Why:* service steps such as the seafood fork or foie gras accompaniments must be exact.
@@ -70,6 +72,7 @@ Every save is a new version, written once and never overwritten. A save is refus
 *Why:* the product rule that nothing is built until the manager approves, and an approved plan must always be shown again exactly as it was approved.
 *Verified live:* December 4, 2026, with Test Kitchen's plan approved as version 3.
 *To revisit in Phase 6:* the build counts above (one course card per item, and so on) change to match the lesson pattern (decision 81).
+*Changed December 13, 2026:* lessons replace course cards, and one quiz per lesson replaces one quiz per menu section (decision 91). The counts on the plan screen have not been changed yet.
 
 **74. Quizzes, flashcards, and role play teach each menu's core facts, and code works out the answers.** The questions come from the reader's slots (decision 70), not from an AI guess. Derek's real questions set the standard:
 - Wines by the glass: the most expensive red, white, and sparkling by the glass; the difference between the two Chardonnays on the list; who produces our Pinot Noirs.
@@ -108,7 +111,9 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 - The same menu always builds the same tools. Dish and cocktail names appear as the menu prints them.
 - `scripts/preview-practice.ts` turns saved reads into a page to click through, kept in `private/results/`.
 
-**82. Everything staff read is written for the server on the floor.** The reader is a working server, often reading in a second language, on a phone, before a shift. A hospitality person: not a wine person, not a manager, and not someone who uses AI. One standard covers lessons, flashcards, quizzes, role play, and the daily lessons:
+*Built December 13, 2026:* `src/lib/schemas/program.ts` is locked to this pattern (decision 91).
+
+**82. Everything staff read is written for the server on the floor.** The reader is a working server, often reading in a second language, on a phone, before a shift. A hospitality person: not a wine person, not a manager, and not someone who uses AI. One standard covers lessons, flashcards, quizzes, and role play:
 - Short sentences. The prototype averages 7 to 8 words a sentence, and none runs past 16.
 - Every trade word is explained the first time it appears, in the same plain form: "Pinot Noir is a grape."
 - Plain words replace trade words: winery, year, main grape, most expensive, and the star (*) for the raw or undercooked mark.
@@ -121,26 +126,82 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 *Recorded:* December 7 and 8, 2026.
 *Revisit:* light and bold, approved "for now."
 
-**84. Pre-shift is a 30-day plan.** It replaces the rotating note of the day (decision 6). The plan is built with the program and runs by the date:
-- 24 lesson days, alternating food and beverage. Each has one menu lesson, one service lesson, and three questions: two from that day and one from an earlier day.
-- A quiz every seventh day, a practice test on day 29, and the exam on day 30. Then the plan starts again.
-- The manager sees the day's lineup and all 30 days.
-- The employee's daily page shows the manager's note, the menu lesson of the day, the service lesson of the day, the day's three questions, and a notice when the program has changed since their last visit.
+**84. Pre-shift is a 30-day plan for managers. Its form is not settled.** It replaces the rotating note of the day (decision 6). What Derek has settled so far:
+- It is for managers to know and deliver.
+- Employees do not need it.
+- It cannot be rigid.
 
-How it runs with no accounts:
-- A start date in the program picks the day, the same on every device.
-- The "changed since your last visit" notice uses the phone's own memory of the last version it saw.
-- Service lessons come from the service library, never from AI (decision 7).
-- Who took a quiz or passed the exam cannot be tracked. A result shows on the employee's own screen, and the manager uses a printed sign-off sheet.
+Its form is settled with Derek in Phase 7, where pre-shift belongs. Until then it is not designed and not built.
+*Why:* pre-shift has been done poorly for decades. A manager needs a plan that teaches a little at a time, quizzes along the way, and tests at the end.
+*Recorded:* December 7, 2026.
+*Changed December 10, 2026:* the first version of this decision ran the plan by the calendar from a start date, gave the employee a daily page, and used the phone's own memory for a "changed since your last visit" notice. All of that fails the test in decision 88 and is withdrawn. Code written for it on December 9 was never installed and was discarded.
 
-The manager link stays read only (decision 2). For now, the daily note is entered in Derek's workspace.
-*Why:* pre-shift has been done poorly for decades. A manager needs a plan that teaches a little each day, quizzes along the way, and tests at the end.
-*Recorded:* December 7, 2026. The layout of the 30 days is the prototype's and may change.
-*Open:* how a manager posts the daily note, and tracking results. Both wait for accounts.
-
-**85. The student link opens on a welcome, then a daily page.** "Start here" is a permanent first tab: what this is, in three sentences and three steps, with one button to begin. "Today" is the daily page (decision 84). The student link shows no statistics: no counts of items, terms, lessons, or minutes.
+**85. The student link opens on a welcome.** "Start here" is a permanent first tab: what this is, in three sentences and three steps, with one button to begin. The student link shows no statistics: no counts of items, terms, lessons, or minutes.
 *Why:* an employee opening the first prototype had no idea what it was, and the welcome must not disappear after one visit. Counts mean little to this reader (decision 82).
 *Recorded:* December 7, 2026.
+*Changed December 10, 2026:* the "Today" daily page is withdrawn. It needs the app to know what day it is (decision 88).
+
+**88. The app is static.** This is the model for version 1, and it does not change:
+- There is one login: Derek, the Admin.
+- Only the Admin creates or edits anything, through the admin dashboard or the code.
+- Every other level is a read-only view of the same program, reached by a secret link (decision 2): the Group view for a director, covering every outlet in the group, and the Manager and Employee views for one outlet.
+
+The test for every idea: if a feature needs the app to know who is looking, what day it is, or what they did before, it is out of version 1. It waits for accounts.
+
+Parked by that test:
+- A daily note posted by the manager
+- "Updated since your last visit"
+- The employee "Today" page
+- Checkmarks, progress, or "where are we in the plan"
+- Anything driven by the date
+
+What this prepares for, in order:
+1. Multi-level consulting: Derek walks into a restaurant group and builds its training program in minutes, not weeks.
+2. A copy-and-paste integration into Restaurant Standards, in a lighter form.
+3. Version 2.0: levels and authorization, deployed by Derek, sold to a restaurant group as a custom-fitted copy, or run on its own accounts. Corporate deploys to the director, the director deploys to each manager, and employees reach their restaurant through its link or password.
+
+All three ask the same of the code today: the program stays one portable file, every piece of content belongs to a group or an outlet, and every edit goes through the Admin.
+*Why:* Menu Standards is a consulting tool Derek delivers, not an account system. A feature that leans on the date or on a phone's memory is an account by another name.
+*Recorded:* December 10, 2026. On December 7 and 9 the development agent designed around this limit, with a start date, phone memory, and checkmarks, when the limit itself was the answer. Nothing built on those ideas reached the repository. The practice tools and quiz questions (decisions 74 and 81) pass the test as built.
+
+**89. The Current Bulletin replaces the note of the day.** Each restaurant has one bulletin, written for its employees: custom notes of the kind a manager posts. It shows until it is changed, and nothing about it depends on the date.
+
+The editor:
+- A box to type in.
+- "Quick ideas" above the box, as bubbles. They are fixed in the code. Tapping one drops a sentence into the box.
+- "Smart add-ons" below the box. They come from a list of 10 guest service lines, and the editor shows 4 of them, picked at random and never by the date. Tapping one drops it at the bottom of the box. Derek's examples: "Remember your table maintenance," "Our goal is drinks from the bar in under 7 minutes," and "Give all guests right of way in the restaurant."
+
+Who edits:
+- Version 1.0: the Admin only, who can also change the list of 10 at will.
+- Planned for version 2.0: the Group (Director) and the Manager edit as well. The Employee view is always read only.
+
+*Why:* a manager needs one place to tell the team what matters now, and the ideas and add-ons make a good note quick to write.
+*Recorded:* December 10, 2026.
+*Open:* the wording of the quick ideas, and the final list of 10 add-ons. A draft of the 10 was offered on December 10 and is Derek's to edit.
+
+**91. The program's shape is locked to the lesson pattern.** `src/lib/schemas/program.ts` is the one file every builder writes to and every screen reads from. One program per outlet holds:
+- Lessons (decision 81). A lesson is food or beverage. It holds "Start here," numbered parts written in sentences, each menu item as a row, one practice tool after a part where a tool earned its place, and a three-question check. Code copies each row's name, price, printed line, allergens, and raw or undercooked mark from the reader (decisions 11, 50, and 51).
+- One quiz for each lesson. This replaces one quiz per menu section (decision 68).
+- One exam for each track, with an 80 percent pass mark unless changed.
+- Flashcards, role play, service notes, the checker's report, versions, and cost.
+
+Every tool and every question uses the shapes in `practice.ts` and `quiz.ts`. The file checks these rules itself:
+- A lesson always has writing. It is never tools alone.
+- A menu item is taught once, in one lesson, and every item in a lesson is on the lesson's track.
+- The item a question asks about must be in the question's own lesson. Wrong answers come from across the menu on purpose.
+- Questions about a whole menu, such as the most expensive red wine, feed the quizzes and the exams.
+- A tool for a whole menu goes in the last lesson for that menu, the first point where everything in it has been taught.
+
+Flashcards are unchanged for now. Their shape is settled when the build reaches them.
+
+Out of the file:
+- Pre-shift. It returns in Phase 7 in the form Derek settles (decision 84).
+- The Current Bulletin. It gets its own small file in Phase 7, because it changes without a rebuild and a rebuild must never erase it (decision 89).
+- The course card, with its key ingredients, "how to describe," and pairing fields. None are in the approved lesson.
+- The file's own quiz question shape, and the note of the day by date (decision 88).
+
+*Why:* the builders write into this shape, so it is settled before they are built (decision 80). No program had been saved, so nothing stored changed.
+*Recorded:* December 13, 2026.
 
 ---
 
@@ -192,6 +253,7 @@ The manager link stays read only (decision 2). For now, the daily note is entere
 
 **51. The raw or undercooked warning is recorded per item,** only where the menu's own symbol marks a dish, never judged from the dish itself, and the warning's wording is kept with the menu. In Phase 6, course cards carry it, copied by code the same way allergens are.
 *Why:* servers must know which dishes carry the consumer advisory.
+*Changed December 13, 2026:* lessons replace course cards, so each item's row in a lesson carries the warning (decision 91).
 
 **52. The reader engine never touches storage.** `src/lib/engine/read.ts` receives the file itself and returns the menu record; the read route fetches the file and saves the record.
 *Why:* the engine stays portable, and the test command can run it on menus kept on this computer.
@@ -434,3 +496,7 @@ Pending pitch: automated tests. The Milestone 1 test harness was pitched, approv
 The prototype lives outside the repository, and none of it ships. Its course wording, role play scoring, and service lessons are stand-ins written by the development agent.
 *Why:* the plan built the engine before any screen existed, so the courses would have been designed blind. The builders write into `program.ts`, and reshaping the courses after they were built would mean building them twice.
 *Recorded:* December 7, 2026. Nothing from Phases 1 to 5 changed.
+
+**90. Settle first, then build.** Nothing is designed into code, and no file is sent, until Derek has agreed to it. The development agent does not invent features, mechanisms, or problems: when something is not covered by these decisions or the build plan, it asks. Replies are short and clear, one step at a time. Batches stay as they are (decision 78).
+*Why:* on December 9 a 30-day calendar was built before its form was agreed, and it had to be thrown away.
+*Recorded:* December 10, 2026.

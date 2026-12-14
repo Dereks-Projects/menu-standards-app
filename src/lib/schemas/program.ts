@@ -5,14 +5,48 @@
  * every builder writes to it, every screen reads from it, and it is what
  * would carry over if Menu Standards ever joins another app.
  *
+ * What a program holds (decision 91):
+ * - Lessons (decision 81). A lesson is a written piece: "Start here", then
+ *   numbered parts that teach in sentences. A part lists the menu items it
+ *   teaches as rows, and may end with one practice tool. The lesson closes
+ *   with a three-question check and a link to its quiz.
+ * - One quiz for each lesson, and one exam for each track.
+ * - Flashcards, role play, and service notes.
+ * - The checker's report, the version history, and the cost of the build.
+ *
+ * Who makes what:
+ * - The builders (AI) write sentences only: a lesson's paragraphs, each
+ *   row's plain line, the flashcards, and the role play.
+ * - Code builds every practice tool and every question from the menu's own
+ *   facts (practice.ts and quiz.ts, decision 74). Code also copies each
+ *   row's name, price, printed line, allergens, and raw or undercooked mark
+ *   from the reader's result (decisions 11, 50, and 51).
+ *
  * Rules held here rather than trusted to a prompt:
- * - every card names its sources, so nothing can appear without a trail,
- * - allergens are copied from the reader's result, never written by a
- *   builder,
+ * - a lesson always has writing: "Start here" and at least one part with
+ *   sentences. It is never tools alone (decision 81),
+ * - a lesson is food or beverage, and so is every item in it (decision 4),
+ * - a menu item is taught once, in one lesson,
+ * - the item a question asks about is taught in the question's own lesson.
+ *   Its wrong answers may come from anywhere on the menu,
+ * - a tool for one menu section sits in a lesson that teaches that
+ *   section. A tool for a whole menu sits in the last lesson for that
+ *   menu, the first point where everything in it has been taught,
+ * - every lesson has one quiz, and a track has one exam at most,
  * - role play is capped at three exchanges,
  * - service notes must come from the service library,
  * - the checker's flags travel with the program, so nothing is shared
  *   before they are cleared.
+ *
+ * Left out of this file on purpose:
+ * - Pre-shift. Its form is settled in Phase 7 (decision 84).
+ * - The Current Bulletin (decision 89). It changes without a rebuild, so
+ *   it gets its own file in Phase 7, where a rebuild can never erase it.
+ * - Anything that depends on the date, on who is looking, or on what they
+ *   did before (decision 88).
+ *
+ * This file only describes the shape and the rules a program must meet. It
+ * does no building and touches no storage, so it stays portable.
  */
 
 import { z } from "zod";
@@ -26,47 +60,256 @@ import {
   SCHEMA_VERSION,
   shortText,
   SlugSchema,
+  type SourceRef,
   SourceRefSchema,
   TrackSchema,
   VersionStampSchema,
 } from "./common";
+import { DEFAULT_PASS_THRESHOLD, MAX_PASS_THRESHOLD, MAX_PLAN_MENUS, MIN_PASS_THRESHOLD } from "./plan";
+import { PracticeToolSchema } from "./practice";
+import { type Question, QuestionSchema } from "./quiz";
 
-/** Marks anything a person changed after the build. */
+/* Limits */
+
+/** The most lessons one program holds. Bourbon Steak's four menus make 12 (decision 81). */
+export const LESSONS_MAX = 60;
+
+/** The most numbered parts in one lesson. */
+export const LESSON_PARTS_MAX = 12;
+
+/** The paragraphs in "Start here" (decision 81). */
+export const START_HERE_PARAGRAPHS = 2;
+
+/** The questions in the check that closes a lesson (decision 81). */
+export const LESSON_CHECK_QUESTIONS = 3;
+
+/** The longest lesson title or part heading. */
+export const LESSON_TITLE_MAX = 80;
+
+/** The longest paragraph. Sentences are short (decision 82), so this is five or six of them. */
+export const LESSON_PARAGRAPH_MAX = 500;
+
+/** The most paragraphs in one part. */
+export const PART_PARAGRAPHS_MAX = 6;
+
+/** The most menu items one part lists. */
+export const PART_ROWS_MAX = 60;
+
+/** The most items and terms one part's writing may draw on. */
+export const PART_SOURCES_MAX = 24;
+
+/**
+ * The longest name on a row. A wine's teaching name joins its producer,
+ * its own name, its place, its grape, and at times its year (decision 73),
+ * and this is the longest the reader's slots can make.
+ */
+export const ROW_NAME_MAX = 450;
+
+/** The longest plain line on a row: one short sentence. */
+export const ROW_PLAIN_LINE_MAX = 160;
+
+/** The most menu items one program teaches. A full wine list alone can run to several hundred. */
+export const PROGRAM_ROWS_MAX = 1200;
+
+/** The most questions in one quiz. */
+export const QUIZ_QUESTIONS_MAX = 30;
+
+/** The fewest and the most questions in one exam. */
+export const EXAM_QUESTIONS_MIN = 5;
+export const EXAM_QUESTIONS_MAX = 60;
+
+/** The reader's own limits for a menu line (menu.ts). A printed line is copied, so it can never be longer. */
+const PRINTED_NAME_MAX = 120;
+const PRINTED_DESCRIPTION_MAX = 600;
+const PRINTED_PRICE_MAX = 120;
+
+/* Shared pieces */
+
+/**
+ * Marks anything changed after the build, and whose word the change is:
+ * "manager edited", or "chef confirmed" for allergens (decision 5). In
+ * version 1 the Admin makes every change (decision 88), so this records
+ * who gave the answer, not who typed it.
+ */
 export const EditStampSchema = z.object({
   editedBy: z.enum(["manager", "chef"]),
   editedAt: IsoDateTimeSchema,
 });
 
-const sources = z.array(SourceRefSchema).min(1).max(8);
+const edit = EditStampSchema.nullable().default(null);
 
-/* The five formats */
+/** What a card was built from. Nothing appears without a trail. */
+const cardSources = z.array(SourceRefSchema).min(1).max(8);
 
-/** One study card per menu item. */
-export const CourseCardSchema = z.object({
-  cardId: IdSchema,
-  track: TrackSchema,
+type Problem = { readonly path: (string | number)[]; readonly message: string };
+
+/** One key for a thing on one menu. Identifiers are unique within a menu, not across menus. */
+function onMenu(menuId: string, id: string): string {
+  return `${menuId}|${id}`;
+}
+
+/** Records a value and reports whether it was already there. */
+function repeated(seen: Set<string>, value: string): boolean {
+  if (seen.has(value)) {
+    return true;
+  }
+  seen.add(value);
+  return false;
+}
+
+/**
+ * The menu item a question asks about, or the first item a practice tool
+ * was built from. The code that builds them lists that item first among the
+ * sources (quiz-templates.ts and build-practice.ts). The items after it
+ * supplied the wrong answers or the other cards, and may come from anywhere
+ * on the menu.
+ */
+export function askedAbout(built: { readonly sources: readonly SourceRef[] }): SourceRef | null {
+  return built.sources[0] ?? null;
+}
+
+/** True when the source is a menu item among these rows. */
+function isTaught(source: SourceRef | null, rowKeys: ReadonlySet<string>): boolean {
+  return source !== null && source.kind === "menu_item" && source.menuId !== null && rowKeys.has(onMenu(source.menuId, source.id));
+}
+
+/** A problem for each question that appears twice in one list. */
+function repeatedQuestions(questions: readonly Question[], path: (string | number)[]): Problem[] {
+  const seen = new Set<string>();
+  return questions.flatMap((question, index) =>
+    repeated(seen, onMenu(question.menuId, question.questionId))
+      ? [{ path: [...path, index], message: "A question appears once in a list." }]
+      : [],
+  );
+}
+
+/* Lessons */
+
+/**
+ * One menu item in a lesson: its name, a plain line, and its price. A tap
+ * opens the menu line as printed (decision 81).
+ */
+export const ItemRowSchema = z.object({
+  menuId: IdSchema,
+  /** The menu section the item is printed in. */
+  sectionId: IdSchema,
   itemId: IdSchema,
-  title: shortText(120),
-  whatItIs: shortText(400),
-  keyIngredients: z.array(shortText(60)).max(12).default([]),
-  /** Copied from the reader. Builders never write allergens. */
+  /** Copied from the reader. An item's track is never changed here (decision 4). */
+  track: TrackSchema,
+  /** A wine's teaching name (decision 73). Anything else as the menu prints it. Set by code. */
+  name: shortText(ROW_NAME_MAX),
+  /** What it is, in one plain sentence. Written by the lesson writer to the plain standard (decision 82). */
+  plainLine: shortText(ROW_PLAIN_LINE_MAX),
+  /** The price as a guest would read it, such as "$48". Set by code. Empty when the menu prints none. */
+  price: optionalText(PRINTED_PRICE_MAX),
+  /** The menu line exactly as printed, typos included (decision 50). Copied by code. */
+  printed: z.object({
+    name: shortText(PRINTED_NAME_MAX),
+    description: optionalText(PRINTED_DESCRIPTION_MAX),
+    price: optionalText(PRINTED_PRICE_MAX),
+  }),
+  /** Copied from the reader. Builders never write allergens (decision 11). */
   allergens: z.array(AllergenSchema).max(20).default([]),
-  howToDescribe: shortText(300),
-  /** A by-the-glass pairing, when the menus support one. */
-  pairingTermId: IdSchema.nullable().default(null),
-  sources,
-  edit: EditStampSchema.nullable().default(null),
+  /** True when the menu marks the item as raw or undercooked, shown as the star. Copied by code (decision 51). */
+  consumerAdvisory: z.boolean().default(false),
+  edit,
 });
 
-/** One card per key term. */
+/**
+ * One numbered part of a lesson: sentences that teach, the menu items they
+ * cover, and after them one practice tool where a tool earned its place.
+ * Parts are numbered in the order they appear.
+ */
+export const LessonPartSchema = z.object({
+  partId: IdSchema,
+  heading: shortText(LESSON_TITLE_MAX),
+  /** The teaching, in sentences. Written by the lesson writer (decision 82). */
+  paragraphs: z.array(shortText(LESSON_PARAGRAPH_MAX)).min(1).max(PART_PARAGRAPHS_MAX),
+  /** The menu items this part teaches, in menu order. Empty for a part that teaches an idea. */
+  rows: z.array(ItemRowSchema).max(PART_ROWS_MAX).default([]),
+  /** Built by code (practice.ts). It carries its own setup line and prompt. Null when no tool earned its place. */
+  tool: PracticeToolSchema.nullable().default(null),
+  /** The menu items and terms the writing draws on. */
+  sources: z.array(SourceRefSchema).min(1).max(PART_SOURCES_MAX),
+  edit,
+});
+
+const LessonShapeSchema = z.object({
+  lessonId: IdSchema,
+  track: TrackSchema,
+  title: shortText(LESSON_TITLE_MAX),
+  /** "Start here": two short paragraphs on what the lesson is for. */
+  startHere: z.array(shortText(LESSON_PARAGRAPH_MAX)).length(START_HERE_PARAGRAPHS),
+  parts: z.array(LessonPartSchema).min(1).max(LESSON_PARTS_MAX),
+  /** The check that closes the lesson. Built by code (quiz.ts). */
+  check: z.array(QuestionSchema).length(LESSON_CHECK_QUESTIONS),
+  /** The lesson's quiz, linked from the check. */
+  quizId: IdSchema,
+  edit,
+});
+
+type LessonShape = z.infer<typeof LessonShapeSchema>;
+
+/** Every menu item a lesson teaches, in the order shown. */
+export function lessonRows(lesson: Pick<LessonShape, "parts">): ItemRow[] {
+  return lesson.parts.flatMap((part) => part.rows);
+}
+
+function rowKeysOf(lesson: Pick<LessonShape, "parts">): Set<string> {
+  return new Set(lessonRows(lesson).map((row) => onMenu(row.menuId, row.itemId)));
+}
+
+/** The rules one lesson must meet on its own. */
+function lessonProblems(lesson: LessonShape): Problem[] {
+  const problems: Problem[] = [];
+  const need = (ok: boolean, path: (string | number)[], message: string) => {
+    if (!ok) {
+      problems.push({ path, message });
+    }
+  };
+
+  const rowKeys = rowKeysOf(lesson);
+  need(rowKeys.size > 0, ["parts"], "A lesson teaches at least one menu item.");
+
+  lesson.parts.forEach((part, partIndex) => {
+    part.rows.forEach((row, rowIndex) => {
+      need(row.track === lesson.track, ["parts", partIndex, "rows", rowIndex, "track"], "Every item in a lesson is on the lesson's track.");
+    });
+    // A tool for one menu section. A tool for a whole menu is placed by the program's rules, below.
+    if (part.tool !== null && part.tool.sectionId !== null) {
+      need(isTaught(askedAbout(part.tool), rowKeys), ["parts", partIndex, "tool"], "A tool practices items its own lesson teaches.");
+    }
+  });
+
+  lesson.check.forEach((question, index) => {
+    need(isTaught(askedAbout(question), rowKeys), ["check", index], "A check question asks about an item its own lesson teaches.");
+  });
+  problems.push(...repeatedQuestions(lesson.check, ["check"]));
+
+  return problems;
+}
+
+/** One lesson, with every rule checked. */
+export const LessonSchema = LessonShapeSchema.superRefine((lesson, context) => {
+  for (const problem of lessonProblems(lesson)) {
+    context.addIssue({ code: "custom", path: problem.path, message: problem.message });
+  }
+});
+
+/* Flashcards and role play */
+
+/**
+ * One card per key term. Unchanged for now (decision 91): its shape is
+ * settled when the build reaches flashcards.
+ */
 export const FlashcardSchema = z.object({
   cardId: IdSchema,
   track: TrackSchema,
   termId: IdSchema,
   front: shortText(80),
   back: shortText(300),
-  sources,
-  edit: EditStampSchema.nullable().default(null),
+  sources: cardSources,
+  edit,
 });
 
 /** Guest asks, server answers, scored pass or retry. Never branching. */
@@ -78,76 +321,47 @@ export const RolePlayScenarioSchema = z.object({
   /** What a passing answer must contain. */
   rubric: z.array(shortText(120)).min(1).max(5),
   maxExchanges: z.literal(3),
-  sources,
-  edit: EditStampSchema.nullable().default(null),
+  sources: cardSources,
+  edit,
 });
+
+/* Quizzes and exams */
 
 /**
- * Most questions are built by the code from menu fields, which keeps
- * quality steady. Free text questions are the only generated ones.
+ * One quiz for each lesson (decision 91). Every question is built by code
+ * in the one format (quiz.ts, decision 74). A quiz may carry questions
+ * about the whole menu, such as the most expensive red wine, as long as
+ * the item asked about is taught in its lesson.
  */
-export const QuizQuestionSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("multiple_choice"),
-    questionId: IdSchema,
-    prompt: shortText(300),
-    options: z.array(shortText(160)).min(3).max(5),
-    correctIndex: z.number().int().min(0).max(4),
-    sources,
-  }),
-  z.object({
-    kind: z.literal("free_text"),
-    questionId: IdSchema,
-    prompt: shortText(300),
-    talkingPoints: z.array(shortText(160)).min(1).max(5),
-    sources,
-  }),
-]);
+export const QuizSchema = z
+  .object({
+    quizId: IdSchema,
+    lessonId: IdSchema,
+    track: TrackSchema,
+    questions: z.array(QuestionSchema).min(1).max(QUIZ_QUESTIONS_MAX),
+    edit,
+  })
+  .superRefine((quiz, context) => {
+    for (const problem of repeatedQuestions(quiz.questions, ["questions"])) {
+      context.addIssue({ code: "custom", path: problem.path, message: problem.message });
+    }
+  });
 
-export const QuizSchema = z.object({
-  quizId: IdSchema,
-  track: TrackSchema,
-  sectionName: shortText(120),
-  questions: z.array(QuizQuestionSchema).min(1).max(30),
-  edit: EditStampSchema.nullable().default(null),
-});
-
-/** A gate, not a test. One per track. */
-export const ExamSchema = z.object({
-  examId: IdSchema,
-  track: TrackSchema,
-  passThreshold: z.number().int().min(50).max(100).default(80),
-  questions: z.array(QuizQuestionSchema).min(5).max(60),
-  edit: EditStampSchema.nullable().default(null),
-});
-
-/* Pre-shift */
-
-/**
- * Notes are written and checked during the build. The manager's Generate
- * button draws from this approved pool, so no AI runs on a shared link.
- */
-export const PreShiftNoteSchema = z.object({
-  noteId: IdSchema,
-  track: TrackSchema,
-  kind: z.enum(["fun_fact", "important_note", "service_note"]),
-  text: shortText(240),
-  sources,
-  edit: EditStampSchema.nullable().default(null),
-});
-
-export const PreShiftDaySchema = z.object({
-  day: z.number().int().min(1).max(7),
-  focus: shortText(120),
-  noteIds: z.array(IdSchema).min(1).max(5),
-});
-
-export const PreShiftSchema = z.object({
-  weeklyTheme: shortText(120),
-  days: z.array(PreShiftDaySchema).min(1).max(7),
-  monthlyTrack: z.array(shortText(120)).max(8).default([]),
-  notePool: z.array(PreShiftNoteSchema).max(400).default([]),
-});
+/** A gate, not a test. One per track, with the same question format as the quizzes. */
+export const ExamSchema = z
+  .object({
+    examId: IdSchema,
+    track: TrackSchema,
+    /** The pass mark, in percent. 80 unless changed on the plan (decision 68). */
+    passThreshold: z.number().int().min(MIN_PASS_THRESHOLD).max(MAX_PASS_THRESHOLD).default(DEFAULT_PASS_THRESHOLD),
+    questions: z.array(QuestionSchema).min(EXAM_QUESTIONS_MIN).max(EXAM_QUESTIONS_MAX),
+    edit,
+  })
+  .superRefine((exam, context) => {
+    for (const problem of repeatedQuestions(exam.questions, ["questions"])) {
+      context.addIssue({ code: "custom", path: problem.path, message: problem.message });
+    }
+  });
 
 /* Service notes */
 
@@ -159,7 +373,7 @@ export const ServiceNoteSchema = z.object({
   track: TrackSchema,
   level: z.enum(["standard", "best_practice"]),
   text: shortText(300),
-  sources,
+  sources: cardSources,
 });
 
 /* The checker */
@@ -168,7 +382,7 @@ export const CheckFlagSchema = z.object({
   flagId: IdSchema,
   /** A blocker stops sharing. A review is worth a look. */
   severity: z.enum(["blocker", "review"]),
-  area: z.enum(["course", "flashcards", "role_play", "quizzes", "exam", "pre_shift", "service_notes", "synopsis"]),
+  area: z.enum(["lessons", "flashcards", "role_play", "quizzes", "exam", "service_notes", "synopsis"]),
   targetId: IdSchema,
   flaggedText: shortText(400),
   reason: shortText(300),
@@ -187,23 +401,25 @@ export const CheckReportSchema = z.object({
 
 export const ProgramStatusSchema = z.enum(["building", "flags_open", "ready", "shared", "archived"]);
 
-export const ProgramSchema = z.object({
+const ProgramShapeSchema = z.object({
   programId: IdSchema,
   schemaVersion: z.literal(SCHEMA_VERSION),
   groupSlug: SlugSchema,
   outletSlug: SlugSchema,
   /** The menus this program was built from. */
-  menuIds: z.array(IdSchema).min(1).max(12),
+  menuIds: z.array(IdSchema).min(1).max(MAX_PLAN_MENUS),
   status: ProgramStatusSchema,
   /** Three sentences, the way a chef would describe the menu. */
   synopsis: shortText(800),
   tracks: z.array(TrackSchema).min(1).max(2),
-  course: z.array(CourseCardSchema).max(400).default([]),
+  /** In the order they are taught. */
+  lessons: z.array(LessonSchema).max(LESSONS_MAX).default([]),
   flashcards: z.array(FlashcardSchema).max(600).default([]),
   rolePlay: z.array(RolePlayScenarioSchema).max(120).default([]),
-  quizzes: z.array(QuizSchema).max(40).default([]),
+  /** One for each lesson. */
+  quizzes: z.array(QuizSchema).max(LESSONS_MAX).default([]),
+  /** One for each track. */
   exams: z.array(ExamSchema).max(2).default([]),
-  preShift: PreShiftSchema,
   serviceNotes: z.array(ServiceNoteSchema).max(200).default([]),
   checkReport: CheckReportSchema,
   versions: z.array(VersionStampSchema).min(1).max(200),
@@ -214,16 +430,144 @@ export const ProgramSchema = z.object({
   note: optionalText(200).default(""),
 });
 
+type ProgramShape = z.infer<typeof ProgramShapeSchema>;
+
+/**
+ * The rules that span more than one lesson, quiz, or exam. A program that
+ * breaks one could teach an item twice, test an item nobody was taught, or
+ * leave a lesson without its quiz.
+ */
+function programProblems(program: ProgramShape): Problem[] {
+  const problems: Problem[] = [];
+  const need = (ok: boolean, path: (string | number)[], message: string) => {
+    if (!ok) {
+      problems.push({ path, message });
+    }
+  };
+
+  const menuIds = new Set(program.menuIds);
+  need(menuIds.size === program.menuIds.length, ["menuIds"], "Each menu is listed once.");
+  need(new Set(program.tracks).size === program.tracks.length, ["tracks"], "Each track is listed once.");
+
+  /* Lessons */
+
+  // The last lesson that teaches from each menu: where that menu's whole-menu tools belong.
+  const lastLessonForMenu = new Map<string, number>();
+  program.lessons.forEach((lesson, lessonIndex) => {
+    for (const row of lessonRows(lesson)) {
+      lastLessonForMenu.set(row.menuId, lessonIndex);
+    }
+  });
+
+  const lessonIds = new Set<string>();
+  const partIds = new Set<string>();
+  const rowKeys = new Set<string>();
+  const toolKeys = new Set<string>();
+
+  program.lessons.forEach((lesson, lessonIndex) => {
+    const at = ["lessons", lessonIndex];
+    need(!repeated(lessonIds, lesson.lessonId), [...at, "lessonId"], "Every lesson has its own identifier.");
+    need(program.tracks.includes(lesson.track), [...at, "track"], "A lesson's track is one of the program's tracks.");
+
+    lesson.parts.forEach((part, partIndex) => {
+      const atPart = [...at, "parts", partIndex];
+      need(!repeated(partIds, part.partId), [...atPart, "partId"], "Every part has its own identifier.");
+
+      part.rows.forEach((row, rowIndex) => {
+        const atRow = [...atPart, "rows", rowIndex];
+        need(menuIds.has(row.menuId), [...atRow, "menuId"], "A row comes from one of the program's menus.");
+        need(!repeated(rowKeys, onMenu(row.menuId, row.itemId)), atRow, "A menu item is taught once, in one lesson.");
+      });
+
+      const tool = part.tool;
+      if (tool !== null) {
+        const atTool = [...atPart, "tool"];
+        need(menuIds.has(tool.menuId), [...atTool, "menuId"], "A tool comes from one of the program's menus.");
+        need(!repeated(toolKeys, onMenu(tool.menuId, tool.toolId)), atTool, "A practice tool appears once.");
+        if (tool.sectionId === null) {
+          need(
+            lastLessonForMenu.get(tool.menuId) === lessonIndex,
+            atTool,
+            "A tool for a whole menu goes in the last lesson for that menu.",
+          );
+        }
+      }
+    });
+  });
+  need(rowKeys.size <= PROGRAM_ROWS_MAX, ["lessons"], `A program teaches ${PROGRAM_ROWS_MAX} menu items at most.`);
+
+  /* Quizzes: one for each lesson */
+
+  const lessonById = new Map(program.lessons.map((lesson) => [lesson.lessonId, lesson]));
+  const quizIds = new Set<string>();
+  const quizByLesson = new Map<string, string>();
+
+  program.quizzes.forEach((quiz, quizIndex) => {
+    const at = ["quizzes", quizIndex];
+    need(!repeated(quizIds, quiz.quizId), [...at, "quizId"], "Every quiz has its own identifier.");
+
+    const lesson = lessonById.get(quiz.lessonId);
+    if (lesson === undefined) {
+      need(false, [...at, "lessonId"], "A quiz belongs to a lesson in this program.");
+      return;
+    }
+    need(!quizByLesson.has(quiz.lessonId), [...at, "lessonId"], "A lesson has one quiz.");
+    quizByLesson.set(quiz.lessonId, quiz.quizId);
+    need(quiz.track === lesson.track, [...at, "track"], "A quiz is on its lesson's track.");
+
+    const taught = rowKeysOf(lesson);
+    quiz.questions.forEach((question, questionIndex) => {
+      need(
+        isTaught(askedAbout(question), taught),
+        [...at, "questions", questionIndex],
+        "A quiz question asks about an item its own lesson teaches.",
+      );
+    });
+  });
+
+  program.lessons.forEach((lesson, lessonIndex) => {
+    need(quizByLesson.get(lesson.lessonId) === lesson.quizId, ["lessons", lessonIndex, "quizId"], "Every lesson links to its own quiz.");
+  });
+
+  /* Exams: one for each track */
+
+  const examIds = new Set<string>();
+  const examTracks = new Set<string>();
+
+  program.exams.forEach((exam, examIndex) => {
+    const at = ["exams", examIndex];
+    need(!repeated(examIds, exam.examId), [...at, "examId"], "Every exam has its own identifier.");
+    need(!repeated(examTracks, exam.track), [...at, "track"], "A track has one exam.");
+    need(program.tracks.includes(exam.track), [...at, "track"], "An exam's track is one of the program's tracks.");
+
+    const taught = new Set(
+      program.lessons.filter((lesson) => lesson.track === exam.track).flatMap((lesson) => [...rowKeysOf(lesson)]),
+    );
+    exam.questions.forEach((question, questionIndex) => {
+      const atQuestion = [...at, "questions", questionIndex];
+      need(question.track === exam.track, [...atQuestion, "track"], "An exam question is on the exam's track.");
+      need(isTaught(askedAbout(question), taught), atQuestion, "An exam question asks about an item a lesson on its track teaches.");
+    });
+  });
+
+  return problems;
+}
+
+/** One program, with every rule checked. */
+export const ProgramSchema = ProgramShapeSchema.superRefine((program, context) => {
+  for (const problem of programProblems(program)) {
+    context.addIssue({ code: "custom", path: problem.path, message: problem.message });
+  }
+});
+
 export type EditStamp = z.infer<typeof EditStampSchema>;
-export type CourseCard = z.infer<typeof CourseCardSchema>;
+export type ItemRow = z.infer<typeof ItemRowSchema>;
+export type LessonPart = z.infer<typeof LessonPartSchema>;
+export type Lesson = z.infer<typeof LessonSchema>;
 export type Flashcard = z.infer<typeof FlashcardSchema>;
 export type RolePlayScenario = z.infer<typeof RolePlayScenarioSchema>;
-export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 export type Quiz = z.infer<typeof QuizSchema>;
 export type Exam = z.infer<typeof ExamSchema>;
-export type PreShiftNote = z.infer<typeof PreShiftNoteSchema>;
-export type PreShiftDay = z.infer<typeof PreShiftDaySchema>;
-export type PreShift = z.infer<typeof PreShiftSchema>;
 export type ServiceNote = z.infer<typeof ServiceNoteSchema>;
 export type CheckFlag = z.infer<typeof CheckFlagSchema>;
 export type CheckReport = z.infer<typeof CheckReportSchema>;
@@ -248,14 +592,4 @@ export function currentVersion(program: Program): number {
 /** Total cost of every AI step in this program, in US dollars. */
 export function totalCostUsd(program: Program): number {
   return program.usage.reduce((total, entry) => total + entry.costUsd, 0);
-}
-
-/** The note of the day, the same on every device, rotating by date. */
-export function noteOfTheDay(program: Program, date: Date): PreShiftNote | null {
-  const pool = program.preShift.notePool;
-  if (pool.length === 0) {
-    return null;
-  }
-  const daysSinceEpoch = Math.floor(date.getTime() / 86400000);
-  return pool[daysSinceEpoch % pool.length] ?? null;
 }

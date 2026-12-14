@@ -13,6 +13,8 @@
 
 Derek is the only user. Restaurants are records, not accounts: a **group** with one or more **outlets**, addressed as `/admin/{group}/{outlet}` (decision 62). Derek runs everything from the command screen at `/admin`, uploads menus on site, approves the plan with the manager, and the engine (reader, planner, builders, checker) builds one program per outlet, tagged food or beverage. Derek clears the checker's flags, then hands out **read-only secret links**: manager, director, and student. Client links never expire; demo links expire after 30 days. Everything is locked behind Derek's password except a short open list.
 
+The app is static (decision 88): only Derek creates or edits anything, every link is a read-only view of the same program, and nothing depends on who is looking, what day it is, or what they did before. The director link is the group view; the manager and student links are outlet views.
+
 **Open to everyone:** `/`, `/how-it-works`, `/unlock`, `/legal/*`, `/share/*`, `/learn/*`, and site assets.
 **Locked:** everything else, including every `/admin` page and every AI request.
 
@@ -205,23 +207,39 @@ Closed December 7, 2026 (decision 79). On November 3, 2026, the phase grew with 
 
 ## Phase 6: Builders and checker
 
-- [ ] `content/foundations/glossary/`: universal terms the builders draw from (needed before the builders run)
-- [ ] Builder prompts: `build-course.md`, `build-flashcards.md`, `build-roleplay.md`, `build-quiz.md`, `build-exam.md`, `build-preshift.md`
-- [ ] `src/lib/ai/prompts/check.md`
-- [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
-- [ ] `src/lib/engine/quiz-templates.ts`: quiz questions built by code from the reader's slots, no AI (decision 74)
+Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to the approved lesson pattern, then the lesson writer, flashcards, role play, exam, checker, and program storage. Settle first, then build (decision 90).
+
+### Built by code, no AI (done December 8, 2026)
+- [x] `src/lib/schemas/practice.ts`: the shape of the eight practice tools (decision 81)
+- [x] `src/lib/engine/menu-facts.ts`: the facts a menu gives the program to teach, shared by the tools and the questions
+- [x] `src/lib/engine/build-practice.ts`: builds the practice tools from a menu read (decision 81)
+- [x] `src/lib/schemas/quiz.ts`: the shape of one quiz question
+- [x] `src/lib/engine/quiz-templates.ts`: quiz questions built by code from the reader's slots, no AI (decision 74)
   - A price comparison on every quiz: the most expensive red, white, and sparkling by the glass, and the most expensive cocktail
   - Wines: the difference between two wines of the same grape, and who produces each grape on the list
   - Cocktails: which cocktails carry a spirit, the brand in a named cocktail, and the serve style as multiple choice (neat, rocks, one rock, Collins)
+- [x] `scripts/preview-practice.ts` and `scripts/preview-practice.html`: turn saved reads into a page to click through, kept in `private/results/`
+- [x] Checked on the real Bourbon Steak reads, December 8 and 9, 2026
+
+### To do
+- [x] `src/lib/schemas/program.ts`: locked to the approved lesson pattern (decisions 80, 81, and 91), using `practice.ts` and `quiz.ts`. Done December 13, 2026
+- [ ] `content/foundations/glossary/`: universal terms the builders draw from (needed before the builders run)
+- [ ] Builder prompts: `build-course.md` (the lesson writer, decision 81), `build-flashcards.md`, `build-roleplay.md`
+  - To confirm with Derek: `build-quiz.md` and `build-exam.md` may no longer be needed, since code builds the questions (decision 74)
+  - On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
+- [ ] Code check of everything staff read: sentence length, and each trade word explained before it is used (decision 82)
+- [ ] `src/lib/ai/prompts/check.md`
+- [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
 - [ ] Style words printed on a menu (Prosecco, Champagne, Crémant) taught to every server, alongside each producer (decision 74)
 - [ ] Every wine shown and taught by its teaching name, with its label terms taught too (decision 73)
 - [ ] `src/lib/engine/service-match.ts`: attaches service library entries, no AI
-- [ ] `src/lib/schemas/program.ts`: course cards carry the raw or undercooked warning (decision 51)
+- [x] `src/lib/schemas/program.ts`: each item's row in a lesson carries the raw or undercooked warning (decisions 51 and 91)
 - [ ] `src/lib/engine/allergen-lock.ts`: copies allergens and the raw or undercooked warning from the reader, overwriting anything a builder wrote
 - [ ] `src/lib/engine/trace.ts`: confirms every card points to a real item or term
 - [ ] Checker model: diagnose Astra's failure on large inputs first; GPT-5.6 Sol or GPT-6.1 Sol are the alternatives (decision 54)
 - [ ] `src/lib/engine/check.ts`
 - [ ] `src/lib/engine/versions.ts`: saves each version (last save wins in version 1, stated in a comment)
+- [ ] Program storage: saving and reading a built program in private storage
 - [ ] `src/lib/cost/usage.ts`: records the cost of every AI step
 - [ ] `src/app/api/build/route.ts`: long-running
 - [ ] `src/app/api/check/route.ts`
@@ -238,7 +256,8 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] `src/components/ui/`: shared building blocks (button, field, card, status badge), added once two screens need the same piece (decision 67)
 - [ ] `src/components/program/FormatTiles.tsx`: course, flashcards, role play, quizzes, exam, foundations
 - [ ] `src/components/program/TrackToggle.tsx`: All, Food, Beverage
-- [ ] `src/components/program/PreShiftCard.tsx`: note of the day, shuffle, print
+- [ ] The Current Bulletin (decision 89): the editor in the workspace, with quick ideas and smart add-ons, and the read-only bulletin on the links. It replaces `PreShiftCard.tsx` and the note of the day
+- [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
 - [ ] `src/components/program/FlagsPanel.tsx`: review and clear checker flags
 - [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version
 - [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
@@ -246,7 +265,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] `src/components/program/UpdateMenuButton.tsx`: full rebuild in version 1
 - [ ] `src/components/formats/`: course card, flashcard, role play, quiz, exam (shared by workspace, manager, and student views)
 - [ ] Format pages under `src/app/admin/[group]/[outlet]/`: `course`, `flashcards`, `role-play`, `quizzes`, `exam`, `foundations`
-- [ ] `src/lib/engine/preshift.ts`: note of the day by date, no repeats until the pool is used
+- Removed December 10, 2026: `src/lib/engine/preshift.ts`, the note of the day by date. Nothing in version 1 is driven by the date (decision 88)
 - [ ] `src/app/api/program/` routes: save edits, clear flags
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits
 - [ ] Print styles: pre-shift card, weekly sheet, study guide, flashcard sheet, menu cheat sheet, each stamped with outlet, version, and date
@@ -262,7 +281,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
   - All open flags, every link and its status, demo days remaining
   - Cost per build, last menu upload
 - [ ] Edit, archive, or delete groups and outlets (requested October 12, 2026; none of this exists yet)
-- [ ] `src/app/admin/[group]/page.tsx`: director page (sample completion data)
+- [ ] `src/app/admin/[group]/page.tsx`: director page, the group view (decision 88), with sample completion data, clearly labeled
 - [ ] `src/lib/links/tokens.ts`: creates link codes, stores only their fingerprints
 - [ ] `src/app/api/links/route.ts`: create, cancel, reissue
 - [ ] `src/app/share/[token]/`: manager and director views, read only

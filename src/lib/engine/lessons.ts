@@ -26,11 +26,14 @@
  * - A lesson holds 12 parts at most. Tools that do not fit are left out
  *   and counted, never squeezed in.
  *
- * What the writing must do beyond the plain standard (decision 94). The
+ * What the writing should do beyond the plain standard (decision 94). The
  * rows already show each item's name and price, so the writing coaches and
- * does not recite:
+ * does not recite. These are style rules: a miss is sent back once, and
+ * after that the lesson is kept and the miss is listed (decision 95):
  * - A part gives a price in at most three of its sentences.
  * - An item's line does not open with the item's name and gives no price.
+ *
+ * What code does so the writer has less to get wrong (decision 94):
  * - Code counts, and the AI does not. The brief gives the writer every
  *   count it may use: the items in the lesson and in each part, the size
  *   of every list in a practice, and how many items share a kind, a grape,
@@ -53,7 +56,7 @@ import { z } from "zod";
 
 import { buildPractice } from "@/lib/engine/build-practice";
 import { categoriesOf, hash32, type ItemView, listed, menuViews, SERVE_LABELS, shownPrice, spiritsPhrase } from "@/lib/engine/menu-facts";
-import { numbersIn, plainProblems, pricesIn, sentencesOf, tidy } from "@/lib/engine/plain";
+import { countedSentences, nameFinder, numbersIn, plainProblems, pricesIn, tidy } from "@/lib/engine/plain";
 import { buildQuestions, pickQuiz } from "@/lib/engine/quiz-templates";
 import type { Allergen, SourceRef, Track } from "@/lib/schemas/common";
 import { allItems, type Menu, type MenuItem, type MenuType, uniqueWineNames, type WineColor } from "@/lib/schemas/menu";
@@ -744,66 +747,118 @@ function tooLong(text: string, max: number, where: string, problems: string[]): 
   }
 }
 
+/** The item names the writer was given: the items in the lesson, and the items named on its practice cards. */
+function namesGiven(layout: LessonLayout): string[] {
+  const onCards = (tool: PracticeTool): string[] => {
+    switch (tool.kind) {
+      case "flip":
+        return tool.cards.map((card) => card.front);
+      case "match":
+        return tool.pairs.map((pair) => pair.left);
+      case "sort":
+      case "spot":
+        return tool.cards.map((card) => card.label);
+      case "rank":
+        return tool.items.map((item) => item.label);
+      case "compare":
+        return [tool.left, tool.right];
+      case "build":
+        return [tool.subject];
+      case "call":
+        return tool.options.map((option) => option.text);
+    }
+  };
+  return layout.parts.flatMap((part) => [...part.rows.map((row) => row.name), ...(part.tool === null ? [] : onCards(part.tool))]);
+}
+
 /**
- * Checks what the lesson writer returned and, when it passes, puts the
- * lesson together. Every piece of writing meets the plain standard
- * (plain.ts), every part and every item is covered once, no part gives a
- * price in more than three sentences, no item's line repeats the name or
- * the price its row already shows (decision 94), and the finished lesson
- * meets every rule in program.ts. Problems go back to the writer for one
- * corrected attempt.
+ * A lesson whose writing is true, safe, and complete but misses a style
+ * rule, with each miss as a note for the Admin (decision 95).
  */
-export function checkLessonWriting(
-  layout: LessonLayout,
-  answer: LessonWriting,
-): { ok: true; value: Lesson } | { ok: false; problems: string[] } {
-  const problems: string[] = [];
-  const rules = { allowedPrices: layout.prices };
+export type KeptLesson = { readonly lesson: Lesson; readonly notes: readonly string[] };
+
+/**
+ * What the check found. "ok" means nothing at all was wrong. Otherwise the
+ * problems go back to the writer, and "kept" holds the lesson when every
+ * problem was a style miss, so the caller can keep it if the corrected
+ * attempt does no better. "kept" is null when anything was a stop problem.
+ */
+export type WritingCheck =
+  | { readonly ok: true; readonly value: Lesson }
+  | { readonly ok: false; readonly problems: string[]; readonly kept: KeptLesson | null };
+
+/**
+ * Checks what the lesson writer returned and puts the lesson together.
+ *
+ * Two kinds of problem (decision 95, and the top of plain.ts):
+ * - Stop problems are about truth, safety, and the lesson being whole: a
+ *   price the menu does not print, an allergen claim, an address, a part or
+ *   an item missing or written twice, text past a limit in program.ts. A
+ *   lesson with one is never kept.
+ * - Style misses are about how it reads: a long sentence, a dash, a price
+ *   in more than three sentences of a part, an item's line that repeats
+ *   the name or the price its row already shows (decision 94). The lesson
+ *   is still put together and handed back as "kept", with each miss as a
+ *   note.
+ *
+ * Every problem goes back to the writer for one corrected attempt, stop
+ * problems first.
+ */
+export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting): WritingCheck {
+  const stops: string[] = [];
+  const styles: string[] = [];
+  const rules = { allowedPrices: layout.prices, names: nameFinder(namesGiven(layout)) };
   const rows = layout.parts.flatMap((part) => part.rows);
+  const plain = (text: string, where: string) => {
+    for (const problem of plainProblems(text, where, rules)) {
+      (problem.kind === "stop" ? stops : styles).push(problem.text);
+    }
+  };
 
   const title = tidy(answer.title);
-  problems.push(...plainProblems(title, "The title", rules));
-  tooLong(title, LESSON_TITLE_MAX, "The title", problems);
+  plain(title, "The title");
+  tooLong(title, LESSON_TITLE_MAX, "The title", stops);
 
   const startHere = answer.startHere.map(tidy);
   if (startHere.length !== START_HERE_PARAGRAPHS) {
-    problems.push(`"Start here" has ${startHere.length} paragraphs. Write exactly ${START_HERE_PARAGRAPHS}.`);
+    stops.push(`"Start here" has ${startHere.length} paragraphs. Write exactly ${START_HERE_PARAGRAPHS}.`);
   }
   startHere.forEach((paragraph, index) => {
     const where = `"Start here", paragraph ${index + 1}`;
-    problems.push(...plainProblems(paragraph, where, rules));
-    tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, problems);
+    plain(paragraph, where);
+    tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, stops);
   });
 
-  const written = byNumber(answer.parts, (entry) => entry.part, layout.parts.length, "Part", problems);
+  const written = byNumber(answer.parts, (entry) => entry.part, layout.parts.length, "Part", stops);
   for (const [number, entry] of written) {
     const heading = tidy(entry.heading);
-    problems.push(...plainProblems(heading, `Part ${number}, heading`, rules));
-    tooLong(heading, LESSON_TITLE_MAX, `Part ${number}, heading`, problems);
+    plain(heading, `Part ${number}, heading`);
+    tooLong(heading, LESSON_TITLE_MAX, `Part ${number}, heading`, stops);
     if (entry.paragraphs.length < 1 || entry.paragraphs.length > PART_PARAGRAPHS_MAX) {
-      problems.push(`Part ${number} has ${entry.paragraphs.length} paragraphs. Write 1 to ${PART_PARAGRAPHS_MAX}.`);
+      stops.push(`Part ${number} has ${entry.paragraphs.length} paragraphs. Write 1 to ${PART_PARAGRAPHS_MAX}.`);
     }
     entry.paragraphs.map(tidy).forEach((paragraph, index) => {
       const where = `Part ${number}, paragraph ${index + 1}`;
-      problems.push(...plainProblems(paragraph, where, rules));
-      tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, problems);
+      plain(paragraph, where);
+      tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, stops);
     });
-    const priced = entry.paragraphs.flatMap(sentencesOf).filter((sentence) => pricesIn(sentence).length > 0).length;
+    const sentences = entry.paragraphs.flatMap((paragraph) => countedSentences(paragraph, rules.names));
+    const priced = sentences.filter((sentence) => pricesIn(sentence.text).length > 0).length;
     if (priced > PART_PRICE_SENTENCES_MAX) {
       const found = `Part ${number} gives a price in ${priced} sentences. Each row already shows its price.`;
       const limit = `Give a price in at most ${PART_PRICE_SENTENCES_MAX} sentences of a part`;
-      problems.push(`${found} ${limit}, such as the highest, the lowest, and where most of the others sit.`);
+      styles.push(`${found} ${limit}, such as the highest, the lowest, and where most of the others sit.`);
     }
   }
 
-  const lines = byNumber(answer.lines, (entry) => entry.item, rows.length, "Item", problems);
+  const lines = byNumber(answer.lines, (entry) => entry.item, rows.length, "Item", stops);
   const names = new Map(rows.map((row) => [row.number, folded(row.name)]));
   const opensWithName: number[] = [];
   const givesPrice: number[] = [];
   for (const [number, entry] of lines) {
     const line = tidy(entry.line);
-    problems.push(...plainProblems(line, `The line for item ${number}`, rules));
-    tooLong(line, ROW_PLAIN_LINE_MAX, `The line for item ${number}`, problems);
+    plain(line, `The line for item ${number}`);
+    tooLong(line, ROW_PLAIN_LINE_MAX, `The line for item ${number}`, stops);
     const name = names.get(number) ?? "";
     if (name.length > 0 && folded(line).startsWith(name)) {
       opensWithName.push(number);
@@ -812,7 +867,7 @@ export function checkLessonWriting(
       givesPrice.push(number);
     }
   }
-  // One problem for each rule, naming every line that breaks it and sent first, so a lesson with many items still fits one corrected attempt.
+  // One miss for each rule, naming every line that breaks it and listed first, so a lesson with many items still fits one corrected attempt.
   const lineRules: string[] = [];
   if (opensWithName.length > 0) {
     const which = linesNamed(opensWithName, "opens", "open");
@@ -822,10 +877,10 @@ export function checkLessonWriting(
     const which = linesNamed(givesPrice, "gives", "give");
     lineRules.push(`${which} a price. The row already shows the price. Leave it out of the line.`);
   }
-  problems.unshift(...lineRules);
+  styles.unshift(...lineRules);
 
-  if (problems.length > 0) {
-    return { ok: false, problems: problems.slice(0, MAX_PROBLEMS) };
+  if (stops.length > 0) {
+    return { ok: false, problems: [...stops, ...styles].slice(0, MAX_PROBLEMS), kept: null };
   }
 
   const lesson = LessonSchema.safeParse({
@@ -862,11 +917,12 @@ export function checkLessonWriting(
     quizId: layout.quizId,
   });
   if (!lesson.success) {
-    // The writing passed, so what is left is the layout itself breaking a rule: a fault in this code or a menu it did not expect.
-    return {
-      ok: false,
-      problems: lesson.error.issues.slice(0, MAX_PROBLEMS).map((issue) => `${issue.path.map(String).join(".") || "lesson"}: ${issue.message}`),
-    };
+    // No stop problem in the writing, so what is left is the layout itself breaking a rule: a fault in this code or a menu it did not expect.
+    const issues = lesson.error.issues.slice(0, MAX_PROBLEMS).map((issue) => `${issue.path.map(String).join(".") || "lesson"}: ${issue.message}`);
+    return { ok: false, problems: issues, kept: null };
+  }
+  if (styles.length > 0) {
+    return { ok: false, problems: styles.slice(0, MAX_PROBLEMS), kept: { lesson: lesson.data, notes: styles } };
   }
   return { ok: true, value: lesson.data };
 }

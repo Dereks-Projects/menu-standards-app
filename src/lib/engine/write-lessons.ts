@@ -11,12 +11,19 @@
  *    and one plain line for each item (build-course.md). One request for
  *    each lesson.
  *
- * Every answer is checked in code before it is used. A failed check earns
- * one corrected attempt, then that lesson stops and the reason is kept
- * (decisions 42 and 82). One lesson failing never stops the others: the
- * result lists what was written and what was not, and the caller decides
- * what a failure means. The cost of every request is returned, including
- * requests that failed.
+ * Every answer is checked in code before it is used, and a failed check
+ * earns one corrected attempt (decision 42). What happens after that
+ * depends on the kind of problem (decision 95):
+ * - A stop problem is about truth, safety, or the lesson being whole. The
+ *   lesson stops and the reason is kept.
+ * - A style miss is about how the writing reads, such as a long sentence.
+ *   The lesson is kept, and each miss is returned as a note for the Admin.
+ *   A style miss never costs a lesson.
+ *
+ * One lesson stopping never stops the others: the result lists what was
+ * written, what was written with notes, and what was not, and the caller
+ * decides what each means. The cost of every request is returned,
+ * including requests that failed.
  *
  * The writer never sees an uploaded file, only what the reader recorded
  * and what code worked out from it (decision 10). That text is still
@@ -34,6 +41,7 @@ import {
   gatherMaterial,
   type HouseWord,
   houseWordsOf,
+  type KeptLesson,
   layOutLessons,
   type LessonLayout,
   lessonListBrief,
@@ -59,11 +67,19 @@ export type LessonFailure = {
   readonly reason: string;
 };
 
+/** The style misses left in a lesson that was kept (decision 95), each as a sentence for the Admin. */
+export type LessonNotes = {
+  readonly lessonId: string;
+  readonly notes: readonly string[];
+};
+
 /** What happened for one menu, in the order its lessons are taught. */
 export type MenuLessons = {
   readonly menuId: string;
   readonly fileName: string;
   readonly lessonIds: readonly string[];
+  /** One entry for each lesson that was kept with style misses. Empty when every lesson came back clean. */
+  readonly styleNotes: readonly LessonNotes[];
   /** Sections that could not be taught, and why (lessons.ts). */
   readonly leftOut: readonly string[];
   /** Tools that did not fit in a lesson's 12 parts. */
@@ -131,9 +147,11 @@ async function lessonListFor(material: MenuMaterial, usage: AiUsage[]): Promise<
   return answer.value;
 }
 
-type Written = { readonly lesson: Lesson; readonly quiz: Quiz } | { readonly failure: LessonFailure };
+type Written = { readonly lesson: Lesson; readonly quiz: Quiz; readonly notes: readonly string[] } | { readonly failure: LessonFailure };
 
 async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], usage: AiUsage[]): Promise<Written> {
+  // The newest attempt whose only problems were style misses. Held in an object so the check below can fill it in.
+  const held: { kept: KeptLesson | null } = { kept: null };
   try {
     const answer = await askForJson({
       step: "builder",
@@ -141,13 +159,23 @@ async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], 
       content: [{ kind: "text", text: writerBrief(layout, houseWords) }],
       answerShape: LessonWritingSchema,
       answerName: "lesson_writing",
-      check: (writing) => checkLessonWriting(layout, writing),
+      check: (writing) => {
+        const result = checkLessonWriting(layout, writing);
+        if (!result.ok && result.kept !== null) {
+          held.kept = result.kept;
+        }
+        return result;
+      },
     });
     usage.push(...answer.usage);
-    return { lesson: answer.value, quiz: quizFor(layout) };
+    return { lesson: answer.value, quiz: quizFor(layout), notes: [] };
   } catch (error) {
     if (error instanceof AiStepError) {
       usage.push(...error.usage);
+    }
+    // A lesson that is true, safe, and whole is kept with its style misses listed, never thrown away (decision 95).
+    if (held.kept !== null) {
+      return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: held.kept.notes };
     }
     const sections = layout.parts.flatMap((part) => (part.sectionName === null ? [] : [part.sectionName]));
     return { failure: { sections, reason: reasonOf(error) } };
@@ -172,6 +200,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
     const material = gatherMaterial(menu);
     const failures: LessonFailure[] = [];
     const lessonIds: string[] = [];
+    const styleNotes: LessonNotes[] = [];
     let toolsLeftOut = 0;
 
     let layouts: LessonLayout[] = [];
@@ -190,7 +219,8 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
     const written = await inTurn(layouts, LESSONS_AT_ONCE, async (layout) => {
       const result = await writeOne(layout, houseWords, usage);
       finished += 1;
-      progress(`${fileName}: ${finished} of ${layouts.length} ${"failure" in result ? "stopped" : "written"}`);
+      const outcome = "failure" in result ? "stopped" : result.notes.length > 0 ? "written, with style notes" : "written";
+      progress(`${fileName}: ${finished} of ${layouts.length} ${outcome}`);
       return result;
     });
     written.forEach((result, index) => {
@@ -201,6 +231,9 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
         lessons.push(result.lesson);
         quizzes.push(result.quiz);
         lessonIds.push(result.lesson.lessonId);
+        if (result.notes.length > 0) {
+          styleNotes.push({ lessonId: result.lesson.lessonId, notes: result.notes });
+        }
       }
     });
 
@@ -208,6 +241,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
       menuId: menu.menuId,
       fileName,
       lessonIds,
+      styleNotes,
       leftOut: material.leftOut,
       toolsLeftOut,
       failures,

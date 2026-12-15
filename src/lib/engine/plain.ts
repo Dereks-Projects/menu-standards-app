@@ -16,6 +16,21 @@
  * - every price written with a dollar sign is a price the menu prints for
  *   the items being taught.
  *
+ * Two kinds of problem (decision 95):
+ * - "stop": the text says something it must not, or is not there at all.
+ *   A price the menu does not print, an allergen or diet claim, an address,
+ *   a phone number, or empty text. Staff never see text with one of these.
+ * - "style": the text is true and safe but does not read the way it
+ *   should. A long sentence, a dash, an exclamation point, an emoji. The
+ *   writer is sent back once to fix it. If it is still there, the text is
+ *   kept and the miss is listed for the Admin. A style miss never costs a
+ *   lesson.
+ *
+ * How a sentence is counted (decision 95): an item's full name counts as
+ * one word. The writer must give every name in full, and a wine's name can
+ * run to eight words, so counting each word of a name left no room to say
+ * anything about two wines in one sentence.
+ *
  * A lesson adds rules of its own on top of these, such as how many prices
  * one part may give. Those live with the lesson (src/lib/engine/lessons.ts).
  *
@@ -48,6 +63,14 @@ const PHONE_PATTERN = /\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/;
 
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 
+/**
+ * Stands in for an item's name while sentences are split and counted. A
+ * character from Unicode's private use area, which no menu and no writer
+ * has a reason to use.
+ */
+const NAME_MARK = "\uE000";
+const MARKED_NAME = /\uE000(\d+)\uE000/g;
+
 /** A price as written: "$48", "$12.50", or "48 dollars". */
 const PRICE_PATTERN = /\$\s?(\d[\d,]*(?:\.\d{1,2})?)|\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|usd)\b/gi;
 
@@ -71,6 +94,43 @@ export function wordCount(sentence: string): number {
   return sentence.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 
+/**
+ * One pattern that finds any of these item names in a sentence, whatever
+ * the capital letters, longest name first. Null when there are no names.
+ * Menu text is untrusted, so each name is matched as plain text: every
+ * character that means something in a pattern is escaped first.
+ */
+export function nameFinder(names: readonly string[]): RegExp | null {
+  const unique = [...new Set(names.map(tidy).filter((name) => name.length > 0))].sort((a, b) => b.length - a.length);
+  if (unique.length === 0) {
+    return null;
+  }
+  const plain = unique.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${plain.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+}
+
+/**
+ * The sentences in a piece of text, each with its length in words, where an
+ * item's full name counts as one word (decision 95). Names are set aside
+ * before the text is split, so a period inside a name, as in "Howell Mtn.",
+ * does not end a sentence.
+ */
+export function countedSentences(text: string, names: RegExp | null): { text: string; words: number }[] {
+  const clean = tidy(text).split(NAME_MARK).join("");
+  const found: string[] = [];
+  const marked =
+    names === null
+      ? clean
+      : clean.replace(names, (name) => {
+          found.push(name);
+          return `${NAME_MARK}${found.length - 1}${NAME_MARK}`;
+        });
+  return sentencesOf(marked).map((sentence) => ({
+    text: sentence.replace(MARKED_NAME, (_mark, index: string) => found[Number(index)] ?? ""),
+    words: wordCount(sentence),
+  }));
+}
+
 /** Every price written in a piece of text, as written: the "$3" and the "$7" in "$3 each, or $7 for three". */
 export function pricesIn(text: string): string[] {
   return [...text.matchAll(PRICE_PATTERN)].map((match) => match[0]);
@@ -81,38 +141,49 @@ export function numbersIn(text: string): number[] {
   return (text.match(/\d[\d,]*(?:\.\d{1,2})?/g) ?? []).map((found) => Number(found.replace(/,/g, ""))).filter(Number.isFinite);
 }
 
+/** How much a problem matters. See the top of this file. */
+export type ProblemKind = "stop" | "style";
+
+/** One problem with a piece of text, as a sentence the writer can act on. */
+export type WritingProblem = { readonly kind: ProblemKind; readonly text: string };
+
 export type PlainRules = {
   /** The prices the text may give: the menu's own prices for the items being taught. */
   readonly allowedPrices: ReadonlySet<number>;
+  /** Finds the item names the writer was given (nameFinder). Each counts as one word in a sentence. Null when there are none. */
+  readonly names: RegExp | null;
 };
 
 /**
  * Problems with one piece of text an AI step wrote for staff, each one a
- * sentence the step can act on. An empty list means the text is fine.
- * "where" names the text, such as "Part 2, paragraph 1".
+ * sentence the step can act on, marked "stop" or "style". An empty list
+ * means the text is fine. "where" names the text, such as "Part 2,
+ * paragraph 1".
  */
-export function plainProblems(text: string, where: string, rules: PlainRules): string[] {
-  const problems: string[] = [];
+export function plainProblems(text: string, where: string, rules: PlainRules): WritingProblem[] {
   if (text.length === 0) {
-    return [`${where} is empty.`];
+    return [{ kind: "stop", text: `${where} is empty.` }];
   }
+  const problems: WritingProblem[] = [];
+  const stop = (problem: string) => problems.push({ kind: "stop", text: problem });
+  const style = (problem: string) => problems.push({ kind: "style", text: problem });
 
-  const long = sentencesOf(text).filter((sentence) => wordCount(sentence) > SENTENCE_WORDS_MAX);
+  const long = countedSentences(text, rules.names).filter((sentence) => sentence.words > SENTENCE_WORDS_MAX);
   for (const sentence of long.slice(0, MAX_PROBLEMS_EACH)) {
-    const advice = `Keep every sentence to ${SENTENCE_WORDS_MAX} words or fewer by splitting it in two`;
-    problems.push(`${where}: this sentence has ${wordCount(sentence)} words. ${advice}: "${sentence}"`);
+    const counted = `${where}: this sentence has ${sentence.words} words, with an item's full name counted as one`;
+    style(`${counted}. Keep every sentence to ${SENTENCE_WORDS_MAX} words or fewer by splitting it in two: "${sentence.text}"`);
   }
   if (DASH_PATTERN.test(text)) {
-    problems.push(`${where} joins phrases with a dash. Use a comma or a new sentence instead.`);
+    style(`${where} joins phrases with a dash. Use a comma or a new sentence instead.`);
   }
   if (ALLERGEN_PATTERN.test(text)) {
-    problems.push(`${where} mentions allergens or diets. Leave them out. The program shows allergens from the menu itself.`);
+    stop(`${where} mentions allergens or diets. Leave them out. The program shows allergens from the menu itself.`);
   }
   if (ADDRESS_PATTERN.test(text) || PHONE_PATTERN.test(text)) {
-    problems.push(`${where} contains a web address, an email address, or a phone number. Leave it out.`);
+    stop(`${where} contains a web address, an email address, or a phone number. Leave it out.`);
   }
   if (text.includes("!") || EMOJI_PATTERN.test(text)) {
-    problems.push(`${where} uses an exclamation point or an emoji. Use neither.`);
+    style(`${where} uses an exclamation point or an emoji. Use neither.`);
   }
 
   const unknown = new Set<string>();
@@ -124,7 +195,7 @@ export function plainProblems(text: string, where: string, rules: PlainRules): s
     }
   }
   for (const price of [...unknown].slice(0, MAX_PROBLEMS_EACH)) {
-    problems.push(`${where} gives the price "${price}", which the brief does not give for this lesson. Write only prices the brief gives.`);
+    stop(`${where} gives the price "${price}", which the brief does not give for this lesson. Write only prices the brief gives.`);
   }
 
   return problems;

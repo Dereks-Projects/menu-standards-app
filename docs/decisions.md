@@ -128,6 +128,7 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 *Revisit:* light and bold, approved "for now."
 *Built December 14, 2026:* `src/lib/engine/plain.ts` checks sentence length, with the other rules for text an AI writes for staff (decision 93). The trade word check is not built: it needs the glossary, and when the glossary gets built is not settled.
 *Measured December 15, 2026:* the first 14 real lessons average 8.6 words a sentence, and none runs past 16 (decision 94).
+*Changed December 15, 2026:* an item's full name counts as one word, and a sentence past 16 words no longer stops a lesson. It is sent back once, then listed (decision 95).
 
 **84. Pre-shift is a 30-day plan for managers. Its form is not settled.** It replaces the rotating note of the day (decision 6). What Derek has settled so far:
 - It is for managers to know and deliver.
@@ -360,6 +361,7 @@ Left out on purpose:
 *Why:* grouping by what the items are is a judgment code cannot make, and sentences are what the AI is for. Everything that can be counted, copied, or checked stays with code (decision 69).
 *Recorded:* December 14, 2026. Tested on the real Bourbon Steak reads with a stand-in for OpenAI. Not yet run with the real model.
 *Run December 15, 2026:* with the real model, on six menus: 14 lessons, no failures, $0.34. What the lessons showed, and what changed, is decision 94.
+*Changed December 15, 2026:* step 4 now stops a lesson only for a stop problem. A style miss is sent back once, then the lesson is kept with the miss listed (decision 95).
 
 **94. The lesson coaches. It does not recite, and it never counts.** The first real lessons were written on December 15, 2026: 14 lessons from six Bourbon Steak menus, in 21 requests, for $0.34, in 331 seconds. No lesson stopped. They met the plain standard (decision 82): 718 sentences, 8.6 words on average, and none past 16. Derek's read: "looks good," and "almost there." Reading all 14 found four faults. Each is fixed here:
 
@@ -370,7 +372,7 @@ Left out on purpose:
 
 Titles and headings are written in sentence case.
 
-Checked by code (`src/lib/engine/lessons.ts`): the limit of three sentences with a price in a part, and both rules for an item's line. A lesson that breaks one is sent back once, like any other failed check (decision 93).
+Checked by code (`src/lib/engine/lessons.ts`): the limit of three sentences with a price in a part, and both rules for an item's line. A lesson that breaks one is sent back once, like any other failed check (decision 93). Since decision 95, these are style rules: after that one try the lesson is kept and the miss is listed.
 
 Not checked by code, and why:
 - That a count written in a sentence is the right one. Code hands over the counts, but cannot tell which one a sentence means. Whether the checker step confirms them is settled when the checker is reached.
@@ -383,6 +385,21 @@ Not changed:
 
 *Why:* a row is a list, and a list does not teach. The reader learns from what a row cannot show: what a word means, how the items fit together, and what to say to a guest. Counting is code's work (decision 69), and one wrong fact costs the trust the program is sold on.
 *Recorded:* December 15, 2026. Tested offline: the 9 real lessons from the dinner, by the glass, and cocktail reads were run through the new checks, and 8 were sent back for the faults above. A lesson rewritten by hand the coaching way passed. Not yet run with the real model.
+*Run December 15, 2026:* with the real model: 13 of 14 lessons written, $0.43, 502 seconds. The Red wine lesson stopped on a 17-word sentence. What changed is decision 95.
+
+**95. A style miss never costs a lesson.** The second real run, on December 15, 2026, wrote 13 of 14 lessons and stopped the Red wine lesson. The cause was one sentence of 17 words, one past the limit. Eleven of those words were the full names of two wines, and a wine is always named in full (decision 73). The 16-word limit, and the rule that a lesson stops when it is broken twice, were the development agent's design. Derek's call: the parameters were too strict. Two changes:
+
+1. Problems come in two kinds.
+   - A stop problem is about truth, safety, or the lesson being whole: a price the menu does not print, an allergen or diet claim, a web address, an email address, a phone number, empty text, a part or an item missing or written twice, or text past a limit in `program.ts`. The writer is sent back once, and then the lesson stops. Nothing changed here.
+   - A style miss is about how the writing reads: a sentence past 16 words, a dash, an exclamation point, an emoji, a price in more than three sentences of a part, or an item's line that repeats the name or the price on its row (decision 94). The writer is still sent back once. If the miss is still there, the lesson is kept and the miss is listed for the Admin.
+2. An item's full name counts as one word in a sentence. The reader takes a name in as one thing, and the writer may not shorten it. The writer is also told to put only one long name in a sentence.
+
+The lesson that is kept is the newest attempt with no stop problem. When the corrected attempt brings a stop problem, the first attempt is kept, so a wrong price never reaches a lesson.
+
+Style notes show in the terminal and at the top of the lesson on the preview page (`scripts/preview-lessons.ts`). They are not part of `program.ts`. Where they show in the finished app is settled with the checker and the review screens.
+
+*Why:* a long sentence is a flaw to fix, and a wrong price is a fact that must never be taught. Giving both the same penalty threw away a whole lesson for one word. Short sentences stay the target (decision 82), and the check stays, so the writing cannot drift without anyone seeing it.
+*Recorded:* December 15, 2026. Tested offline: the sentence that stopped the Red lesson now counts as 8 words and passes. Of the 9 first-run lessons checked, 8 would be kept with their notes and none would stop. Not yet run with the real model.
 
 ---
 

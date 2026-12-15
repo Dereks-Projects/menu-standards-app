@@ -28,6 +28,11 @@
  * - lessons-preview.json: the same lessons as data, to send to Claude when
  *   something needs a closer look.
  *
+ * A lesson is stopped only for a problem of truth, safety, or a missing
+ * piece. A style miss, such as a long sentence, never costs a lesson: the
+ * lesson is kept, and the miss is listed in the terminal and at the top of
+ * that lesson on the page (decision 95).
+ *
  * The practice tools appear on the page with their answers shown. They are
  * the same tools the practice preview lets you tap through
  * (scripts/preview-practice.ts).
@@ -176,7 +181,12 @@ function inTeachingOrder(reads: readonly LoadedRead[]): LoadedRead[] {
 
 /* The page */
 
-type PageLesson = { readonly lesson: Lesson; readonly quiz: Quiz | null };
+type PageLesson = {
+  readonly lesson: Lesson;
+  readonly quiz: Quiz | null;
+  /** Style misses left in a lesson that was kept (decision 95). Empty for a clean lesson. */
+  readonly notes: readonly string[];
+};
 
 type PageMenu = {
   readonly fileName: string;
@@ -242,11 +252,15 @@ function costOf(usage: readonly AiUsage[]): number {
 function report(menu: PageMenu): void {
   console.log(`\n${printable(menu.fileName)} (${menu.typeLabel.toLowerCase()}), read ${menu.readOn}`);
   console.log(`  ${plural(menu.lessons.length, "lesson", "lessons")} written`);
-  menu.lessons.forEach(({ lesson, quiz }, index) => {
+  menu.lessons.forEach(({ lesson, quiz, notes }, index) => {
     const rows = lesson.parts.reduce((sum, part) => sum + part.rows.length, 0);
     const tools = lesson.parts.filter((part) => part.tool !== null).length;
     const counts = [plural(lesson.parts.length, "part", "parts"), plural(rows, "item", "items"), plural(tools, "tool", "tools")];
     console.log(`    ${index + 1}. ${printable(lesson.title)}: ${counts.join(", ")}, quiz of ${quiz?.questions.length ?? 0}`);
+    if (notes.length > 0) {
+      console.log(`       Kept, with ${plural(notes.length, "style note", "style notes")}:`);
+      notes.forEach((note) => console.log(`       - ${printable(note)}`));
+    }
   });
   if (menu.toolsLeftOut > 0) {
     console.log(`  ${plural(menu.toolsLeftOut, "tool was", "tools were")} left out because a lesson holds 12 parts at most.`);
@@ -309,13 +323,14 @@ async function main(): Promise<void> {
   const quizByLesson = new Map(result.quizzes.map((quiz) => [quiz.lessonId, quiz]));
   const menus: PageMenu[] = result.menus.map((entry, index) => {
     const menu = reads[index]?.menu;
+    const notesByLesson = new Map(entry.styleNotes.map((kept) => [kept.lessonId, kept.notes]));
     return {
       fileName: entry.fileName,
       typeLabel: menu === undefined ? "" : MENU_TYPE_LABELS[menu.menuType],
       readOn: menu === undefined ? "" : new Date(menu.readAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
       lessons: entry.lessonIds.flatMap((lessonId) => {
         const lesson = lessonsById.get(lessonId);
-        return lesson === undefined ? [] : [{ lesson, quiz: quizByLesson.get(lessonId) ?? null }];
+        return lesson === undefined ? [] : [{ lesson, quiz: quizByLesson.get(lessonId) ?? null, notes: notesByLesson.get(lessonId) ?? [] }];
       }),
       leftOut: entry.leftOut,
       toolsLeftOut: entry.toolsLeftOut,
@@ -332,7 +347,10 @@ async function main(): Promise<void> {
   await writeFile(dataPath, JSON.stringify({ madeOn, summary, menus, usage: result.usage }, null, 2), "utf8");
 
   const failed = menus.reduce((sum, menu) => sum + menu.failures.length, 0);
-  console.log(`\nCost: ${summary}.`);
+  const noted = menus.reduce((sum, menu) => sum + menu.lessons.filter((entry) => entry.notes.length > 0).length, 0);
+  const written = menus.reduce((sum, menu) => sum + menu.lessons.length, 0);
+  console.log(`\n${plural(written, "lesson", "lessons")} written, ${noted} of them with style notes. ${failed} stopped.`);
+  console.log(`Cost: ${summary}.`);
   console.log(`Page saved to ${savedTo}`);
   console.log(`Data saved to ${path.relative(process.cwd(), dataPath)}`);
   console.log("Open the page in a browser: double-click the file, or run the line below.");

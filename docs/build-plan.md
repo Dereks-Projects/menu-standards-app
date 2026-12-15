@@ -233,7 +233,16 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [x] `src/lib/engine/lessons.ts`: the brief gives every count, the size of every practice list, and the words the page already shows with a practice. New checks: a price in at most three sentences of a part, and an item's line that does not open with the name or give the price (decision 94)
 - [x] `src/lib/engine/plain.ts`: lists the prices written in a piece of text, for those checks
 - [x] `src/lib/ai/prompts/build-course.md`: the writer coaches and does not recite, never counts, explains every trade word a new server may not know, and writes titles in sentence case (decisions 83 and 94)
-- [ ] Run again on the real reads, and Derek judges the four fixes on the page
+- [x] Run again on the real reads. Run December 15, 2026: 13 of 14 lessons written, $0.43. The Red wine lesson stopped on one 17-word sentence (decision 95)
+
+### Lesson writer: a style miss never costs a lesson (built December 15, 2026)
+- [x] `src/lib/engine/plain.ts`: every problem is a stop problem or a style miss, and an item's full name counts as one word in a sentence (decision 95)
+- [x] `src/lib/engine/lessons.ts`: the check hands back a lesson to keep when every problem is a style miss
+- [x] `src/lib/engine/write-lessons.ts`: keeps that lesson after the one corrected attempt, and returns its style notes
+- [x] `src/lib/ai/prompts/build-course.md`: a name counts as one word, and one long name to a sentence
+- [x] `scripts/preview-lessons.ts` and `scripts/preview-lessons.html`: style notes show in the terminal and at the top of the lesson
+- [ ] Run again on the real reads, and Derek judges the lessons on the page
+- [ ] To settle with Derek when the checker and review screens are reached: where style notes show in the finished app
 - [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
 
 ### To do

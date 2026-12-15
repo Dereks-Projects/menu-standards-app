@@ -7,7 +7,9 @@
   allergens, practice tools, check questions, and every count. Code then
   checks the writing against the plain standard (src/lib/engine/plain.ts)
   and the lesson's own rules (lessons.ts), and sends a failing lesson back
-  once.
+  once. After that, a lesson with a problem of truth or safety stops, and
+  a lesson with only a style miss is kept with the miss listed
+  (decision 95).
 
   Decision 94 changed this file after the first real lessons: the writer
   coaches and does not recite what the rows already show, never counts,
@@ -106,6 +108,7 @@ One plain sentence that tells a new server what the item is.
 # How to write
 
 - Short sentences. Aim for 8 words. Never write a sentence longer than 16 words. If a sentence runs long, split it in two.
+- An item's full name counts as one word, so never shorten a name to save room. Put only one long name in a sentence. Give a second item its own sentence.
 - The first time a trade word appears, explain it in the same plain form: "Pinot Noir is a grape." "Marbling is the fat inside the meat." Then use it freely.
 - Use plain words for trade words: winery, year, main grape, most expensive. Call the raw or undercooked mark "the star (*)".
 - Say what guests ask: what it is, where it is from, and how much it is.

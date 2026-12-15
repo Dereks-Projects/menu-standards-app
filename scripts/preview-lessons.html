@@ -309,6 +309,12 @@
         block.id = anchor;
         add(block, el("p", "eyebrow", "Lesson " + number + " of " + total + " \u00b7 " + lesson.track), el("h2", "", lesson.title));
 
+        if (entry.notes && entry.notes.length > 0) {
+          const kept = el("section", "banner warn");
+          add(kept, el("p", "row-name", "Style notes. This lesson was kept."), list(entry.notes));
+          add(block, kept);
+        }
+
         const start = el("section", "start");
         add(start, el("p", "eyebrow", "Start here"));
         lesson.startHere.forEach((paragraph) => add(start, el("p", "", paragraph)));

@@ -16,6 +16,9 @@
  * - every price written with a dollar sign is a price the menu prints for
  *   the items being taught.
  *
+ * A lesson adds rules of its own on top of these, such as how many prices
+ * one part may give. Those live with the lesson (src/lib/engine/lessons.ts).
+ *
  * What is not checked yet: that each trade word is explained before it is
  * used. That check needs the glossary, which is not built.
  *
@@ -66,6 +69,11 @@ export function sentencesOf(text: string): string[] {
 /** Words are counted the way a reader meets them: anything between spaces that holds a letter or a number. */
 export function wordCount(sentence: string): number {
   return sentence.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+}
+
+/** Every price written in a piece of text, as written: the "$3" and the "$7" in "$3 each, or $7 for three". */
+export function pricesIn(text: string): string[] {
+  return [...text.matchAll(PRICE_PATTERN)].map((match) => match[0]);
 }
 
 /** Every number in a piece of text, such as the 3 and the 7 in "3 EACH, OR 3 FOR 7". */

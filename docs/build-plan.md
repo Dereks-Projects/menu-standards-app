@@ -227,7 +227,14 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [x] `src/lib/engine/write-lessons.ts`: the two AI requests, the lesson list and the lesson writing (decision 93)
 - [x] `src/lib/ai/prompts/build-lesson-list.md` and `build-course.md`, with both names added in `src/lib/ai/prompts.ts`
 - [x] `scripts/preview-lessons.ts` and `scripts/preview-lessons.html`: write lessons from saved reads and make a page to read through, kept in `private/results/`
-- [ ] Run on the real Bourbon Steak reads with the real model, and Derek judges the lessons on the page
+- [x] Run on the real Bourbon Steak reads with the real model, and Derek judges the lessons on the page. Run December 15, 2026: 14 lessons from six menus, no failures, $0.34. Derek: "looks good," with four faults to fix (decision 94)
+
+### Lesson writer: the coaching fixes (built December 15, 2026)
+- [x] `src/lib/engine/lessons.ts`: the brief gives every count, the size of every practice list, and the words the page already shows with a practice. New checks: a price in at most three sentences of a part, and an item's line that does not open with the name or give the price (decision 94)
+- [x] `src/lib/engine/plain.ts`: lists the prices written in a piece of text, for those checks
+- [x] `src/lib/ai/prompts/build-course.md`: the writer coaches and does not recite, never counts, explains every trade word a new server may not know, and writes titles in sentence case (decisions 83 and 94)
+- [ ] Run again on the real reads, and Derek judges the four fixes on the page
+- [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
 
 ### To do
 - [x] `src/lib/schemas/program.ts`: locked to the approved lesson pattern (decisions 80, 81, and 91), using `practice.ts` and `quiz.ts`. Done December 13, 2026
@@ -237,6 +244,7 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
   - On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
 - [ ] Code check of everything staff read: each trade word explained before it is used (decision 82). It waits on the glossary. Sentence length is done in `plain.ts`
 - [ ] `src/lib/ai/prompts/check.md`
+  - To settle with Derek when the checker is reached: whether it confirms a count written in a lesson against the menu, which code cannot do (decision 94)
 - [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
 - [ ] Style words printed on a menu (Prosecco, Champagne, Crémant) taught to every server, alongside each producer (decision 74)
 - [ ] Every wine shown and taught by its teaching name, with its label terms taught too (decision 73)

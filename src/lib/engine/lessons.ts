@@ -14,8 +14,8 @@
  *    allergens and the star copied from the reader, the tools in their
  *    places, the check, and the quiz. No AI.
  * 4. Writes the brief the lesson writer works from, and checks what comes
- *    back against the plain standard (plain.ts) and the program's shape
- *    (program.ts) before a lesson exists.
+ *    back against the plain standard (plain.ts), the rules below, and the
+ *    program's shape (program.ts) before a lesson exists.
  *
  * How a lesson is laid out:
  * - Each menu section in the lesson is one numbered part: its items as
@@ -25,6 +25,21 @@
  *   first point where everything in it has been taught (decision 91).
  * - A lesson holds 12 parts at most. Tools that do not fit are left out
  *   and counted, never squeezed in.
+ *
+ * What the writing must do beyond the plain standard (decision 94). The
+ * rows already show each item's name and price, so the writing coaches and
+ * does not recite:
+ * - A part gives a price in at most three of its sentences.
+ * - An item's line does not open with the item's name and gives no price.
+ * - Code counts, and the AI does not. The brief gives the writer every
+ *   count it may use: the items in the lesson and in each part, the size
+ *   of every list in a practice, and how many items share a kind, a grape,
+ *   a country, a winery, a spirit, or the star (*).
+ *
+ * What code cannot check here: that a count written in a sentence is the
+ * right one, and that each trade word is explained. The first is a question
+ * for the checker step, and the second needs the glossary. Neither is built
+ * yet.
  *
  * Menu text is untrusted input. Nothing here runs or obeys it: text is
  * only compared, counted, and copied as text. The brief hands it to the
@@ -37,12 +52,12 @@
 import { z } from "zod";
 
 import { buildPractice } from "@/lib/engine/build-practice";
-import { hash32, type ItemView, listed, menuViews, SERVE_LABELS, shownPrice, spiritsPhrase } from "@/lib/engine/menu-facts";
-import { numbersIn, plainProblems, tidy } from "@/lib/engine/plain";
+import { categoriesOf, hash32, type ItemView, listed, menuViews, SERVE_LABELS, shownPrice, spiritsPhrase } from "@/lib/engine/menu-facts";
+import { numbersIn, plainProblems, pricesIn, sentencesOf, tidy } from "@/lib/engine/plain";
 import { buildQuestions, pickQuiz } from "@/lib/engine/quiz-templates";
 import type { Allergen, SourceRef, Track } from "@/lib/schemas/common";
 import { allItems, type Menu, type MenuItem, type MenuType, uniqueWineNames, type WineColor } from "@/lib/schemas/menu";
-import { PRACTICE_KIND_NAMES, type PracticeTool } from "@/lib/schemas/practice";
+import { folded, PRACTICE_KIND_NAMES, type PracticeTool } from "@/lib/schemas/practice";
 import {
   askedAbout,
   type Lesson,
@@ -72,6 +87,15 @@ const LESSON_SECTIONS_MAX = 8;
 /** The most problems sent back to the writer for one corrected attempt. */
 const MAX_PROBLEMS = 12;
 
+/**
+ * The most sentences in one part that may give a price (decision 94). Each
+ * row already shows its price, and the first real lessons gave one in up to
+ * 8 sentences of a part, which read like a price list. Three leaves room
+ * for the top, the bottom, and where most of the others sit. Sentences are
+ * counted, not prices, so "Most sit between $19 and $30" is one.
+ */
+const PART_PRICE_SENTENCES_MAX = 3;
+
 const TRACKS: readonly Track[] = ["food", "beverage"];
 
 const MENU_TYPE_LABELS: Readonly<Record<MenuType, string>> = {
@@ -95,6 +119,19 @@ const WINE_KINDS: Readonly<Record<WineColor, string>> = {
   dessert: "dessert wine",
   fortified: "fortified wine",
 };
+
+/** What the items in a lesson are counted by, so the brief can give the totals and the AI never counts (decision 94). */
+export type CountBy = "kind" | "grape" | "country" | "winery" | "spirit" | "serve";
+
+/** How each count reads in the brief, in the order the brief gives them. */
+const COUNTS: readonly { readonly by: CountBy; readonly label: string; readonly many: string }[] = [
+  { by: "kind", label: "By kind", many: "kinds" },
+  { by: "grape", label: "By grape", many: "grapes" },
+  { by: "country", label: "By country", many: "countries" },
+  { by: "winery", label: "Wineries with more than one item here", many: "wineries" },
+  { by: "spirit", label: "By spirit", many: "spirits" },
+  { by: "serve", label: "By how it is served", many: "ways" },
+];
 
 /* What one menu gives its lessons */
 
@@ -265,6 +302,9 @@ export function checkLessonList(
 
 /* Laying out a lesson */
 
+/** One thing an item is counted under: by "country", the value "France". */
+export type RowGroup = { readonly by: CountBy; readonly value: string };
+
 /** One menu item as its lesson will show it, with everything but the plain line, which the writer supplies. */
 export type RowLayout = {
   /** The number the brief uses for the item, counting from 1 across the lesson. */
@@ -280,6 +320,8 @@ export type RowLayout = {
   readonly consumerAdvisory: boolean;
   /** What the writer is told about the item, one fact a line. */
   readonly facts: readonly string[];
+  /** What the item is counted under, such as the country France. */
+  readonly groups: readonly RowGroup[];
 };
 
 export type PartLayout = {
@@ -320,27 +362,36 @@ function known(source: "printed" | "known"): string {
   return source === "known" ? " (the menu does not print this)" : "";
 }
 
-/** What the writer is told about one item: only facts that may be taught (menu-facts.ts). */
-function factsOf(item: MenuItem, view: ItemView | null): string[] {
+/**
+ * What the writer is told about one item, and what the item is counted
+ * under. Only facts that may be taught (menu-facts.ts), so a count never
+ * rests on a fact the lesson cannot give.
+ */
+function factsOf(item: MenuItem, view: ItemView | null): { facts: string[]; groups: RowGroup[] } {
   const facts: string[] = [];
+  const groups: RowGroup[] = [];
   const wine = view?.wine ?? null;
   if (wine !== null) {
     if (wine.color !== null) {
       facts.push(`Kind: ${WINE_KINDS[wine.color.value]}${known(wine.color.source)}`);
+      groups.push({ by: "kind", value: WINE_KINDS[wine.color.value] });
     }
     if (wine.grapes.length > 0) {
       const anyKnown = wine.grapes.some((grape) => grape.source === "known");
       const label = wine.grapes.length === 1 ? "Grape" : "Grapes";
       facts.push(`${label}: ${listed(wine.grapes.map((grape) => grape.value))}${known(anyKnown ? "known" : "printed")}`);
+      wine.grapes.forEach((grape) => groups.push({ by: "grape", value: grape.value }));
     }
     if (wine.producer !== null) {
       facts.push(`Winery: ${wine.producer}`);
+      groups.push({ by: "winery", value: wine.producer });
     }
     if (wine.place !== null) {
       facts.push(`Place: ${wine.place.value}${known(wine.place.source)}`);
     }
     if (wine.country !== null) {
       facts.push(`Country: ${wine.country.value}${known(wine.country.source)}`);
+      groups.push({ by: "country", value: wine.country.value });
     }
     if (wine.vintage !== null) {
       facts.push(wine.vintage === "NV" ? "Year: none (NV)" : `Year: ${wine.vintage}`);
@@ -354,15 +405,17 @@ function factsOf(item: MenuItem, view: ItemView | null): string[] {
     if (drink.spirits !== null && drink.spirits.length > 0) {
       const anyKnown = drink.spirits.some((spirit) => spirit.category.source === "known");
       facts.push(`Made with: ${spiritsPhrase(drink.spirits)}${known(anyKnown ? "known" : "printed")}`);
+      categoriesOf(drink.spirits).forEach((category) => groups.push({ by: "spirit", value: category }));
     }
     if (drink.serve !== null) {
       facts.push(`Served: ${SERVE_LABELS[drink.serve.style]}${known(drink.serve.source)}`);
+      groups.push({ by: "serve", value: SERVE_LABELS[drink.serve.style] });
     }
   }
   if (item.consumerAdvisory) {
     facts.push("The menu marks it with the star (*): raw or undercooked");
   }
-  return facts;
+  return { facts, groups };
 }
 
 /**
@@ -431,7 +484,7 @@ export function layOutLessons(material: MenuMaterial, groups: readonly (readonly
             printed: { name: item.name, description: item.description, price: item.price.printed },
             allergens: item.allergens,
             consumerAdvisory: item.consumerAdvisory,
-            facts: factsOf(item, views.get(item.itemId) ?? null),
+            ...factsOf(item, views.get(item.itemId) ?? null),
           };
         }),
         tool: tools[0] ?? null,
@@ -491,48 +544,90 @@ export function houseWordsOf(menus: readonly Menu[]): HouseWord[] {
   );
 }
 
-/** What a tool practices, in a line or two, so the writing can teach it first. */
+/**
+ * What a tool practices, so the writing can get the reader ready for it.
+ * The words the page already shows with the tool come first, so the writer
+ * does not say them again. Every list carries its size in cards, so the
+ * writer never counts one (decision 94). A practice may use only some of a
+ * lesson's items, which is why its sizes are given in cards.
+ */
 function toolBrief(tool: PracticeTool): string[] {
+  const cards = (total: number) => `${total} ${total === 1 ? "card" : "cards"}`;
+  const pairs = (total: number) => `${total} ${total === 1 ? "pair" : "pairs"}`;
   const head = `${PRACTICE_KIND_NAMES[tool.kind]}, "${tool.title}". ${tool.prompt}`;
+  const shown = `The page already says, with the practice: ${tool.setup}`;
   switch (tool.kind) {
     case "flip":
-      return [head, ...tool.cards.map((card) => `${card.front} = ${card.back}`)];
+      return [head, shown, `This practice has ${cards(tool.cards.length)}:`, ...tool.cards.map((card) => `${card.front} = ${card.back}`)];
     case "match":
-      return [head, ...tool.pairs.map((pair) => `${pair.left} = ${pair.right}`)];
+      return [head, shown, `This practice has ${pairs(tool.pairs.length)}:`, ...tool.pairs.map((pair) => `${pair.left} = ${pair.right}`)];
     case "sort":
       return [
         head,
-        ...tool.buckets.map(
-          (bucket, index) =>
-            `${bucket}: ${tool.cards
-              .filter((card) => card.bucket === index)
-              .map((card) => card.label)
-              .join("; ")}`,
-        ),
+        shown,
+        ...tool.buckets.map((bucket, index) => {
+          const placed = tool.cards.filter((card) => card.bucket === index);
+          return `${bucket} (${cards(placed.length)}): ${placed.map((card) => card.label).join("; ")}`;
+        }),
       ];
     case "rank": {
       const ordered = [...tool.items].sort((a, b) => (tool.order === "highest_first" ? b.value - a.value : a.value - b.value));
-      return [head, `In order: ${ordered.map((item) => `${item.label} (${item.shown})`).join("; ")}`];
+      return [head, shown, `In order (${cards(ordered.length)}): ${ordered.map((item) => `${item.label} (${item.shown})`).join("; ")}`];
     }
-    case "spot":
+    case "spot": {
+      const right = tool.cards.filter((card) => card.hit);
+      const wrong = tool.cards.filter((card) => !card.hit);
       return [
         head,
-        `Right: ${tool.cards
-          .filter((card) => card.hit)
-          .map((card) => card.label)
-          .join("; ")}`,
-        `Not right: ${tool.cards
-          .filter((card) => !card.hit)
-          .map((card) => card.label)
-          .join("; ")}`,
+        shown,
+        `Right (${cards(right.length)}): ${right.map((card) => card.label).join("; ")}`,
+        `Not right (${cards(wrong.length)}): ${wrong.map((card) => card.label).join("; ")}`,
       ];
+    }
     case "compare":
-      return [head, `${tool.left} and ${tool.right}`, ...tool.rows.map((row) => `${row.label}: ${row.left} and ${row.right}`)];
+      return [head, shown, `${tool.left} and ${tool.right}`, ...tool.rows.map((row) => `${row.label}: ${row.left} and ${row.right}`)];
     case "build":
-      return [head, `${tool.subject}: ${tool.slots.map((slot) => `${slot.label} = ${slot.options[slot.answer] ?? ""}`).join("; ")}`];
+      return [head, shown, `${tool.subject}: ${tool.slots.map((slot) => `${slot.label} = ${slot.options[slot.answer] ?? ""}`).join("; ")}`];
     case "call":
-      return [head, `Guest: ${tool.guest}`, `Right answer: ${tool.options.find((option) => option.right)?.text ?? ""}`];
+      return [head, shown, `Guest: ${tool.guest}`, `Right answer: ${tool.options.find((option) => option.right)?.text ?? ""}`];
   }
+}
+
+/**
+ * The counts the writer may use, worked out here so the AI never counts
+ * (decision 94): the items in the lesson, how many share each kind, grape,
+ * country, spirit, and serve, the wineries that appear more than once, and
+ * how many carry the star (*). An item is counted once under a value.
+ */
+function countLines(rows: readonly RowLayout[]): string[] {
+  const lines = [`- Items in this lesson: ${rows.length}`];
+  for (const count of COUNTS) {
+    // Spellings that differ only by capitals or accents are one value, shown as first met.
+    const totals = new Map<string, { value: string; total: number }>();
+    let shared = false;
+    for (const row of rows) {
+      const values = new Map(row.groups.filter((group) => group.by === count.by).map((group) => [folded(group.value), tidy(group.value)]));
+      shared = shared || values.size > 1;
+      for (const [key, value] of values) {
+        const entry = totals.get(key) ?? { value, total: 0 };
+        entry.total += 1;
+        totals.set(key, entry);
+      }
+    }
+    const entries = [...totals.values()].filter((entry) => count.by !== "winery" || entry.total > 1);
+    if (entries.length === 0) {
+      continue;
+    }
+    const each = entries.map((entry) => `${entry.value} (${entry.total})`).join("; ");
+    const inAll = count.by !== "winery" && entries.length > 1 ? `. ${entries.length} ${count.many} in all` : "";
+    const both = shared ? ". An item with more than one of these is counted under each" : "";
+    lines.push(`- ${count.label}: ${each}${inAll}${both}`);
+  }
+  const starred = rows.filter((row) => row.consumerAdvisory).length;
+  if (starred > 0) {
+    lines.push(`- Marked with the star (*): ${starred} of ${rows.length}`);
+  }
+  return lines;
 }
 
 /**
@@ -557,6 +652,8 @@ export function writerBrief(layout: LessonLayout, houseWords: readonly HouseWord
     }
     if (part.rows.length === 0) {
       lines.push("This part has no items of its own. It leads into the practice below.");
+    } else {
+      lines.push(`Items in this part: ${part.rows.length}`);
     }
     for (const row of part.rows) {
       lines.push(`[${row.number}] ${row.name}`);
@@ -574,6 +671,9 @@ export function writerBrief(layout: LessonLayout, houseWords: readonly HouseWord
       lines.push(`Practice after this part: ${head ?? ""}`, ...details.map((detail) => `    ${tidy(detail)}`));
     }
   });
+
+  lines.push("", "COUNTS, worked out by the application. To say how many, use a number this brief gives. Never count anything yourself:");
+  lines.push(...countLines(rows));
 
   lines.push("", "CHECK AT THE END. The lesson must teach the answer to each question:");
   for (const question of layout.check) {
@@ -632,6 +732,12 @@ function byNumber<T>(entries: readonly T[], numberOf: (entry: T) => number, tota
   return found;
 }
 
+/** "The line for item 4 opens" or "The lines for items 1, 2, and 5 open". */
+function linesNamed(numbers: readonly number[], one: string, many: string): string {
+  const inOrder = [...numbers].sort((a, b) => a - b);
+  return inOrder.length === 1 ? `The line for item ${inOrder[0] ?? 0} ${one}` : `The lines for items ${listed(inOrder.map(String))} ${many}`;
+}
+
 function tooLong(text: string, max: number, where: string, problems: string[]): void {
   if (text.length > max) {
     problems.push(`${where} is ${text.length} characters. Keep it to ${max}.`);
@@ -641,9 +747,11 @@ function tooLong(text: string, max: number, where: string, problems: string[]): 
 /**
  * Checks what the lesson writer returned and, when it passes, puts the
  * lesson together. Every piece of writing meets the plain standard
- * (plain.ts), every part and every item is covered once, and the finished
- * lesson meets every rule in program.ts. Problems go back to the writer for
- * one corrected attempt.
+ * (plain.ts), every part and every item is covered once, no part gives a
+ * price in more than three sentences, no item's line repeats the name or
+ * the price its row already shows (decision 94), and the finished lesson
+ * meets every rule in program.ts. Problems go back to the writer for one
+ * corrected attempt.
  */
 export function checkLessonWriting(
   layout: LessonLayout,
@@ -680,14 +788,41 @@ export function checkLessonWriting(
       problems.push(...plainProblems(paragraph, where, rules));
       tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, problems);
     });
+    const priced = entry.paragraphs.flatMap(sentencesOf).filter((sentence) => pricesIn(sentence).length > 0).length;
+    if (priced > PART_PRICE_SENTENCES_MAX) {
+      const found = `Part ${number} gives a price in ${priced} sentences. Each row already shows its price.`;
+      const limit = `Give a price in at most ${PART_PRICE_SENTENCES_MAX} sentences of a part`;
+      problems.push(`${found} ${limit}, such as the highest, the lowest, and where most of the others sit.`);
+    }
   }
 
   const lines = byNumber(answer.lines, (entry) => entry.item, rows.length, "Item", problems);
+  const names = new Map(rows.map((row) => [row.number, folded(row.name)]));
+  const opensWithName: number[] = [];
+  const givesPrice: number[] = [];
   for (const [number, entry] of lines) {
     const line = tidy(entry.line);
     problems.push(...plainProblems(line, `The line for item ${number}`, rules));
     tooLong(line, ROW_PLAIN_LINE_MAX, `The line for item ${number}`, problems);
+    const name = names.get(number) ?? "";
+    if (name.length > 0 && folded(line).startsWith(name)) {
+      opensWithName.push(number);
+    }
+    if (pricesIn(line).length > 0) {
+      givesPrice.push(number);
+    }
   }
+  // One problem for each rule, naming every line that breaks it and sent first, so a lesson with many items still fits one corrected attempt.
+  const lineRules: string[] = [];
+  if (opensWithName.length > 0) {
+    const which = linesNamed(opensWithName, "opens", "open");
+    lineRules.push(`${which} with the item's name. The row already shows the name. Start with what the item is.`);
+  }
+  if (givesPrice.length > 0) {
+    const which = linesNamed(givesPrice, "gives", "give");
+    lineRules.push(`${which} a price. The row already shows the price. Leave it out of the line.`);
+  }
+  problems.unshift(...lineRules);
 
   if (problems.length > 0) {
     return { ok: false, problems: problems.slice(0, MAX_PROBLEMS) };

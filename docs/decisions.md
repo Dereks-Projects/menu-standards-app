@@ -127,6 +127,7 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 *Recorded:* December 7 and 8, 2026.
 *Revisit:* light and bold, approved "for now."
 *Built December 14, 2026:* `src/lib/engine/plain.ts` checks sentence length, with the other rules for text an AI writes for staff (decision 93). The trade word check is not built: it needs the glossary, and when the glossary gets built is not settled.
+*Measured December 15, 2026:* the first 14 real lessons average 8.6 words a sentence, and none runs past 16 (decision 94).
 
 **84. Pre-shift is a 30-day plan for managers. Its form is not settled.** It replaces the rotating note of the day (decision 6). What Derek has settled so far:
 - It is for managers to know and deliver.
@@ -339,6 +340,7 @@ Only accent marks change, never letters, and an item's printed name and descript
 A true house word is one nobody outside the building can know, such as the "Twinkiee" or a martini's "secret recipe." Those stay with the manager on the plan screen (decision 68), and the answer appears in the lesson. Staff never see an empty box: a house word with no answer is left out. Allergens are unchanged and are never inferred (decision 49).
 *Why:* this is ordinary knowledge that an AI should not get wrong, and holding it back left a lesson with nothing to teach about a steak. House content is still never invented.
 *Recorded:* December 8, 2026.
+*Changed December 15, 2026:* the first real lessons left Delmonico, 2GR, and Olive unexplained. The writer is now told to explain every word a new server may not know (decision 94).
 
 **87. A research step is shelved until after Phase 6.** A separate "researcher" step with web search was pitched for terms the model does not know, such as "Aussie Platinum Filet." It would receive only a short, cleaned term and never the menu file, return one plain sentence with its sources, and show the manager a suggestion to confirm. It is not built. It is reconsidered after Phase 6, and only if testing finds definite cases that need it. Until then, a term the model does not know becomes a question for the manager.
 *Why:* build it only on proven need. Web search is also set at the OpenAI organization level, which reaches Derek's other products (decision 47), and that setting has not been checked.
@@ -357,6 +359,30 @@ Left out on purpose:
 
 *Why:* grouping by what the items are is a judgment code cannot make, and sentences are what the AI is for. Everything that can be counted, copied, or checked stays with code (decision 69).
 *Recorded:* December 14, 2026. Tested on the real Bourbon Steak reads with a stand-in for OpenAI. Not yet run with the real model.
+*Run December 15, 2026:* with the real model, on six menus: 14 lessons, no failures, $0.34. What the lessons showed, and what changed, is decision 94.
+
+**94. The lesson coaches. It does not recite, and it never counts.** The first real lessons were written on December 15, 2026: 14 lessons from six Bourbon Steak menus, in 21 requests, for $0.34, in 331 seconds. No lesson stopped. They met the plain standard (decision 82): 718 sentences, 8.6 words on average, and none past 16. Derek's read: "looks good," and "almost there." Reading all 14 found four faults. Each is fixed here:
+
+1. A wrong count. The Red lesson said its wines come from six countries. They come from five. Code now counts, and the AI does not. The brief gives the writer the items in the lesson and in each part, the size of every list in a practice, how many items share a kind, a grape, a country, a spirit, a serve, or the star (*), and any winery with more than one item. The writer is told to use only those numbers.
+2. Reciting. Parts read as "X costs $25. Y costs $28," and listed a practice's answers just before it. In 22 of 62 parts, more than three sentences gave a price. The row already shows each price. Now a part gives a price in at most three sentences, and the writer is told to coach: explain a word, group, tell two close items apart, show the range, and answer the guest. Before a practice it gets the reader ready and does not hand over the answers. The brief now carries the words the page already shows with each practice, so the writing does not say them again.
+3. Trade words left out. Delmonico, 2GR, Olive, Brunello, Prosecco, and Vieilles Vignes were never explained, against decision 83. The writer had been told to leave out anything it was not sure of. Now it is told to read each name word by word, to explain every word a new server may not know, and to leave a word unexplained only when it does not know the meaning.
+4. Lines that repeat the row. 71 of 131 item lines opened with the item's own name, and 12 gave its price. Now a line never opens with the item's name and gives no price. It says what the item is.
+
+Titles and headings are written in sentence case.
+
+Checked by code (`src/lib/engine/lessons.ts`): the limit of three sentences with a price in a part, and both rules for an item's line. A lesson that breaks one is sent back once, like any other failed check (decision 93).
+
+Not checked by code, and why:
+- That a count written in a sentence is the right one. Code hands over the counts, but cannot tell which one a sentence means. Whether the checker step confirms them is settled when the checker is reached.
+- That each trade word is explained. It needs the glossary (decision 82).
+- Sentence case. Code cannot tell a proper name from a plain word.
+
+Not changed:
+- Where whole-menu tools go. Every whole-menu tool still lands in the last lesson for its menu (decision 91). A limit of two for each menu was offered and is not decided.
+- How the knowledge reaches people who do not learn by reading. Reading in another language, audio, and images were raised as gaps. Derek's call was to stick to the build plan, so none is added.
+
+*Why:* a row is a list, and a list does not teach. The reader learns from what a row cannot show: what a word means, how the items fit together, and what to say to a guest. Counting is code's work (decision 69), and one wrong fact costs the trust the program is sold on.
+*Recorded:* December 15, 2026. Tested offline: the 9 real lessons from the dinner, by the glass, and cocktail reads were run through the new checks, and 8 were sent back for the faults above. A lesson rewritten by hand the coaching way passed. Not yet run with the real model.
 
 ---
 

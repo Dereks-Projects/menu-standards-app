@@ -400,6 +400,30 @@ Style notes show in the terminal and at the top of the lesson on the preview pag
 
 *Why:* a long sentence is a flaw to fix, and a wrong price is a fact that must never be taught. Giving both the same penalty threw away a whole lesson for one word. Short sentences stay the target (decision 82), and the check stays, so the writing cannot drift without anyone seeing it.
 *Recorded:* December 15, 2026. Tested offline: the sentence that stopped the Red lesson now counts as 8 words and passes. Of the 9 first-run lessons checked, 8 would be kept with their notes and none would stop. Not yet run with the real model.
+*Run December 15, 2026:* with the real model: 15 lessons written, none stopped, and no style notes.
+
+**96. Theory and practice.** A lesson teaches two things and keeps them apart. Derek's rule, in his example: "we never talk about pyrazines with a guest... we describe it. But behind the scenes, we definitely know about it, and teach it to staff with the caveat that it is for us."
+
+- Theory is what we know. It is for us, behind the scenes: what a word means, where a thing comes from, why it tastes the way it does. It is taught to staff, and marked as ours.
+- Practice is what we say. It is the same knowledge turned into a few plain words for the guest, in a way that does not get in the way of their evening. We describe. We do not lecture.
+
+How the lesson writer carries it (`src/lib/ai/prompts/build-course.md`):
+- Theory comes first. A trade word is explained, and the reader is told the word is for us.
+- Every part that holds items ends with one short paragraph that starts "With a guest," and gives one to three things the server can say or do.
+- What the server says is built from the menu and from what is typical of a grape, a cut, a spirit, an ingredient, or a way of cooking. It never promises how this kitchen prepares a dish (decision 83).
+
+What the third real run showed, on December 15, 2026 (15 lessons, none stopped, no style notes, $0.50, 557 seconds):
+- The four faults of decision 94 were fixed. No wrong count, every claim about the star correct, no item line opening with its name, and the trade words explained. Sentences in the parts that give a price fell from 30 percent to 8 percent.
+- The lessons had swung from a price list to a glossary. 60 percent of the sentences in the parts defined a word, and 3 percent said anything about serving a guest. This decision is the answer to that: the theory stays, and the practice is added.
+- Words nobody needs were explained, such as what an ounce is and where Maine is. The writer is now told to skip everyday words and plain geography.
+- Brand names the menu prints in lowercase started sentences: "grey goose is a vodka brand." The writer is now told to give brands, producers, and places their proper capitals in its own sentences. Item names stay as the menu prints them (decisions 50 and 81).
+- 7 of 15 lessons needed a second attempt, against 2 in the first run, and nothing recorded why. `src/lib/engine/write-lessons.ts` now returns the problems that sent each first attempt back, and the test command prints them.
+
+Not changed: "light" and "bold" stay for the clear cases only (decision 82). The guest's version may use other everyday words, such as rich, crisp, or smoky.
+Nothing in this decision is checked by code. A lesson is not stopped or flagged for missing it.
+
+*Why:* knowing a thing and saying it are two skills. Staff who only get the theory repeat trade words at the table, and staff who only get the lines cannot answer the second question.
+*Recorded:* December 15, 2026. The instructions are changed and the code is tested offline. Not yet run with the real model.
 
 ---
 

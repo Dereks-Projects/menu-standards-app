@@ -25,6 +25,10 @@
  * decides what each means. The cost of every request is returned,
  * including requests that failed.
  *
+ * A second attempt costs time and money, so the result also says why each
+ * first attempt was sent back: the problems the check found. That is how a
+ * rule the writer keeps missing gets noticed and its instructions fixed.
+ *
  * The writer never sees an uploaded file, only what the reader recorded
  * and what code worked out from it (decision 10). That text is still
  * untrusted: it travels as data, apart from the instructions, and nothing
@@ -65,12 +69,20 @@ export type LessonFailure = {
   /** The menu headings involved, as printed. Empty when the lesson list itself failed. */
   readonly sections: readonly string[];
   readonly reason: string;
+  /** The problems that sent the first attempt back. Empty when no answer reached the check. */
+  readonly sentBack: readonly string[];
 };
 
 /** The style misses left in a lesson that was kept (decision 95), each as a sentence for the Admin. */
 export type LessonNotes = {
   readonly lessonId: string;
   readonly notes: readonly string[];
+};
+
+/** Why a lesson that was written needed a second attempt: the problems found in its first. */
+export type LessonRetry = {
+  readonly lessonId: string;
+  readonly problems: readonly string[];
 };
 
 /** What happened for one menu, in the order its lessons are taught. */
@@ -80,6 +92,8 @@ export type MenuLessons = {
   readonly lessonIds: readonly string[];
   /** One entry for each lesson that was kept with style misses. Empty when every lesson came back clean. */
   readonly styleNotes: readonly LessonNotes[];
+  /** One entry for each lesson written on its second attempt. Empty when every lesson passed the first time. */
+  readonly retries: readonly LessonRetry[];
   /** Sections that could not be taught, and why (lessons.ts). */
   readonly leftOut: readonly string[];
   /** Tools that did not fit in a lesson's 12 parts. */
@@ -147,11 +161,14 @@ async function lessonListFor(material: MenuMaterial, usage: AiUsage[]): Promise<
   return answer.value;
 }
 
-type Written = { readonly lesson: Lesson; readonly quiz: Quiz; readonly notes: readonly string[] } | { readonly failure: LessonFailure };
+type Written =
+  | { readonly lesson: Lesson; readonly quiz: Quiz; readonly notes: readonly string[]; readonly sentBack: readonly string[] }
+  | { readonly failure: LessonFailure };
 
 async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], usage: AiUsage[]): Promise<Written> {
-  // The newest attempt whose only problems were style misses. Held in an object so the check below can fill it in.
-  const held: { kept: KeptLesson | null } = { kept: null };
+  // What the check below finds, held in an object so it can fill them in: the newest attempt whose only
+  // problems were style misses, and the problems that sent the first attempt back.
+  const held: { kept: KeptLesson | null; sentBack: readonly string[] | null } = { kept: null, sentBack: null };
   try {
     const answer = await askForJson({
       step: "builder",
@@ -161,24 +178,25 @@ async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], 
       answerName: "lesson_writing",
       check: (writing) => {
         const result = checkLessonWriting(layout, writing);
-        if (!result.ok && result.kept !== null) {
-          held.kept = result.kept;
+        if (!result.ok) {
+          held.sentBack ??= result.problems;
+          held.kept = result.kept ?? held.kept;
         }
         return result;
       },
     });
     usage.push(...answer.usage);
-    return { lesson: answer.value, quiz: quizFor(layout), notes: [] };
+    return { lesson: answer.value, quiz: quizFor(layout), notes: [], sentBack: held.sentBack ?? [] };
   } catch (error) {
     if (error instanceof AiStepError) {
       usage.push(...error.usage);
     }
     // A lesson that is true, safe, and whole is kept with its style misses listed, never thrown away (decision 95).
     if (held.kept !== null) {
-      return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: held.kept.notes };
+      return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: held.kept.notes, sentBack: held.sentBack ?? [] };
     }
     const sections = layout.parts.flatMap((part) => (part.sectionName === null ? [] : [part.sectionName]));
-    return { failure: { sections, reason: reasonOf(error) } };
+    return { failure: { sections, reason: reasonOf(error), sentBack: held.sentBack ?? [] } };
   }
 }
 
@@ -201,6 +219,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
     const failures: LessonFailure[] = [];
     const lessonIds: string[] = [];
     const styleNotes: LessonNotes[] = [];
+    const retries: LessonRetry[] = [];
     let toolsLeftOut = 0;
 
     let layouts: LessonLayout[] = [];
@@ -210,7 +229,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
       if (error instanceof AiStepError) {
         usage.push(...error.usage);
       }
-      failures.push({ sections: [], reason: `The lesson list could not be made. ${reasonOf(error)}` });
+      failures.push({ sections: [], reason: `The lesson list could not be made. ${reasonOf(error)}`, sentBack: [] });
     }
     const fileName = menu.sourceFile.fileName;
     progress(`${fileName}: ${layouts.length === 1 ? "1 lesson" : `${layouts.length} lessons`} to write`);
@@ -234,6 +253,9 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
         if (result.notes.length > 0) {
           styleNotes.push({ lessonId: result.lesson.lessonId, notes: result.notes });
         }
+        if (result.sentBack.length > 0) {
+          retries.push({ lessonId: result.lesson.lessonId, problems: result.sentBack });
+        }
       }
     });
 
@@ -242,6 +264,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
       fileName,
       lessonIds,
       styleNotes,
+      retries,
       leftOut: material.leftOut,
       toolsLeftOut,
       failures,

@@ -33,6 +33,10 @@
  * lesson is kept, and the miss is listed in the terminal and at the top of
  * that lesson on the page (decision 95).
  *
+ * A second attempt costs time and money. When a lesson needed one, the
+ * terminal says why its first attempt was sent back, and the data file
+ * holds every reason, so a rule the writer keeps missing can be found.
+ *
  * The practice tools appear on the page with their answers shown. They are
  * the same tools the practice preview lets you tap through
  * (scripts/preview-practice.ts).
@@ -62,6 +66,9 @@ const DATA_MARKER = "__LESSON_DATA__";
 
 /** Menus made to test the reader carry this at the start of their file name. */
 const TEST_MENU_PREFIX = "trick";
+
+/** How many of the reasons a lesson was sent back are printed. The data file holds them all. */
+const SENT_BACK_SHOWN = 3;
 
 /** The largest result file read. A real read is far smaller. */
 const MAX_RESULT_BYTES = 5 * 1024 * 1024;
@@ -186,6 +193,8 @@ type PageLesson = {
   readonly quiz: Quiz | null;
   /** Style misses left in a lesson that was kept (decision 95). Empty for a clean lesson. */
   readonly notes: readonly string[];
+  /** Why the first attempt was sent back to the writer. Empty when the lesson passed the first time. */
+  readonly sentBack: readonly string[];
 };
 
 type PageMenu = {
@@ -252,11 +261,16 @@ function costOf(usage: readonly AiUsage[]): number {
 function report(menu: PageMenu): void {
   console.log(`\n${printable(menu.fileName)} (${menu.typeLabel.toLowerCase()}), read ${menu.readOn}`);
   console.log(`  ${plural(menu.lessons.length, "lesson", "lessons")} written`);
-  menu.lessons.forEach(({ lesson, quiz, notes }, index) => {
+  menu.lessons.forEach(({ lesson, quiz, notes, sentBack }, index) => {
     const rows = lesson.parts.reduce((sum, part) => sum + part.rows.length, 0);
     const tools = lesson.parts.filter((part) => part.tool !== null).length;
     const counts = [plural(lesson.parts.length, "part", "parts"), plural(rows, "item", "items"), plural(tools, "tool", "tools")];
     console.log(`    ${index + 1}. ${printable(lesson.title)}: ${counts.join(", ")}, quiz of ${quiz?.questions.length ?? 0}`);
+    if (sentBack.length > 0) {
+      const more = sentBack.length > SENT_BACK_SHOWN ? `, first ${SENT_BACK_SHOWN} shown` : "";
+      console.log(`       Needed a second try. Sent back for ${plural(sentBack.length, "problem", "problems")}${more}:`);
+      sentBack.slice(0, SENT_BACK_SHOWN).forEach((problem) => console.log(`       - ${printable(problem)}`));
+    }
     if (notes.length > 0) {
       console.log(`       Kept, with ${plural(notes.length, "style note", "style notes")}:`);
       notes.forEach((note) => console.log(`       - ${printable(note)}`));
@@ -324,13 +338,24 @@ async function main(): Promise<void> {
   const menus: PageMenu[] = result.menus.map((entry, index) => {
     const menu = reads[index]?.menu;
     const notesByLesson = new Map(entry.styleNotes.map((kept) => [kept.lessonId, kept.notes]));
+    const retriesByLesson = new Map(entry.retries.map((retry) => [retry.lessonId, retry.problems]));
     return {
       fileName: entry.fileName,
       typeLabel: menu === undefined ? "" : MENU_TYPE_LABELS[menu.menuType],
       readOn: menu === undefined ? "" : new Date(menu.readAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
       lessons: entry.lessonIds.flatMap((lessonId) => {
         const lesson = lessonsById.get(lessonId);
-        return lesson === undefined ? [] : [{ lesson, quiz: quizByLesson.get(lessonId) ?? null, notes: notesByLesson.get(lessonId) ?? [] }];
+        if (lesson === undefined) {
+          return [];
+        }
+        return [
+          {
+            lesson,
+            quiz: quizByLesson.get(lessonId) ?? null,
+            notes: notesByLesson.get(lessonId) ?? [],
+            sentBack: retriesByLesson.get(lessonId) ?? [],
+          },
+        ];
       }),
       leftOut: entry.leftOut,
       toolsLeftOut: entry.toolsLeftOut,
@@ -349,7 +374,9 @@ async function main(): Promise<void> {
   const failed = menus.reduce((sum, menu) => sum + menu.failures.length, 0);
   const noted = menus.reduce((sum, menu) => sum + menu.lessons.filter((entry) => entry.notes.length > 0).length, 0);
   const written = menus.reduce((sum, menu) => sum + menu.lessons.length, 0);
+  const retried = menus.reduce((sum, menu) => sum + menu.lessons.filter((entry) => entry.sentBack.length > 0).length, 0);
   console.log(`\n${plural(written, "lesson", "lessons")} written, ${noted} of them with style notes. ${failed} stopped.`);
+  console.log(`${plural(retried, "lesson", "lessons")} needed a second try.`);
   console.log(`Cost: ${summary}.`);
   console.log(`Page saved to ${savedTo}`);
   console.log(`Data saved to ${path.relative(process.cwd(), dataPath)}`);

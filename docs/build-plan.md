@@ -241,8 +241,14 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [x] `src/lib/engine/write-lessons.ts`: keeps that lesson after the one corrected attempt, and returns its style notes
 - [x] `src/lib/ai/prompts/build-course.md`: a name counts as one word, and one long name to a sentence
 - [x] `scripts/preview-lessons.ts` and `scripts/preview-lessons.html`: style notes show in the terminal and at the top of the lesson
-- [ ] Run again on the real reads, and Derek judges the lessons on the page
+- [x] Run again on the real reads. Run December 15, 2026: 15 lessons written, none stopped, no style notes, $0.50
 - [ ] To settle with Derek when the checker and review screens are reached: where style notes show in the finished app
+
+### Lesson writer: theory and practice (built December 15, 2026)
+- [x] `src/lib/ai/prompts/build-course.md`: theory is taught as ours, and every part with items ends with what to say to a guest. Everyday words are skipped, and brands, producers, and places get their proper capitals (decision 96)
+- [x] `src/lib/engine/write-lessons.ts` and `scripts/preview-lessons.ts`: record and print why each first attempt was sent back
+- [ ] Run again on the real reads, and Derek judges theory and practice on the page
+- [ ] After that run: read why lessons were sent back, and bring the second attempts down
 - [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
 
 ### To do

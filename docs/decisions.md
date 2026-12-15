@@ -112,6 +112,7 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 - `scripts/preview-practice.ts` turns saved reads into a page to click through, kept in `private/results/`.
 
 *Built December 13, 2026:* `src/lib/schemas/program.ts` is locked to this pattern (decision 91).
+*Changed December 14, 2026:* a lesson that cannot fill its three-question check joins a related lesson, so the prototype's 12 lessons become 10 when grouped the same way (decision 92).
 
 **82. Everything staff read is written for the server on the floor.** The reader is a working server, often reading in a second language, on a phone, before a shift. A hospitality person: not a wine person, not a manager, and not someone who uses AI. One standard covers lessons, flashcards, quizzes, and role play:
 - Short sentences. The prototype averages 7 to 8 words a sentence, and none runs past 16.
@@ -125,6 +126,7 @@ Small menu sections are grouped into one lesson. Bourbon Steak's 17 dinner secti
 *To build in Phase 6:* code checks sentence length, and that each trade word is explained before it is used. A lesson that fails is sent back once, then stopped, the way the synopsis is checked (decision 69).
 *Recorded:* December 7 and 8, 2026.
 *Revisit:* light and bold, approved "for now."
+*Built December 14, 2026:* `src/lib/engine/plain.ts` checks sentence length, with the other rules for text an AI writes for staff (decision 93). The trade word check is not built: it needs the glossary, and when the glossary gets built is not settled.
 
 **84. Pre-shift is a 30-day plan for managers. Its form is not settled.** It replaces the rotating note of the day (decision 6). What Derek has settled so far:
 - It is for managers to know and deliver.
@@ -202,6 +204,16 @@ Out of the file:
 
 *Why:* the builders write into this shape, so it is settled before they are built (decision 80). No program had been saved, so nothing stored changed.
 *Recorded:* December 13, 2026.
+
+**92. A lesson that cannot fill its check joins a related lesson.** Every lesson closes with three questions (decision 81), and code builds them from the menu (decision 74). A section that gives fewer than three joins the lesson it is most like. The check stays at three, and `program.ts` does not change.
+
+What the real Bourbon Steak reads gave on December 14, 2026:
+- Rosé, one wine, gives one question. It joins White: 9 wines and 16 questions.
+- Sides gives two questions. It joins Accompaniments and sauces: 20 items and 5 questions.
+- The six sauces give none, because the menu prints no price or description on their lines.
+
+*Why:* decision 81 already groups small sections, and a lesson with one row, no tool, and one question is not a lesson.
+*Recorded:* December 14, 2026. Derek chose this over a shorter check.
 
 ---
 
@@ -331,6 +343,20 @@ A true house word is one nobody outside the building can know, such as the "Twin
 **87. A research step is shelved until after Phase 6.** A separate "researcher" step with web search was pitched for terms the model does not know, such as "Aussie Platinum Filet." It would receive only a short, cleaned term and never the menu file, return one plain sentence with its sources, and show the manager a suggestion to confirm. It is not built. It is reconsidered after Phase 6, and only if testing finds definite cases that need it. Until then, a term the model does not know becomes a question for the manager.
 *Why:* build it only on proven need. Web search is also set at the OpenAI organization level, which reaches Derek's other products (decision 47), and that setting has not been checked.
 *Recorded:* December 8, 2026.
+
+**93. The lesson writer: code lays out the lesson, and the AI writes the sentences.** It works in five steps (`src/lib/engine/lessons.ts` and `src/lib/engine/write-lessons.ts`):
+1. The lesson list. One small AI request groups a menu's sections into lessons (`prompts/build-lesson-list.md`). It groups by what the items are, so a section may join a lesson that is not next to it on the menu. Code checks the list: every section used once, one track in each lesson, at most 8 sections, and at least three questions (decision 92). A menu with one section on a track skips the request.
+2. Code lays out each lesson. Each menu section is one numbered part: its items as rows, then the first tool built for it. Every other tool gets a part of its own. A tool for the whole menu goes in the menu's last lesson (decision 91). A lesson holds 12 parts at most, and a tool that does not fit is left out and counted. Code picks the three check questions and a quiz of up to 10.
+3. The AI writes only sentences (`prompts/build-course.md`): a title, "Start here," the teaching in each part, and one plain line for each item. One request for each lesson. It is given what the reader recorded and what code worked out, never the uploaded file (decision 10) and never the allergen records.
+4. Code checks the writing (`src/lib/engine/plain.ts`): no sentence past 16 words, no dashes, no allergen or diet claims, no web address, email address, or phone number, no exclamation points, and every price written is one the menu prints for that lesson's items. Every part and every item must be covered once, and the finished lesson must pass every rule in `program.ts`. A failed check earns one corrected attempt, then that lesson stops and its reason is kept. One lesson stopping does not stop the others.
+5. A test command, `pnpm exec tsx scripts/preview-lessons.ts`, writes lessons from the reads saved on this computer and makes a page to read through, kept in `private/results/`.
+
+Left out on purpose:
+- The check that each trade word is explained before it is used (decision 82). It needs the glossary.
+- Any change to where whole-menu tools go. The dinner menu builds six, and all six land in its last lesson. Derek judges that on the page.
+
+*Why:* grouping by what the items are is a judgment code cannot make, and sentences are what the AI is for. Everything that can be counted, copied, or checked stays with code (decision 69).
+*Recorded:* December 14, 2026. Tested on the real Bourbon Steak reads with a stand-in for OpenAI. Not yet run with the real model.
 
 ---
 

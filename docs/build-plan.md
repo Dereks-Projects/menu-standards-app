@@ -221,13 +221,21 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [x] `scripts/preview-practice.ts` and `scripts/preview-practice.html`: turn saved reads into a page to click through, kept in `private/results/`
 - [x] Checked on the real Bourbon Steak reads, December 8 and 9, 2026
 
+### Lesson writer (built December 14, 2026)
+- [x] `src/lib/engine/plain.ts`: the plain standard checked by code: sentence length, dashes, allergen claims, addresses, and prices (decisions 82 and 93)
+- [x] `src/lib/engine/lessons.ts`: the lesson list check, the lesson layout, the writer's brief, and the check of what comes back (decisions 92 and 93)
+- [x] `src/lib/engine/write-lessons.ts`: the two AI requests, the lesson list and the lesson writing (decision 93)
+- [x] `src/lib/ai/prompts/build-lesson-list.md` and `build-course.md`, with both names added in `src/lib/ai/prompts.ts`
+- [x] `scripts/preview-lessons.ts` and `scripts/preview-lessons.html`: write lessons from saved reads and make a page to read through, kept in `private/results/`
+- [ ] Run on the real Bourbon Steak reads with the real model, and Derek judges the lessons on the page
+
 ### To do
 - [x] `src/lib/schemas/program.ts`: locked to the approved lesson pattern (decisions 80, 81, and 91), using `practice.ts` and `quiz.ts`. Done December 13, 2026
 - [ ] `content/foundations/glossary/`: universal terms the builders draw from (needed before the builders run)
-- [ ] Builder prompts: `build-course.md` (the lesson writer, decision 81), `build-flashcards.md`, `build-roleplay.md`
+- [ ] Builder prompts: `build-flashcards.md` and `build-roleplay.md`. The lesson writer's prompts are done (decision 93)
   - To confirm with Derek: `build-quiz.md` and `build-exam.md` may no longer be needed, since code builds the questions (decision 74)
   - On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
-- [ ] Code check of everything staff read: sentence length, and each trade word explained before it is used (decision 82)
+- [ ] Code check of everything staff read: each trade word explained before it is used (decision 82). It waits on the glossary. Sentence length is done in `plain.ts`
 - [ ] `src/lib/ai/prompts/check.md`
 - [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
 - [ ] Style words printed on a menu (Prosecco, Champagne, Crémant) taught to every server, alongside each producer (decision 74)
@@ -241,7 +249,7 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [ ] `src/lib/engine/versions.ts`: saves each version (last save wins in version 1, stated in a comment)
 - [ ] Program storage: saving and reading a built program in private storage
 - [ ] `src/lib/cost/usage.ts`: records the cost of every AI step
-- [ ] `src/app/api/build/route.ts`: long-running
+- [ ] `src/app/api/build/route.ts`: long-running. Add it to the prompt list in `next.config.ts`, so the builders' prompts are bundled on the live site
 - [ ] `src/app/api/check/route.ts`
 
 ---

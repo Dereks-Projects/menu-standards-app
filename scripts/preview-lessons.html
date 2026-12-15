@@ -1,0 +1,412 @@
+<!doctype html>
+<!--
+  Location: menu-standards-app/scripts/preview-lessons.html
+
+  The page template for the lesson writer's test command
+  (scripts/preview-lessons.ts). The command replaces the data marker below
+  with the lessons it wrote and saves the result as
+  private/results/lessons-preview.html.
+
+  This page is for judging the writing and the order of each lesson. The
+  practice tools are shown with their answers. To tap through the tools
+  themselves, use the practice preview (scripts/preview-practice.ts).
+
+  Menu text is untrusted. Every piece of text is put on the page as text
+  (textContent), never as HTML, so nothing in a menu can run here. The page
+  loads nothing from the internet.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Lessons preview | Menu Standards</title>
+    <style>
+      :root {
+        --page: #fafafa;
+        --surface: #ffffff;
+        --border: #e5e5e5;
+        --text: #1e1e1e;
+        --muted: #666666;
+        --accent: #800000;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 16px 96px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 0 0 4px;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 28px 0 8px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      a {
+        color: var(--accent);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin: 0 0 4px;
+      }
+      .banner,
+      .card,
+      .lesson,
+      .start {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .banner {
+        padding: 14px 16px;
+        margin: 16px 0 24px;
+      }
+      .warn {
+        border-left: 4px solid var(--accent);
+      }
+      nav ol {
+        margin: 6px 0 16px;
+        padding-left: 22px;
+      }
+      .menu-head {
+        margin: 40px 0 12px;
+        padding-top: 20px;
+        border-top: 2px solid var(--text);
+      }
+      .lesson {
+        padding: 20px 18px;
+        margin: 0 0 28px;
+      }
+      .start {
+        background: var(--page);
+        padding: 14px 16px 4px;
+        margin: 14px 0 8px;
+      }
+      .number {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        margin-right: 8px;
+      }
+      details.row {
+        border-top: 1px solid var(--border);
+        padding: 10px 0;
+      }
+      details.row:last-of-type {
+        border-bottom: 1px solid var(--border);
+      }
+      summary {
+        cursor: pointer;
+      }
+      summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .row-name {
+        font-weight: 600;
+      }
+      .row-price {
+        float: right;
+        margin-left: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .row-line {
+        display: block;
+        color: var(--muted);
+      }
+      .row-body {
+        padding: 8px 0 0 18px;
+        font-size: 15px;
+      }
+      .card {
+        padding: 14px 16px;
+        margin: 16px 0 8px;
+        border-left: 4px solid var(--accent);
+      }
+      .card ul {
+        margin: 6px 0 0;
+        padding-left: 20px;
+      }
+      .card li {
+        margin: 2px 0;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 1px 8px;
+        margin-left: 6px;
+        color: var(--muted);
+        vertical-align: middle;
+      }
+      .right {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="page">
+      <noscript>This page needs JavaScript turned on to show the lessons.</noscript>
+    </main>
+    <script id="lesson-data" type="application/json">
+      __LESSON_DATA__
+    </script>
+    <script>
+      "use strict";
+
+      /* Every piece of text goes on the page through this function, as text only. */
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) {
+          node.className = className;
+        }
+        if (text !== undefined && text !== null) {
+          node.textContent = String(text);
+        }
+        return node;
+      }
+
+      function add(parent, ...children) {
+        for (const child of children) {
+          if (child) {
+            parent.appendChild(child);
+          }
+        }
+        return parent;
+      }
+
+      function list(lines) {
+        const ul = el("ul");
+        for (const line of lines) {
+          if (Array.isArray(line)) {
+            const li = el("li");
+            add(li, el("span", line[1] ? "right" : "", line[0]));
+            if (line[1]) {
+              add(li, el("span", "tag", "right answer"));
+            }
+            add(ul, li);
+          } else {
+            add(ul, el("li", "", line));
+          }
+        }
+        return ul;
+      }
+
+      /* A practice tool, shown with its answers. */
+      function toolLines(tool) {
+        switch (tool.kind) {
+          case "flip":
+            return tool.cards.map((card) => card.front + "  \u2192  " + card.back);
+          case "match":
+            return tool.pairs.map((pair) => pair.left + "  \u2192  " + pair.right);
+          case "sort":
+            return tool.buckets.map(
+              (bucket, index) =>
+                bucket +
+                ": " +
+                tool.cards
+                  .filter((card) => card.bucket === index)
+                  .map((card) => card.label)
+                  .join("; "),
+            );
+          case "rank":
+            return [...tool.items]
+              .sort((a, b) => (tool.order === "highest_first" ? b.value - a.value : a.value - b.value))
+              .map((item) => item.label + " (" + item.shown + ")");
+          case "spot":
+            return tool.cards.map((card) => [card.label, card.hit]);
+          case "compare":
+            return [
+              tool.left + "  and  " + tool.right,
+              ...tool.rows.map((row) => row.label + ": " + row.left + "  /  " + row.right),
+              ...tool.questions.map((question) => question.prompt + " " + (question.answer === "left" ? tool.left : tool.right)),
+            ];
+          case "build":
+            return [
+              tool.subject,
+              ...tool.slots.map((slot) => slot.label + ": " + slot.options[slot.answer] + " (choices: " + slot.options.join("; ") + ")"),
+              tool.result,
+            ];
+          case "call":
+            return ["Guest: " + tool.guest, ...tool.options.map((option) => [option.text + " " + option.why, option.right])];
+          default:
+            return [];
+        }
+      }
+
+      function toolCard(tool, kindNames) {
+        const card = el("section", "card");
+        const head = el("p", "eyebrow", "Practice: " + (kindNames[tool.kind] || tool.kind));
+        if (tool.sectionId === null) {
+          add(head, el("span", "tag", "whole menu"));
+        }
+        if (tool.basis === "known") {
+          add(head, el("span", "tag", "uses a fact the menu does not print"));
+        }
+        add(card, head, el("p", "row-name", tool.title), el("p", "", tool.setup), el("p", "muted", tool.prompt));
+        if (tool.kind === "rank") {
+          add(card, el("p", "muted", "The right order, top to bottom:"));
+        }
+        add(card, list(toolLines(tool)));
+        return card;
+      }
+
+      function questionCard(question, number) {
+        const card = el("div");
+        add(card, el("p", "row-name", number + ". " + question.prompt));
+        add(card, list(question.options.map((option, index) => [option, index === question.answer])));
+        add(card, el("p", "muted", question.explanation));
+        return card;
+      }
+
+      function rowBlock(row) {
+        const details = el("details", "row");
+        const summary = el("summary");
+        add(summary, el("span", "row-price", row.price), el("span", "row-name", row.name + (row.consumerAdvisory ? " *" : "")), el("span", "row-line", row.plainLine));
+        const body = el("div", "row-body");
+        add(body, el("p", "muted", "The menu line, as printed:"));
+        add(body, el("p", "", [row.printed.name, row.printed.description, row.printed.price].filter((part) => part).join("  |  ")));
+        if (row.allergens.length > 0) {
+          add(body, el("p", "muted", "Allergens the menu prints: " + row.allergens.map((entry) => entry.allergen.replace(/_/g, " ")).join(", ")));
+        }
+        if (row.consumerAdvisory) {
+          add(body, el("p", "muted", "The star (*): the menu marks this as raw or undercooked."));
+        }
+        return add(details, summary, body);
+      }
+
+      function lessonBlock(entry, number, total, kindNames, anchor) {
+        const lesson = entry.lesson;
+        const block = el("article", "lesson");
+        block.id = anchor;
+        add(block, el("p", "eyebrow", "Lesson " + number + " of " + total + " \u00b7 " + lesson.track), el("h2", "", lesson.title));
+
+        const start = el("section", "start");
+        add(start, el("p", "eyebrow", "Start here"));
+        lesson.startHere.forEach((paragraph) => add(start, el("p", "", paragraph)));
+        add(block, start);
+
+        lesson.parts.forEach((part, index) => {
+          const heading = el("h3");
+          add(heading, el("span", "number", String(index + 1).padStart(2, "0")), el("span", "", part.heading));
+          add(block, heading);
+          part.paragraphs.forEach((paragraph) => add(block, el("p", "", paragraph)));
+          if (part.rows.length > 0) {
+            add(block, el("p", "muted", "Tap an item to see its menu line."));
+            part.rows.forEach((row) => add(block, rowBlock(row)));
+          }
+          if (part.tool) {
+            add(block, toolCard(part.tool, kindNames));
+          }
+        });
+
+        const check = el("section", "card");
+        add(check, el("p", "eyebrow", "Quick check"), el("p", "row-name", "Three questions"));
+        lesson.check.forEach((question, index) => add(check, questionCard(question, index + 1)));
+        add(block, check);
+
+        if (entry.quiz) {
+          const quiz = el("details", "row");
+          add(quiz, el("summary", "", "The full quiz for this lesson: " + entry.quiz.questions.length + " questions"));
+          const body = el("div", "row-body");
+          entry.quiz.questions.forEach((question, index) => add(body, questionCard(question, index + 1)));
+          add(block, add(quiz, body));
+        }
+        return block;
+      }
+
+      function render(data) {
+        const page = document.getElementById("page");
+        page.textContent = "";
+        add(page, el("p", "eyebrow", "Menu Standards"), el("h1", "", "Lessons preview"));
+        add(page, el("p", "muted", "Written " + data.madeOn + ". " + data.summary + "."));
+        add(
+          page,
+          el(
+            "p",
+            "banner muted",
+            "This page is for judging the writing and the order of each lesson. The practice tools are shown with their answers. On the real screen they are tools to tap, the same ones as in the practice preview.",
+          ),
+        );
+
+        const total = data.menus.reduce((sum, menu) => sum + menu.lessons.length, 0);
+        const contents = el("nav");
+        contents.setAttribute("aria-label", "Lessons");
+        let number = 0;
+        data.menus.forEach((menu, menuIndex) => {
+          add(contents, el("p", "row-name", menu.fileName + " (" + menu.typeLabel + ")"));
+          const ol = el("ol");
+          ol.start = number + 1;
+          menu.lessons.forEach((entry, lessonIndex) => {
+            number += 1;
+            const link = el("a", "", entry.lesson.title);
+            link.href = "#lesson-" + menuIndex + "-" + lessonIndex;
+            add(ol, add(el("li"), link));
+          });
+          add(contents, ol);
+        });
+        add(page, contents);
+
+        number = 0;
+        data.menus.forEach((menu, menuIndex) => {
+          const head = el("header", "menu-head");
+          add(head, el("p", "eyebrow", menu.typeLabel), el("h2", "", menu.fileName), el("p", "muted", "Read " + menu.readOn));
+          add(page, head);
+
+          const notes = [];
+          menu.failures.forEach((failure) => notes.push("Not written: " + (failure.sections.length ? failure.sections.join("; ") : "the whole menu") + ". " + failure.reason));
+          menu.leftOut.forEach((line) => notes.push("Left out: " + line));
+          if (menu.toolsLeftOut > 0) {
+            notes.push(menu.toolsLeftOut + " practice tools were left out because a lesson holds 12 parts at most.");
+          }
+          if (notes.length > 0) {
+            const banner = el("section", "banner warn");
+            add(banner, el("p", "row-name", "To look at"), list(notes));
+            add(page, banner);
+          }
+
+          menu.lessons.forEach((entry, lessonIndex) => {
+            number += 1;
+            add(page, lessonBlock(entry, number, total, data.kindNames, "lesson-" + menuIndex + "-" + lessonIndex));
+          });
+        });
+      }
+
+      try {
+        render(JSON.parse(document.getElementById("lesson-data").textContent));
+      } catch (error) {
+        const page = document.getElementById("page");
+        page.textContent = "";
+        add(page, el("h1", "", "This page could not be shown"), el("p", "", "Run scripts/preview-lessons.ts again. Reason: " + (error && error.message ? error.message : String(error))));
+      }
+    </script>
+  </body>
+</html>

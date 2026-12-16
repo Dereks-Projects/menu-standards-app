@@ -83,11 +83,19 @@ export const START_HERE_PARAGRAPHS = 2;
 /** The questions in the check that closes a lesson (decision 81). */
 export const LESSON_CHECK_QUESTIONS = 3;
 
-/** The longest lesson title or part heading. */
-export const LESSON_TITLE_MAX = 80;
+/*
+ * The three limits below are the most this file will hold, not what the
+ * writing should aim for. The lesson writer's own targets are far lower
+ * and are checked as style rules, which never cost a lesson
+ * (src/lib/engine/lessons.ts, decision 95). These only keep a runaway
+ * answer out of a program.
+ */
 
-/** The longest paragraph. Sentences are short (decision 82), so this is five or six of them. */
-export const LESSON_PARAGRAPH_MAX = 500;
+/** The most characters in a lesson title or part heading. */
+export const LESSON_TITLE_MAX = 160;
+
+/** The most characters in a paragraph. */
+export const LESSON_PARAGRAPH_MAX = 2000;
 
 /** The most paragraphs in one part. */
 export const PART_PARAGRAPHS_MAX = 6;
@@ -105,8 +113,8 @@ export const PART_SOURCES_MAX = 24;
  */
 export const ROW_NAME_MAX = 450;
 
-/** The longest plain line on a row: one short sentence. */
-export const ROW_PLAIN_LINE_MAX = 160;
+/** The most characters in the plain line on a row. */
+export const ROW_PLAIN_LINE_MAX = 320;
 
 /** The most menu items one program teaches. A full wine list alone can run to several hundred. */
 export const PROGRAM_ROWS_MAX = 1200;

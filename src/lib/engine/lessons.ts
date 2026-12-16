@@ -99,6 +99,21 @@ const MAX_PROBLEMS = 12;
  */
 const PART_PRICE_SENTENCES_MAX = 3;
 
+/*
+ * What the writer aims for in length (decision 95). Each is a style rule:
+ * a miss is sent back once, then the lesson is kept and the miss is listed.
+ * program.ts holds far higher limits, and only those can stop a lesson.
+ */
+
+/** A title or a heading fits one line on a phone. */
+const TITLE_CHARACTERS_TARGET = 80;
+
+/** An item's plain line is one short sentence. */
+const LINE_CHARACTERS_TARGET = 160;
+
+/** A paragraph a server can take in at a glance. In the real lessons of December 15, 2026, 138 of 145 paragraphs were this short. */
+const PARAGRAPH_SENTENCES_TARGET = 6;
+
 const TRACKS: readonly Track[] = ["food", "beverage"];
 
 const MENU_TYPE_LABELS: Readonly<Record<MenuType, string>> = {
@@ -496,8 +511,15 @@ export function layOutLessons(material: MenuMaterial, groups: readonly (readonly
     });
     closing.filter((tool) => keptExtras.has(tool)).forEach(addToolPart);
 
-    // Every price the menu prints for these items, their sections included ("3 EACH, OR 3 FOR 7").
+    // Every price the brief gives: what the menu prints for these items, their sections included
+    // ("3 EACH, OR 3 FOR 7"), and the prices shown in a practice. A practice for the whole menu
+    // shows items taught in earlier lessons, and the writer may name the prices it is shown.
     const prices = new Set<number>();
+    for (const part of parts) {
+      if (part.tool !== null) {
+        toolBrief(part.tool).flatMap(pricesIn).flatMap(numbersIn).forEach((value) => prices.add(value));
+      }
+    }
     for (const unit of units) {
       numbersIn(unit.sectionName).forEach((value) => prices.add(value));
       for (const item of unit.items) {
@@ -741,12 +763,6 @@ function linesNamed(numbers: readonly number[], one: string, many: string): stri
   return inOrder.length === 1 ? `The line for item ${inOrder[0] ?? 0} ${one}` : `The lines for items ${listed(inOrder.map(String))} ${many}`;
 }
 
-function tooLong(text: string, max: number, where: string, problems: string[]): void {
-  if (text.length > max) {
-    problems.push(`${where} is ${text.length} characters. Keep it to ${max}.`);
-  }
-}
-
 /** The item names the writer was given: the items in the lesson, and the items named on its practice cards. */
 function namesGiven(layout: LessonLayout): string[] {
   const onCards = (tool: PracticeTool): string[] => {
@@ -792,14 +808,14 @@ export type WritingCheck =
  *
  * Two kinds of problem (decision 95, and the top of plain.ts):
  * - Stop problems are about truth, safety, and the lesson being whole: a
- *   price the menu does not print, an allergen claim, an address, a part or
- *   an item missing or written twice, text past a limit in program.ts. A
- *   lesson with one is never kept.
- * - Style misses are about how it reads: a long sentence, a dash, a price
- *   in more than three sentences of a part, an item's line that repeats
- *   the name or the price its row already shows (decision 94). The lesson
- *   is still put together and handed back as "kept", with each miss as a
- *   note.
+ *   price the brief does not give, an allergen claim, an address, a part or
+ *   an item missing or written twice, text past what program.ts will hold.
+ *   A lesson with one is never kept.
+ * - Style misses are about how it reads: a long sentence, a long paragraph,
+ *   a long title or line, a dash, a price in more than three sentences of
+ *   a part, an item's line that repeats the name or the price its row
+ *   already shows (decision 94). The lesson is still put together and
+ *   handed back as "kept", with each miss as a note.
  *
  * Every problem goes back to the writer for one corrected attempt, stop
  * problems first.
@@ -814,10 +830,26 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
       (problem.kind === "stop" ? stops : styles).push(problem.text);
     }
   };
+  // Past the writer's target is a style miss. Past what program.ts will hold is a stop problem.
+  const tooLong = (text: string, where: string, target: number, most: number) => {
+    if (text.length > most) {
+      stops.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
+    } else if (text.length > target) {
+      styles.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
+    }
+  };
+  const tooManySentences = (paragraph: string, where: string) => {
+    const total = countedSentences(paragraph, rules.names).length;
+    if (paragraph.length > LESSON_PARAGRAPH_MAX) {
+      stops.push(`${where} is ${paragraph.length} characters. Keep a paragraph to ${PARAGRAPH_SENTENCES_TARGET} sentences.`);
+    } else if (total > PARAGRAPH_SENTENCES_TARGET) {
+      styles.push(`${where} has ${total} sentences. Keep a paragraph to ${PARAGRAPH_SENTENCES_TARGET}, and start a new paragraph for the rest.`);
+    }
+  };
 
   const title = tidy(answer.title);
   plain(title, "The title");
-  tooLong(title, LESSON_TITLE_MAX, "The title", stops);
+  tooLong(title, "The title", TITLE_CHARACTERS_TARGET, LESSON_TITLE_MAX);
 
   const startHere = answer.startHere.map(tidy);
   if (startHere.length !== START_HERE_PARAGRAPHS) {
@@ -826,21 +858,21 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
   startHere.forEach((paragraph, index) => {
     const where = `"Start here", paragraph ${index + 1}`;
     plain(paragraph, where);
-    tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, stops);
+    tooManySentences(paragraph, where);
   });
 
   const written = byNumber(answer.parts, (entry) => entry.part, layout.parts.length, "Part", stops);
   for (const [number, entry] of written) {
     const heading = tidy(entry.heading);
     plain(heading, `Part ${number}, heading`);
-    tooLong(heading, LESSON_TITLE_MAX, `Part ${number}, heading`, stops);
+    tooLong(heading, `Part ${number}, heading`, TITLE_CHARACTERS_TARGET, LESSON_TITLE_MAX);
     if (entry.paragraphs.length < 1 || entry.paragraphs.length > PART_PARAGRAPHS_MAX) {
       stops.push(`Part ${number} has ${entry.paragraphs.length} paragraphs. Write 1 to ${PART_PARAGRAPHS_MAX}.`);
     }
     entry.paragraphs.map(tidy).forEach((paragraph, index) => {
       const where = `Part ${number}, paragraph ${index + 1}`;
       plain(paragraph, where);
-      tooLong(paragraph, LESSON_PARAGRAPH_MAX, where, stops);
+      tooManySentences(paragraph, where);
     });
     const sentences = entry.paragraphs.flatMap((paragraph) => countedSentences(paragraph, rules.names));
     const priced = sentences.filter((sentence) => pricesIn(sentence.text).length > 0).length;
@@ -858,7 +890,7 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
   for (const [number, entry] of lines) {
     const line = tidy(entry.line);
     plain(line, `The line for item ${number}`);
-    tooLong(line, ROW_PLAIN_LINE_MAX, `The line for item ${number}`, stops);
+    tooLong(line, `The line for item ${number}`, LINE_CHARACTERS_TARGET, ROW_PLAIN_LINE_MAX);
     const name = names.get(number) ?? "";
     if (name.length > 0 && folded(line).startsWith(name)) {
       opensWithName.push(number);

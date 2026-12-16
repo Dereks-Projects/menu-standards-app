@@ -247,8 +247,15 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 ### Lesson writer: theory and practice (built December 15, 2026)
 - [x] `src/lib/ai/prompts/build-course.md`: theory is taught as ours, and every part with items ends with what to say to a guest. Everyday words are skipped, and brands, producers, and places get their proper capitals (decision 96)
 - [x] `src/lib/engine/write-lessons.ts` and `scripts/preview-lessons.ts`: record and print why each first attempt was sent back
+- [x] Run again on the real reads. Run December 15, 2026: 14 of 15 lessons written, the Red wine lesson stopped, 7 second attempts, $0.54
+- [x] Read why lessons were sent back. Six of the seven second attempts, and the stopped lesson, came from three faults in the checks (decision 95)
+
+### Lesson writer: three faults in the checks (fixed December 15, 2026)
+- [x] `src/lib/engine/plain.ts`: a sentence that ends inside quotation marks is seen to end
+- [x] `src/lib/engine/lessons.ts`: the writer may give a price a practice shows. Length is a style rule: a title of 80 characters, a line of 160, and a paragraph of six sentences
+- [x] `src/lib/schemas/program.ts`: three length limits raised, so a long paragraph can no longer stop a lesson (decisions 91 and 95)
+- [x] `src/lib/ai/prompts/build-course.md`: six sentences to a paragraph, and words for a guest in quotation marks as their own sentence
 - [ ] Run again on the real reads, and Derek judges theory and practice on the page
-- [ ] After that run: read why lessons were sent back, and bring the second attempts down
 - [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
 
 ### To do

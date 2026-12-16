@@ -206,6 +206,7 @@ Out of the file:
 
 *Why:* the builders write into this shape, so it is settled before they are built (decision 80). No program had been saved, so nothing stored changed.
 *Recorded:* December 13, 2026.
+*Changed December 15, 2026:* three length limits in the file were raised: a title or heading to 160 characters, a paragraph to 2,000, and an item's line to 320. They are now only the most the file will hold. The lower targets the writer aims for are style rules in `src/lib/engine/lessons.ts` (decision 95). No program had been saved, so nothing stored changed.
 
 **92. A lesson that cannot fill its check joins a related lesson.** Every lesson closes with three questions (decision 81), and code builds them from the menu (decision 74). A section that gives fewer than three joins the lesson it is most like. The check stays at three, and `program.ts` does not change.
 
@@ -401,6 +402,12 @@ Style notes show in the terminal and at the top of the lesson on the preview pag
 *Why:* a long sentence is a flaw to fix, and a wrong price is a fact that must never be taught. Giving both the same penalty threw away a whole lesson for one word. Short sentences stay the target (decision 82), and the check stays, so the writing cannot drift without anyone seeing it.
 *Recorded:* December 15, 2026. Tested offline: the sentence that stopped the Red lesson now counts as 8 words and passes. Of the 9 first-run lessons checked, 8 would be kept with their notes and none would stop. Not yet run with the real model.
 *Run December 15, 2026:* with the real model: 15 lessons written, none stopped, and no style notes.
+*Changed December 15, 2026, after the fourth real run:* 14 of 15 lessons written, 5 with style notes, the Red wine lesson stopped again, 7 second attempts, $0.54, 584 seconds. That run recorded for the first time why each lesson was sent back (decision 96). The reasons showed three faults in the checks themselves, not in the writing:
+- A sentence that ends inside quotation marks was not seen to end, so two short sentences were counted as one long one. Decision 96 had just asked the writer for lines a server can say, in quotation marks, which exposed it. It caused 4 of the 7 second attempts and most of the style notes. Fixed in `src/lib/engine/plain.ts`.
+- A practice for the whole menu shows the prices of items from earlier lessons, and the writer was refused for naming a price it had been shown. It caused 2 of the 7 second attempts, as a stop problem. Fixed: the writer may give any price the brief gives, a practice's prices included.
+- The Red wine lesson stopped for a paragraph 22 characters past 500. Length is a style matter, and that limit was never in the writer's instructions. Fixed: the writer's targets are style rules, which are a title or heading of 80 characters, an item's line of 160 characters, and a paragraph of six sentences. The limits in `program.ts` are raised to 160, 320, and 2,000 characters, and only those can stop a lesson.
+
+One of the 7 second attempts was for a real miss: an item's line of 17 words.
 
 **96. Theory and practice.** A lesson teaches two things and keeps them apart. Derek's rule, in his example: "we never talk about pyrazines with a guest... we describe it. But behind the scenes, we definitely know about it, and teach it to staff with the caveat that it is for us."
 
@@ -424,6 +431,7 @@ Nothing in this decision is checked by code. A lesson is not stopped or flagged 
 
 *Why:* knowing a thing and saying it are two skills. Staff who only get the theory repeat trade words at the table, and staff who only get the lines cannot answer the second question.
 *Recorded:* December 15, 2026. The instructions are changed and the code is tested offline. Not yet run with the real model.
+*Run December 15, 2026:* with the real model. The lines the terminal showed follow the pattern, such as: With a guest, say, "An older whisky does not always cost more." The run also exposed three faults in the checks, recorded under decision 95.
 
 ---
 

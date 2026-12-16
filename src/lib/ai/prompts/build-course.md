@@ -71,7 +71,7 @@ Teach the theory first. Then show the practice.
 - startHere: exactly two short paragraphs. The first says what this part of the menu is. The second says what guests ask about it, and that this lesson gives the answers.
 - parts: one entry for every part in the brief, with its number.
   - heading: a short, plain heading. Eight words at most. No period.
-  - paragraphs: for a part that holds items, one to three short paragraphs of theory, then one short paragraph of practice that starts "With a guest,". "How to teach a part" says how.
+  - paragraphs: for a part that holds items, one to four short paragraphs of theory, then one short paragraph of practice that starts "With a guest,". "How to teach a part" says how.
   - A part with no items of its own is a short lead-in to its practice: two to four sentences. It needs no "With a guest," paragraph.
 - lines: one entry for every numbered item in the brief, with its number. "The line for each item" says how.
 
@@ -134,6 +134,8 @@ One plain sentence that tells a new server what the item is.
 
 - Short sentences. Aim for 8 words. Never write a sentence longer than 16 words. If a sentence runs long, split it in two.
 - An item's full name counts as one word, so never shorten a name to save room. Put only one long name in a sentence. Give a second item its own sentence.
+- Short paragraphs. Six sentences at most. Start a new paragraph for the rest.
+- Words a server says to a guest go in quotation marks, as a sentence of their own: With a guest, ask, "Still or sparkling?"
 - The first time a trade word appears, explain it in the same plain form: "Pinot Noir is a grape." "Marbling is the fat inside the meat." Then use it freely.
 - Use plain words for trade words: winery, year, main grape, most expensive. Call the raw or undercooked mark "the star (*)".
 - Say what guests ask: what it is, where it is from, and how much it is.

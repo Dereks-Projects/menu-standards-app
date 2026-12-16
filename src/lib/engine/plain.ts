@@ -82,10 +82,16 @@ export function tidy(text: string): string {
     .trim();
 }
 
-/** The sentences in a piece of text. A sentence ends at a period, question mark, or exclamation point followed by a space. */
+/**
+ * The sentences in a piece of text. A sentence ends at a period, question
+ * mark, or exclamation point, then any closing quotation mark or bracket,
+ * then a space. So words a server says to a guest, written in quotation
+ * marks, end where they end. A sentence that closes with a quotation mark
+ * used to run on into the next one and be counted as one long sentence.
+ */
 export function sentencesOf(text: string): string[] {
   return tidy(text)
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?]["'\u201D\u2019)\]]*)\s+/)
     .filter((sentence) => sentence.length > 0);
 }
 

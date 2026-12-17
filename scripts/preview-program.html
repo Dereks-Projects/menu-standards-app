@@ -1,0 +1,596 @@
+<!doctype html>
+<!--
+  Location: menu-standards-app/scripts/preview-program.html
+
+  The page template for the program test command
+  (scripts/preview-program.ts). The command replaces the data marker below
+  with the flashcards, role play scenarios, and exams it built, and saves
+  the result as private/results/program-preview.html.
+
+  This page is for clicking through what the builders made: flip the
+  cards, read each scenario and its model answer, and take an exam. It is a
+  test page, not the product's screens. Role play is not scored here: the
+  scorer arrives with the real screens.
+
+  Menu text is untrusted. Every piece of text is put on the page as text
+  (textContent), never as HTML, so nothing in a menu can run here. The page
+  loads nothing from the internet and saves nothing.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Program preview | Menu Standards</title>
+    <style>
+      :root {
+        --page: #fafafa;
+        --surface: #ffffff;
+        --border: #e5e5e5;
+        --text: #1e1e1e;
+        --muted: #666666;
+        --accent: #800000;
+        --accent-dark: #400000;
+        --good: #1b5e20;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 16px 96px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 28px 0 8px;
+      }
+      h3 {
+        font-size: 18px;
+        margin: 0 0 6px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      ul {
+        margin: 6px 0 12px;
+        padding-left: 22px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin: 0 0 4px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 12px 0;
+      }
+      .warn {
+        border-left: 4px solid var(--accent);
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      button:focus-visible,
+      .flip:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+      button.primary:hover {
+        background: var(--accent-dark);
+      }
+      button[aria-pressed="true"],
+      button[aria-selected="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .tabs,
+      .chips,
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .chips button {
+        min-height: 36px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 15px;
+      }
+      .flip {
+        display: block;
+        width: 100%;
+        min-height: 220px;
+        text-align: center;
+        padding: 24px 18px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .flip .word {
+        font-size: 24px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .flip .back {
+        font-size: 19px;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 1px 8px;
+        color: var(--muted);
+      }
+      .guest {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .label {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 10px 0 2px;
+      }
+      fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+      }
+      legend {
+        font-weight: 600;
+        padding: 0;
+        margin-bottom: 6px;
+      }
+      .option {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin: 6px 0;
+        overflow-wrap: anywhere;
+      }
+      .option input {
+        margin-top: 6px;
+        accent-color: var(--accent);
+      }
+      .option.right {
+        border-color: var(--good);
+        font-weight: 600;
+      }
+      .option.wrong {
+        border-color: var(--accent);
+      }
+      .score {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td {
+        vertical-align: top;
+        padding: 8px 6px;
+        border-top: 1px solid var(--border);
+        overflow-wrap: anywhere;
+      }
+      td:first-child {
+        font-weight: 600;
+        width: 34%;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="page">
+      <noscript>This page needs JavaScript turned on to show the program.</noscript>
+    </main>
+    <script id="program-data" type="application/json">
+      __PROGRAM_DATA__
+    </script>
+    <script>
+      "use strict";
+
+      /* Every piece of text goes on the page through this function, as text only. */
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) {
+          node.className = className;
+        }
+        if (text !== undefined && text !== null) {
+          node.textContent = String(text);
+        }
+        return node;
+      }
+
+      function add(parent, ...children) {
+        for (const child of children) {
+          if (child) {
+            parent.appendChild(child);
+          }
+        }
+        return parent;
+      }
+
+      function clear(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+        return node;
+      }
+
+      function button(text, onClick, className) {
+        const node = el("button", className || "", text);
+        node.type = "button";
+        node.addEventListener("click", onClick);
+        return node;
+      }
+
+      function list(lines) {
+        const ul = el("ul");
+        for (const line of lines) {
+          add(ul, el("li", "", line));
+        }
+        return ul;
+      }
+
+      /** A row of buttons where one is chosen. Calls back with the chosen value. */
+      function chips(choices, chosen, onChoose) {
+        const row = el("div", "chips");
+        for (const [value, text] of choices) {
+          const chip = button(text, () => onChoose(value));
+          chip.setAttribute("aria-pressed", String(value === chosen));
+          add(row, chip);
+        }
+        return row;
+      }
+
+      const TRACK_NAMES = { food: "Food", beverage: "Beverage" };
+      const KIND_NAMES = {
+        dish: "Dishes",
+        ingredient: "Ingredients",
+        technique: "Cooking words",
+        grape: "Grapes",
+        region: "Places",
+        producer: "Producers",
+        style: "Styles",
+        spirit: "Spirits",
+        modifier: "Menu words",
+        cocktail: "Drinks",
+        other: "Other words",
+      };
+      const BASIS_NAMES = { lesson: "from the lesson", writer: "written by the AI", manager: "the manager's answer" };
+
+      const data = JSON.parse(document.getElementById("program-data").textContent);
+      const page = clear(document.getElementById("page"));
+      const lessonTitles = new Map(data.lessons.map((lesson) => [lesson.lessonId, lesson.title]));
+
+      /* The top of the page */
+
+      add(
+        page,
+        el("p", "eyebrow", "Menu Standards test page"),
+        el("h1", "", "Flashcards, role play, and exams"),
+        el("p", "muted", "Made " + data.madeOn + ". " + data.summary + "."),
+      );
+
+      const reports = data.reports;
+      const summary = el("section", "card");
+      add(
+        summary,
+        list([
+          data.flashcards.length + " flashcards",
+          data.rolePlay.length + " role play scenarios",
+          data.exams.map((exam) => TRACK_NAMES[exam.track] + " exam: " + exam.questions.length + " questions").join(". ") || "No exam",
+        ]),
+      );
+      add(page, summary);
+
+      function reportCard(heading, lines) {
+        if (lines.length === 0) {
+          return null;
+        }
+        const card = el("section", "card warn");
+        return add(card, el("h3", "", heading + " (" + lines.length + ")"), list(lines));
+      }
+      add(
+        page,
+        reportCard(
+          "Waiting on the manager, so no card yet",
+          reports.waiting.map((word) => (word.question ? word.word + ": " + word.question : word.word)),
+        ),
+        reportCard("Left out", [...reports.cardsLeftOut, ...reports.scenesLeftOut, ...reports.examsLeftOut]),
+        reportCard("Kept with a style note", [
+          ...reports.cardNotes.map((note) => note.word + ": " + note.notes.join(" ")),
+          ...reports.sceneNotes.map((note) => note.lesson + ": " + note.notes.join(" ")),
+        ]),
+      );
+
+      /* Tabs */
+
+      const tabNames = [
+        ["cards", "Flashcards"],
+        ["play", "Role play"],
+        ["exam", "Exam"],
+      ];
+      const tabs = el("div", "tabs");
+      tabs.setAttribute("role", "tablist");
+      const panel = el("section");
+      panel.setAttribute("role", "tabpanel");
+      add(page, tabs, panel);
+      const views = {};
+      let openTab = "cards";
+
+      function showTab(name) {
+        openTab = name;
+        clear(tabs);
+        for (const [value, text] of tabNames) {
+          const tab = button(text, () => showTab(value));
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("aria-selected", String(value === openTab));
+          add(tabs, tab);
+        }
+        views[name](clear(panel));
+      }
+
+      /* Flashcards */
+
+      const cardState = { track: "all", kind: "all", at: 0, flipped: false, asList: false };
+
+      views.cards = function (root) {
+        const tracks = [...new Set(data.flashcards.map((card) => card.track))];
+        const inTrack = data.flashcards.filter((card) => cardState.track === "all" || card.track === cardState.track);
+        const kinds = [...new Set(inTrack.map((card) => card.kind))];
+        if (cardState.kind !== "all" && !kinds.includes(cardState.kind)) {
+          cardState.kind = "all";
+        }
+        const deck = inTrack.filter((card) => cardState.kind === "all" || card.kind === cardState.kind);
+        cardState.at = Math.min(cardState.at, Math.max(0, deck.length - 1));
+        const redraw = () => views.cards(clear(root));
+        const choose = (key) => (value) => {
+          cardState[key] = value;
+          cardState.at = 0;
+          cardState.flipped = false;
+          redraw();
+        };
+
+        if (tracks.length > 1) {
+          add(root, chips([["all", "All"], ...tracks.map((track) => [track, TRACK_NAMES[track]])], cardState.track, choose("track")));
+        }
+        add(root, chips([["all", "Every kind"], ...kinds.map((kind) => [kind, KIND_NAMES[kind] || kind])], cardState.kind, choose("kind")));
+
+        if (deck.length === 0) {
+          add(root, el("p", "muted", "No flashcards here."));
+          return;
+        }
+
+        const toggle = button(cardState.asList ? "Show one card at a time" : "Show every card in a list", () => {
+          cardState.asList = !cardState.asList;
+          redraw();
+        });
+        add(root, add(el("div", "row"), toggle));
+
+        if (cardState.asList) {
+          const table = el("table");
+          for (const card of deck) {
+            const row = el("tr");
+            const back = el("td");
+            add(back, el("div", "", card.back), el("div", "muted", "On the menu with: " + card.seenOn.join("; ")), el("span", "tag", BASIS_NAMES[card.basis]));
+            add(table, add(row, el("td", "", card.front), back));
+          }
+          add(root, el("p", "muted", deck.length + " cards"), table);
+          return;
+        }
+
+        const card = deck[cardState.at];
+        const face = el("button", "flip");
+        face.type = "button";
+        face.setAttribute("aria-label", cardState.flipped ? "Back of the card. Tap to see the word." : "Front of the card. Tap to see what it means.");
+        if (cardState.flipped) {
+          add(face, el("p", "back", card.back), el("p", "muted", "On the menu with: " + card.seenOn.join("; ")), el("span", "tag", BASIS_NAMES[card.basis]));
+        } else {
+          add(face, el("p", "word", card.front), el("p", "muted", "Tap to see what it means"));
+        }
+        face.addEventListener("click", () => {
+          cardState.flipped = !cardState.flipped;
+          redraw();
+        });
+        const step = (by) => () => {
+          cardState.at += by;
+          cardState.flipped = false;
+          redraw();
+        };
+        const previous = button("Back", step(-1));
+        previous.disabled = cardState.at === 0;
+        const next = button("Next", step(1), "primary");
+        next.disabled = cardState.at >= deck.length - 1;
+        add(root, el("p", "muted", "Card " + (cardState.at + 1) + " of " + deck.length), face, add(el("div", "row"), previous, next));
+      };
+
+      /* Role play */
+
+      const shownAnswers = new Set();
+
+      views.play = function (root) {
+        add(root, el("p", "muted", "Read the guest's question and say your answer out loud. Then compare it with a good answer. Scoring arrives with the real screens."));
+        if (data.rolePlay.length === 0) {
+          add(root, el("p", "muted", "No role play scenarios were written."));
+          return;
+        }
+        let lessonId = null;
+        for (const scenario of data.rolePlay) {
+          if (scenario.lessonId !== lessonId) {
+            lessonId = scenario.lessonId;
+            add(root, el("h2", "", lessonTitles.get(lessonId) || "Lesson"));
+          }
+          const card = el("article", "card");
+          add(card, el("p", "label", "The guest says"), el("p", "guest", scenario.guestQuestion));
+          if (shownAnswers.has(scenario.scenarioId)) {
+            add(card, el("p", "label", "A good answer"), el("p", "", scenario.modelAnswer), el("p", "label", "A passing answer must"), list(scenario.rubric));
+          } else {
+            add(
+              card,
+              button("Show a good answer", () => {
+                shownAnswers.add(scenario.scenarioId);
+                views.play(clear(root));
+              }),
+            );
+          }
+          add(root, card);
+        }
+      };
+
+      /* Exam */
+
+      const examState = { track: data.exams[0] ? data.exams[0].track : null, picks: new Map(), checked: false };
+
+      views.exam = function (root) {
+        if (data.exams.length === 0) {
+          add(root, el("p", "muted", "No exam was built."));
+          return;
+        }
+        const redraw = () => views.exam(clear(root));
+        if (data.exams.length > 1) {
+          add(
+            root,
+            chips(
+              data.exams.map((exam) => [exam.track, TRACK_NAMES[exam.track]]),
+              examState.track,
+              (track) => {
+                examState.track = track;
+                examState.picks = new Map();
+                examState.checked = false;
+                redraw();
+              },
+            ),
+          );
+        }
+        const exam = data.exams.find((entry) => entry.track === examState.track);
+        add(root, el("p", "muted", exam.questions.length + " questions. You need " + exam.passThreshold + " percent to pass."));
+        // Filled in at the bottom, once the button exists. Picking an answer updates the count without redrawing the page.
+        let afterPick = () => {};
+
+        if (examState.checked) {
+          const right = exam.questions.filter((question, index) => examState.picks.get(index) === question.answer).length;
+          const percent = Math.round((right / exam.questions.length) * 100);
+          const passed = percent >= exam.passThreshold;
+          const result = el("section", "card" + (passed ? "" : " warn"));
+          add(
+            result,
+            el("p", "score", right + " of " + exam.questions.length + " right. " + percent + " percent."),
+            el("p", "", passed ? "Passed." : "Not yet. Review the answers below and try again."),
+            button(
+              "Try again",
+              () => {
+                examState.picks = new Map();
+                examState.checked = false;
+                redraw();
+              },
+              "primary",
+            ),
+          );
+          add(root, result);
+        }
+
+        exam.questions.forEach((question, index) => {
+          const card = el("article", "card");
+          const group = el("fieldset");
+          add(group, el("legend", "", index + 1 + ". " + question.prompt));
+          question.options.forEach((option, optionIndex) => {
+            const picked = examState.picks.get(index) === optionIndex;
+            let state = "";
+            if (examState.checked && optionIndex === question.answer) {
+              state = " right";
+            } else if (examState.checked && picked) {
+              state = " wrong";
+            }
+            const label = el("label", "option" + state);
+            const input = el("input");
+            input.type = "radio";
+            input.name = "question-" + index;
+            input.checked = picked;
+            input.disabled = examState.checked;
+            input.addEventListener("change", () => {
+              examState.picks.set(index, optionIndex);
+              afterPick();
+            });
+            add(group, add(label, input, el("span", "", option)));
+          });
+          add(card, group);
+          if (examState.checked) {
+            add(card, el("p", "muted", question.explanation));
+          }
+          add(root, card);
+        });
+
+        if (!examState.checked) {
+          const check = button(
+            "Check my answers",
+            () => {
+              examState.checked = true;
+              redraw();
+              panel.scrollIntoView();
+            },
+            "primary",
+          );
+          const count = el("p", "muted");
+          afterPick = () => {
+            check.disabled = examState.picks.size < exam.questions.length;
+            count.textContent = examState.picks.size + " of " + exam.questions.length + " answered";
+          };
+          afterPick();
+          add(root, add(el("div", "row"), check), count);
+        }
+      };
+
+      showTab("cards");
+    </script>
+  </body>
+</html>

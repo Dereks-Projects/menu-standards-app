@@ -13,9 +13,10 @@
  *
  * On the live site, this folder must be bundled with every route that uses
  * it. That is set in next.config.ts (outputFileTracingIncludes), for the
- * read route and the plan route. The builders' prompts (build-lesson-list
- * and build-course) run only from the test command so far
- * (scripts/preview-lessons.ts). The build route must be added to that list
+ * read route and the plan route. The builders' prompts (build-lesson-list,
+ * build-course, build-flashcards, and build-roleplay) run only from the
+ * test commands so far (scripts/preview-lessons.ts and
+ * scripts/preview-program.ts). The build route must be added to that list
  * when it is built.
  *
  * Server only.
@@ -37,6 +38,8 @@ export const PROMPT_NAMES = [
   "plan",
   "build-lesson-list",
   "build-course",
+  "build-flashcards",
+  "build-roleplay",
 ] as const;
 
 export type PromptName = (typeof PROMPT_NAMES)[number];

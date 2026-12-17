@@ -209,6 +209,8 @@ Closed December 7, 2026 (decision 79). On November 3, 2026, the phase grew with 
 
 Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to the approved lesson pattern, then the lesson writer, flashcards, role play, exam, checker, and program storage. Settle first, then build (decision 90).
 
+Changed December 17, 2026 (decision 98): the work now runs in four chunks to Milestone 2. Finish the content, build and save, screens, then the checker. One chunk is one thing Derek can see, and this plan is updated once for each chunk.
+
 ### Built by code, no AI (done December 8, 2026)
 - [x] `src/lib/schemas/practice.ts`: the shape of the eight practice tools (decision 81)
 - [x] `src/lib/engine/menu-facts.ts`: the facts a menu gives the program to teach, shared by the tools and the questions
@@ -255,32 +257,60 @@ Order of work from here, set by Derek on December 10, 2026: lock `program.ts` to
 - [x] `src/lib/engine/lessons.ts`: the writer may give a price a practice shows. Length is a style rule: a title of 80 characters, a line of 160, and a paragraph of six sentences
 - [x] `src/lib/schemas/program.ts`: three length limits raised, so a long paragraph can no longer stop a lesson (decisions 91 and 95)
 - [x] `src/lib/ai/prompts/build-course.md`: six sentences to a paragraph, and words for a guest in quotation marks as their own sentence
-- [ ] Run again on the real reads, and Derek judges theory and practice on the page
-- [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
+- [x] Run again on the real reads. Run December 16, 2026: 14 lessons, none stopped, 2 second attempts, $0.41, 424 seconds
 
-### To do
-- [x] `src/lib/schemas/program.ts`: locked to the approved lesson pattern (decisions 80, 81, and 91), using `practice.ts` and `quiz.ts`. Done December 13, 2026
-- [ ] `content/foundations/glossary/`: universal terms the builders draw from (needed before the builders run)
-- [ ] Builder prompts: `build-flashcards.md` and `build-roleplay.md`. The lesson writer's prompts are done (decision 93)
-  - To confirm with Derek: `build-quiz.md` and `build-exam.md` may no longer be needed, since code builds the questions (decision 74)
-  - On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
-- [ ] Code check of everything staff read: each trade word explained before it is used (decision 82). It waits on the glossary. Sentence length is done in `plain.ts`
-- [ ] `src/lib/ai/prompts/check.md`
-  - To settle with Derek when the checker is reached: whether it confirms a count written in a lesson against the menu, which code cannot do (decision 94)
-- [ ] `src/lib/engine/build.ts`: runs the builders in parallel and assembles the program
-- [ ] Style words printed on a menu (Prosecco, Champagne, Crémant) taught to every server, alongside each producer (decision 74)
-- [ ] Every wine shown and taught by its teaching name, with its label terms taught too (decision 73)
-- [ ] `src/lib/engine/service-match.ts`: attaches service library entries, no AI
-- [x] `src/lib/schemas/program.ts`: each item's row in a lesson carries the raw or undercooked warning (decisions 51 and 91)
-- [ ] `src/lib/engine/allergen-lock.ts`: copies allergens and the raw or undercooked warning from the reader, overwriting anything a builder wrote
-- [ ] `src/lib/engine/trace.ts`: confirms every card points to a real item or term
-- [ ] Checker model: diagnose Astra's failure on large inputs first; GPT-5.6 Sol or GPT-6.1 Sol are the alternatives (decision 54)
-- [ ] `src/lib/engine/check.ts`
-- [ ] `src/lib/engine/versions.ts`: saves each version (last save wins in version 1, stated in a comment)
+### Lesson writer: closed (December 17, 2026)
+No more tuning runs on the writer (decision 98). Four weak spots are logged here, for Derek to judge on real screens:
+1. Some guest lines lead with price: 5 of 32 in the last run, such as "For our least expensive glass, try the dry Italian sparkling wine."
+2. It is heavy on definitions: 55 percent of the sentences in the parts define a word, many of them ingredient words.
+3. "For us" marks a trade word only 6 times. Most theory is taught without the marker.
+4. One lesson joins sentences with semicolons, a side effect of the six-sentence paragraph rule.
+- [x] `src/lib/ai/prompts/build-course.md`: one sentence for weak spot 1. A price is given only when the guest asks, and never opens what the server says. It takes effect the next time lessons are written
+
+### Chunk 1: finish the content (built December 17, 2026)
+Flashcards, role play, and the exam (decision 97).
+- [x] `src/lib/schemas/program.ts`: the flashcard and role play shapes settled, with rules so that neither points at an item no lesson teaches
+- [x] `src/lib/engine/ask-list.ts`: asks the AI for a numbered list and keeps every piece that is fit to use, shared by flashcards and role play
+- [x] `src/lib/engine/flashcards.ts` and `write-flashcards.ts`, with `src/lib/ai/prompts/build-flashcards.md`
+- [x] `src/lib/engine/role-play.ts` and `write-role-play.ts`, with `src/lib/ai/prompts/build-roleplay.md`
+- [x] `src/lib/engine/exam.ts`: the exam for each track, built by code with no AI
+- [x] `src/lib/ai/prompts.ts`: the two new prompt names
+- [x] `scripts/preview-program.ts` and `scripts/preview-program.html`: build all three from the saved lessons and click through them, kept in `private/results/`
+- [ ] One real run, and Derek clicks through the page
+
+### Chunk 2: build and save
+- [ ] `src/lib/engine/build.ts`: runs every builder and puts the program together from an approved plan
 - [ ] Program storage: saving and reading a built program in private storage
-- [ ] `src/lib/cost/usage.ts`: records the cost of every AI step
-- [ ] `src/app/api/build/route.ts`: long-running. Add it to the prompt list in `next.config.ts`, so the builders' prompts are bundled on the live site
-- [ ] `src/app/api/check/route.ts`
+- [ ] `src/lib/engine/versions.ts`: saves the program as version 1 (last save wins in version 1, stated in a comment)
+- [ ] `src/app/api/build/route.ts`: the Build button. Long-running. Add it to the prompt list in `next.config.ts`, so the builders' prompts are bundled on the live site
+- [ ] The plan screen's wording: it still promises "course cards" and "pre-shift notes" (decision 68)
+
+### Chunk 3: screens
+The Phase 7 list below, sorted into needed for Milestone 2 and can wait when the chunk starts.
+
+### Chunk 4: checker
+Moved after the screens (decision 98).
+- [ ] Checker model: diagnose Astra's failure on large inputs first; GPT-5.6 Sol or GPT-6.1 Sol are the alternatives (decision 54)
+- [ ] `src/lib/ai/prompts/check.md` and `src/lib/engine/check.ts`
+  - To settle with Derek then: whether it confirms a count written in a lesson against the menu, which code cannot do (decision 94)
+  - To settle with Derek then: where style notes show in the finished app (decision 95)
+
+### Can wait until after Milestone 2
+- [ ] `content/foundations/glossary/`: universal terms the builders draw from. The builders ran without it
+- [ ] Code check that each trade word is explained before it is used (decision 82). It waits on the glossary
+- [ ] `src/lib/engine/service-match.ts`: attaches service library entries, no AI. The library itself is approved and ready
+- [ ] `src/lib/cost/usage.ts`: the program already carries the cost of every AI step
+- [ ] `src/app/api/check/route.ts`: only needed to check again after an edit
+- [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
+- On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
+
+### Closed with nothing to build
+- `build-quiz.md` and `build-exam.md`: never written and not needed. Code builds every question (decisions 74 and 97)
+- `src/lib/engine/allergen-lock.ts` and `src/lib/engine/trace.ts`: their jobs are done by rules in `program.ts` and by the checks on each builder (decision 97)
+- Style words printed on a menu, such as Prosecco and Champagne, taught to every server (decision 74): the lesson writer does this
+- Every wine shown and taught by its teaching name, with its label terms taught too (decision 73): done in the lessons, and carried into flashcards and role play
+- [x] `src/lib/schemas/program.ts`: locked to the approved lesson pattern (decisions 80, 81, and 91). Done December 13, 2026
+- [x] `src/lib/schemas/program.ts`: each item's row in a lesson carries the raw or undercooked warning (decisions 51 and 91)
 
 ---
 

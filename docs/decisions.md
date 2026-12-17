@@ -433,6 +433,36 @@ Nothing in this decision is checked by code. A lesson is not stopped or flagged 
 *Recorded:* December 15, 2026. The instructions are changed and the code is tested offline. Not yet run with the real model.
 *Run December 15, 2026:* with the real model. The lines the terminal showed follow the pattern, such as: With a guest, say, "An older whisky does not always cost more." The run also exposed three faults in the checks, recorded under decision 95.
 
+**97. Flashcards, role play, and the exam.** Settled and built as one piece on December 17, 2026.
+
+Flashcards:
+- One card for each key term the reader found, when the term sits on an item a lesson teaches. The front is the word as the menu prints it. The back says what it means, in one or two plain sentences. The card lists the items the word appears on.
+- The back has one of three origins. When the word is an item's own name, the back is that item's plain line from its lesson, and nothing new is written. When the word is a house word, the back is the manager's answer from the plan. With no answer there is no card, and the word is listed as waiting (decision 83). For any other word, the AI writes the back from trade knowledge.
+- An allergen never gets a card, and no card gives a price. A word the writer does not know gets no card and is listed, so it can become a question for the manager (decision 87).
+
+Role play:
+- One format: the guest's question, a good answer, and what a passing answer must contain. Three exchanges at most.
+- One scenario for every five items on a track, from 2 to 12 (decision 68), shared out by lesson. Each scenario practices one lesson and is written only from what that lesson teaches.
+- The answer is practice, not theory (decision 96): it describes, it does not lecture, and it gives a price only when the guest asks. A guest may name a budget.
+- No scenario is about allergies or diets. A server takes those questions to the kitchen.
+- Scoring is not built here. It arrives with the role play screen.
+
+The exam:
+- Built by code, with no AI. One for each track, about six questions for every ten items, from 5 to 40 (decision 68).
+- Every lesson gives its share by size, and only items a lesson teaches are examined. The same menus and lessons always draw the same exam. The pass mark comes from the plan.
+
+How the AI's writing is judged (`src/lib/engine/ask-list.ts`): each card and each scenario on its own. A problem of truth or safety leaves that one piece out, with the reason. A style miss stays with its piece as a note (decision 95). One bad piece never costs the others, and for each piece the best attempt is kept.
+
+In `src/lib/schemas/program.ts`: a flashcard gains its kind, where its back came from, and the items it appears on. A role play scenario gains its lesson. New rules refuse a card or a scenario that points at an item no lesson teaches.
+
+Not needed after all:
+- `build-quiz.md` and `build-exam.md`. Code builds every question (decision 74).
+- `trace.ts`. The new rules in `program.ts` do its job.
+- `allergen-lock.ts`. No builder can write an allergen: flashcards and role play have no place for one, the check stops any allergen or diet word, and a lesson's rows copy allergens from the reader by code (decision 11).
+
+*Why:* a card or a scenario built from what the lessons already teach cannot drift from them, and what code can build, code builds.
+*Recorded:* December 17, 2026. Tested offline on the real reads and the real lessons of December 16, with a stand-in for OpenAI. Not yet run with the real model.
+
 ---
 
 ## Security and access
@@ -601,3 +631,15 @@ The prototype lives outside the repository, and none of it ships. Its course wor
 **90. Settle first, then build.** Nothing is designed into code, and no file is sent, until Derek has agreed to it. The development agent does not invent features, mechanisms, or problems: when something is not covered by these decisions or the build plan, it asks. Replies are short and clear, one step at a time. Batches stay as they are (decision 78).
 *Why:* on December 9 a 30-day calendar was built before its form was agreed, and it had to be thrown away.
 *Recorded:* December 10, 2026.
+
+**98. The rest of the build runs in chunks.** On December 17, 2026 Derek said the work had been "mulled down in testing and changing build plan and decision docs instead of focusing on development." From here:
+1. One chunk is one thing Derek can see. No small fix batches.
+2. The development agent makes the engineering calls and says what it chose. Derek is asked about what staff see and what a guest hears. Decision 90 still holds: no feature is invented.
+3. The documents are updated once for each chunk. A decision is recorded when Derek decides something, or when the program's shape changes.
+4. One real run for each builder. Only stop problems are fixed: truth, safety, or a broken program. Style misses are logged and left.
+5. The lesson writer is closed as of the run of December 16, 2026. Its four weak spots are logged in the build plan for Derek to judge on real screens.
+6. The order to Milestone 2: finish the content, build and save, the screens, then the checker. The checker moved after the screens. It matters once a link goes out to others, and Derek judges best on real screens.
+
+Decisions 88 and 90 hold.
+*Why:* six batches went into one builder, about half of them fixing the checks, with both documents rewritten each time.
+*Recorded:* December 17, 2026.

@@ -11,7 +11,11 @@
  *   teaches as rows, and may end with one practice tool. The lesson closes
  *   with a three-question check and a link to its quiz.
  * - One quiz for each lesson, and one exam for each track.
- * - Flashcards, role play, and service notes.
+ * - Flashcards: one card for each key term the reader found, with what the
+ *   word means and the items it appears on (decision 97).
+ * - Role play: a guest's question, a good answer, and what a passing answer
+ *   must contain, each tied to one lesson (decision 97).
+ * - Service notes.
  * - The checker's report, the version history, and the cost of the build.
  *
  * Who makes what:
@@ -33,6 +37,8 @@
  *   section. A tool for a whole menu sits in the last lesson for that
  *   menu, the first point where everything in it has been taught,
  * - every lesson has one quiz, and a track has one exam at most,
+ * - a flashcard and a role play scenario point only to items a lesson
+ *   teaches, so nothing is practiced that was never taught,
  * - role play is capped at three exchanges,
  * - service notes must come from the service library,
  * - the checker's flags travel with the program, so nothing is shared
@@ -62,6 +68,7 @@ import {
   SlugSchema,
   type SourceRef,
   SourceRefSchema,
+  TermKindSchema,
   TrackSchema,
   VersionStampSchema,
 } from "./common";
@@ -115,6 +122,23 @@ export const ROW_NAME_MAX = 450;
 
 /** The most characters in the plain line on a row. */
 export const ROW_PLAIN_LINE_MAX = 320;
+
+/** The most flashcards and role play scenarios one program holds. */
+export const FLASHCARDS_MAX = 600;
+export const ROLE_PLAY_MAX = 120;
+
+/** The most items a flashcard lists as the places its word appears. */
+export const CARD_SEEN_ON_MAX = 8;
+
+/** The longest back of a flashcard. The writer aims for one or two sentences; this is room for a manager's answer (plan.ts). */
+export const CARD_BACK_MAX = 400;
+
+/** The longest guest question, and the longest model answer, in a role play scenario. */
+export const GUEST_QUESTION_MAX = 300;
+export const MODEL_ANSWER_MAX = 600;
+
+/** The most points a passing role play answer must contain. */
+export const RUBRIC_POINTS_MAX = 5;
 
 /** The most menu items one program teaches. A full wine list alone can run to several hundred. */
 export const PROGRAM_ROWS_MAX = 1200;
@@ -306,28 +330,50 @@ export const LessonSchema = LessonShapeSchema.superRefine((lesson, context) => {
 
 /* Flashcards and role play */
 
+/** Where the back of a flashcard came from, so a reviewer knows which cards an AI wrote. */
+export const CardBasisSchema = z.enum(["lesson", "writer", "manager"]);
+
 /**
- * One card per key term. Unchanged for now (decision 91): its shape is
- * settled when the build reaches flashcards.
+ * One card for each key term the reader found (decision 97). The front is
+ * the word as the menu prints it. The back says what it means, in one or
+ * two plain sentences. Code sets everything but the back, and the back has
+ * one of three origins:
+ * - "lesson": the word is a menu item's own name, so the back is that
+ *   item's plain line from its lesson. Nothing new is written.
+ * - "writer": the flashcard writer (AI) wrote it from trade knowledge.
+ * - "manager": the word is a house word, and the back is the manager's
+ *   answer from the plan. A house word with no answer gets no card.
  */
 export const FlashcardSchema = z.object({
   cardId: IdSchema,
   track: TrackSchema,
   termId: IdSchema,
+  /** What kind of word it is, copied from the reader, so the screen can group cards. */
+  kind: TermKindSchema,
   front: shortText(80),
-  back: shortText(300),
+  back: shortText(CARD_BACK_MAX),
+  basis: CardBasisSchema,
+  /** The items the word appears on, by the names their lessons use. Set by code. */
+  seenOn: z.array(shortText(ROW_NAME_MAX)).min(1).max(CARD_SEEN_ON_MAX),
   sources: cardSources,
   edit,
 });
 
-/** Guest asks, server answers, scored pass or retry. Never branching. */
+/**
+ * A guest asks, the server answers, and the answer is scored pass or
+ * retry. Never branching, and three exchanges at most. Each scenario
+ * practices one lesson and is about items that lesson teaches
+ * (decision 97).
+ */
 export const RolePlayScenarioSchema = z.object({
   scenarioId: IdSchema,
   track: TrackSchema,
-  guestQuestion: shortText(300),
-  modelAnswer: shortText(600),
+  /** The lesson this scenario practices. */
+  lessonId: IdSchema,
+  guestQuestion: shortText(GUEST_QUESTION_MAX),
+  modelAnswer: shortText(MODEL_ANSWER_MAX),
   /** What a passing answer must contain. */
-  rubric: z.array(shortText(120)).min(1).max(5),
+  rubric: z.array(shortText(120)).min(1).max(RUBRIC_POINTS_MAX),
   maxExchanges: z.literal(3),
   sources: cardSources,
   edit,
@@ -422,8 +468,8 @@ const ProgramShapeSchema = z.object({
   tracks: z.array(TrackSchema).min(1).max(2),
   /** In the order they are taught. */
   lessons: z.array(LessonSchema).max(LESSONS_MAX).default([]),
-  flashcards: z.array(FlashcardSchema).max(600).default([]),
-  rolePlay: z.array(RolePlayScenarioSchema).max(120).default([]),
+  flashcards: z.array(FlashcardSchema).max(FLASHCARDS_MAX).default([]),
+  rolePlay: z.array(RolePlayScenarioSchema).max(ROLE_PLAY_MAX).default([]),
   /** One for each lesson. */
   quizzes: z.array(QuizSchema).max(LESSONS_MAX).default([]),
   /** One for each track. */
@@ -558,6 +604,43 @@ function programProblems(program: ProgramShape): Problem[] {
     });
   });
 
+  /* Flashcards and role play: nothing is practiced that no lesson teaches */
+
+  const taughtByTrack = new Map<string, Set<string>>();
+  for (const lesson of program.lessons) {
+    const taught = taughtByTrack.get(lesson.track) ?? new Set<string>();
+    rowKeysOf(lesson).forEach((key) => taught.add(key));
+    taughtByTrack.set(lesson.track, taught);
+  }
+
+  const cardIds = new Set<string>();
+  const cardTerms = new Set<string>();
+  program.flashcards.forEach((card, cardIndex) => {
+    const at = ["flashcards", cardIndex];
+    need(!repeated(cardIds, card.cardId), [...at, "cardId"], "Every flashcard has its own identifier.");
+    need(!repeated(cardTerms, `${card.track}|${card.termId}`), [...at, "termId"], "A word has one flashcard on a track.");
+    const taught = taughtByTrack.get(card.track) ?? new Set<string>();
+    card.sources.forEach((source, sourceIndex) => {
+      need(isTaught(source, taught), [...at, "sources", sourceIndex], "A flashcard points to items a lesson on its track teaches.");
+    });
+  });
+
+  const scenarioIds = new Set<string>();
+  program.rolePlay.forEach((scenario, scenarioIndex) => {
+    const at = ["rolePlay", scenarioIndex];
+    need(!repeated(scenarioIds, scenario.scenarioId), [...at, "scenarioId"], "Every role play scenario has its own identifier.");
+    const lesson = lessonById.get(scenario.lessonId);
+    if (lesson === undefined) {
+      need(false, [...at, "lessonId"], "A role play scenario belongs to a lesson in this program.");
+      return;
+    }
+    need(scenario.track === lesson.track, [...at, "track"], "A role play scenario is on its lesson's track.");
+    const taught = rowKeysOf(lesson);
+    scenario.sources.forEach((source, sourceIndex) => {
+      need(isTaught(source, taught), [...at, "sources", sourceIndex], "A role play scenario is about items its own lesson teaches.");
+    });
+  });
+
   return problems;
 }
 
@@ -572,6 +655,7 @@ export type EditStamp = z.infer<typeof EditStampSchema>;
 export type ItemRow = z.infer<typeof ItemRowSchema>;
 export type LessonPart = z.infer<typeof LessonPartSchema>;
 export type Lesson = z.infer<typeof LessonSchema>;
+export type CardBasis = z.infer<typeof CardBasisSchema>;
 export type Flashcard = z.infer<typeof FlashcardSchema>;
 export type RolePlayScenario = z.infer<typeof RolePlayScenarioSchema>;
 export type Quiz = z.infer<typeof QuizSchema>;

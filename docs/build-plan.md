@@ -277,7 +277,9 @@ Flashcards, role play, and the exam (decision 97).
 - [x] `src/lib/ai/prompts.ts`: the two new prompt names
 - [x] `scripts/preview-program.ts` and `scripts/preview-program.html`: build all three from the saved lessons and click through them, kept in `private/results/`
 - [x] One real run, on December 17, 2026: 311 flashcards, 24 of 24 role play scenarios, and exams of 40 and 39 questions, for $0.28 in 106 seconds. Nothing stopped, and nothing was sent back for a second attempt
-- [ ] Read the real cards and scenarios for truth. It needs `private/results/program-preview.json` from that run
+- [x] Read the real cards and scenarios for truth, on December 20, 2026: all 269 AI-written cards and all 24 scenarios, with no problem of truth or safety
+- Logged, not fixed: three of the ten food scenarios ask what the star means, and answer that it "means raw or undercooked," which is loose for a steak cooked to order
+- Logged, not fixed: the menu's typo "Setti Cieli" is copied as printed on one card, while another card spells the producer correctly
 - Logged, not fixed: the writer did not know 5 producer and brand names and wrote no card for them, as designed. They should become questions for the manager (decisions 87 and 97)
 
 ### Chunk 2: build and save (built December 17, 2026)
@@ -293,11 +295,22 @@ The Build button, and a saved program (decision 99).
 - [x] `src/lib/schemas/program.ts`: a built program is "unchecked" and carries no checker's report until the checker has run
 - [x] Role play and the exam take their numbers from the approved plan (`role-play.ts`, `write-role-play.ts`, `exam.ts`)
 - [x] A step is saved only when every request was answered (`ask-list.ts`, `write-lessons.ts`, `write-flashcards.ts`, `write-role-play.ts`)
-- [ ] One real build on the live site, with Test Kitchen
-- Moved to chunk 3: the plan screen's wording. It still says "course cards" and "pre-shift notes" (decision 68). It is corrected from the current copy of `src/components/plan/PlanView.tsx`, with a Build button on an approved plan
+- [x] One real build on the live site, with Test Kitchen, on December 20, 2026: 3 lessons, 97 flashcards, and 6 role play scenarios, saved as version 1
+- Moved to chunk 3, and done there: the plan screen's wording
 
-### Chunk 3: screens
-The Phase 7 list below, sorted into needed for Milestone 2 and can wait when the chunk starts.
+### Chunk 3: screens (built December 20, 2026)
+A built program you can click through, on the Admin side (decision 100).
+- [x] `src/lib/tenants/open-outlet.ts`: the checks every program screen makes, and the read of the outlet's program
+- [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home
+- [x] `src/app/admin/[group]/[outlet]/course/[lesson]/page.tsx`: one lesson
+- [x] `src/app/admin/[group]/[outlet]/flashcards`, `role-play`, and `exam`: one page each
+- [x] `src/components/program/ProgramFrame.tsx`: the frame every program screen sits in
+- [x] `src/components/formats/`: the lesson layout, the eight practice tools, the question sets, the flashcard deck, role play, and the exam, shared with the links to come
+- [x] `src/components/outlet/OutletNav.tsx`: Program joins the tabs (decision 77)
+- [x] `src/components/plan/PlanView.tsx`: the wording corrected, and a Build the program button on an approved plan (decision 68)
+- [x] `src/components/build/BuildView.tsx`: Open the program, once one is built
+- [ ] Derek clicks through a real program on the live site
+- To settle with Derek: whether and how a lesson shows allergens (decision 100)
 
 ### Chunk 4: checker
 Moved after the screens (decision 98).
@@ -333,12 +346,11 @@ Moved after the screens (decision 98).
 
 One set of pages with two modes: your workspace (editable) and the manager link (read only).
 
-- [ ] `src/app/admin/[group]/[outlet]/page.tsx`: the program home
-- [ ] `src/components/outlet/OutletNav.tsx`: the program screens join the navigation bar's tabs (decision 77). Build joined on December 17, 2026
+- [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home (chunk 3)
+- [x] `src/components/outlet/OutletNav.tsx`: the program screens join the navigation bar's tabs (decision 77). Build joined on December 17, 2026, and Program on December 20
 - [ ] Navnotes: short notes on each screen saying what is happening and what to do next, attached to the navigation bar (decision 77)
 - [ ] `src/components/ui/`: shared building blocks (button, field, card, status badge), added once two screens need the same piece (decision 67)
-- [ ] `src/components/program/FormatTiles.tsx`: course, flashcards, role play, quizzes, exam, foundations
-- [ ] `src/components/program/TrackToggle.tsx`: All, Food, Beverage
+- [x] The format tiles, on the program home: flashcards, role play, and the exam, with the lessons listed beneath by track (chunk 3). A separate `FormatTiles.tsx` and `TrackToggle.tsx` were not needed
 - [ ] The Current Bulletin (decision 89): the editor in the workspace, with quick ideas and smart add-ons, and the read-only bulletin on the links. It replaces `PreShiftCard.tsx` and the note of the day
 - [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
 - [ ] `src/components/program/FlagsPanel.tsx`: review and clear checker flags
@@ -346,8 +358,9 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
 - [ ] `src/components/program/TeamPanel.tsx` and `WeakSpotsPanel.tsx`: sample data, clearly labeled
 - [ ] `src/components/program/UpdateMenuButton.tsx`: full rebuild in version 1
-- [ ] `src/components/formats/`: course card, flashcard, role play, quiz, exam (shared by workspace, manager, and student views)
-- [ ] Format pages under `src/app/admin/[group]/[outlet]/`: `course`, `flashcards`, `role-play`, `quizzes`, `exam`, `foundations`
+- [x] `src/components/formats/`: lesson, practice tools, flashcards, role play, quiz, and exam (chunk 3), shared by the workspace and the links to come
+- [x] Format pages under `src/app/admin/[group]/[outlet]/`: `course`, `flashcards`, `role-play`, and `exam` (chunk 3). A lesson's quiz sits at the end of its lesson, so there is no `quizzes` page
+- [ ] A `foundations` page, if one is still wanted once the lessons are judged on screen
 - Removed December 10, 2026: `src/lib/engine/preshift.ts`, the note of the day by date. Nothing in version 1 is driven by the date (decision 88)
 - [ ] `src/app/api/program/` routes: save edits, clear flags
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits

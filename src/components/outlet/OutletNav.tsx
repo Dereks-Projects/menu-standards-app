@@ -4,15 +4,16 @@
  * The navigation bar at the top of every outlet screen (decision 77):
  * - a trail back to the command screen: Admin, then the outlet's name,
  * - tabs between the outlet's screens, in the order the work happens:
- *   Upload menus, then Plan, then Build.
+ *   Upload menus, then Plan, then Build, then Program.
  * The tab for the screen being shown is marked as the current page, for
  * screen readers as well as by sight, so no one has to copy and paste an
  * address to get around.
  *
  * Each screen says which tab is current, so this works the same on the
- * server and in the browser, with no hooks. The program screens join the
- * tabs in Phase 7, and the short guidance notes ("navnotes") planned for
- * Phase 7 attach to this bar.
+ * server and in the browser, with no hooks. Program is the outlet's own
+ * address, and the lessons, flashcards, role play, and exam beneath it
+ * all show Program as the current tab. The short guidance notes
+ * ("navnotes") planned for Phase 7 attach to this bar.
  */
 
 import Link from "next/link";
@@ -22,11 +23,16 @@ import styles from "./OutletNav.module.css";
 /** The command screen, where every group and outlet is listed (decision 63). */
 const ADMIN_PATH = "/admin";
 
-/** The outlet screens, in the order the work happens. Each segment is the folder under src/app/admin/[group]/[outlet]/. */
+/**
+ * The outlet screens, in the order the work happens. Each path is added to
+ * the outlet's address, and matches a folder under
+ * src/app/admin/[group]/[outlet]/. Program is the outlet's own address.
+ */
 const OUTLET_SCREENS = [
-  { screen: "upload", label: "Upload menus" },
-  { screen: "plan", label: "Plan" },
-  { screen: "build", label: "Build" },
+  { screen: "upload", label: "Upload menus", path: "/upload" },
+  { screen: "plan", label: "Plan", path: "/plan" },
+  { screen: "build", label: "Build", path: "/build" },
+  { screen: "program", label: "Program", path: "" },
 ] as const;
 
 export type OutletScreen = (typeof OUTLET_SCREENS)[number]["screen"];
@@ -61,10 +67,10 @@ export function OutletNav({ groupSlug, outletSlug, place, current }: OutletNavPr
       </nav>
       <nav aria-label="Outlet screens">
         <ul className={styles.tabs}>
-          {OUTLET_SCREENS.map(({ screen, label }) => (
+          {OUTLET_SCREENS.map(({ screen, label, path }) => (
             <li key={screen}>
               <Link
-                href={`${outletPath}/${screen}`}
+                href={`${outletPath}${path}`}
                 className={styles.tab}
                 aria-current={screen === current ? "page" : undefined}
               >

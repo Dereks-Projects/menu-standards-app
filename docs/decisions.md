@@ -463,7 +463,8 @@ Not needed after all:
 
 *Why:* a card or a scenario built from what the lessons already teach cannot drift from them, and what code can build, code builds.
 *Recorded:* December 17, 2026. Tested offline on the real reads and the real lessons of December 16, with a stand-in for OpenAI.
-*First real run:* December 17, 2026, on the six Bourbon Steak menus and the lessons of December 16. 311 flashcards (42 from a lesson's own line, 269 written by the AI), 24 of 24 role play scenarios, and exams of 40 food and 39 beverage questions, in 21 requests, for $0.28, in 106 seconds. Nothing was sent back for a second attempt. 12 house words waited on the manager. The writer did not know 5 words, all producer or brand names (MITSUBOSHI, Lupin Ranch, sonrisa platino rum, amnisia rosé vodka, sonrisa reserva rum), and wrote no card for them, as designed. The cards and scenarios themselves are still to be read for truth.
+*First real run:* December 17, 2026, on the six Bourbon Steak menus and the lessons of December 16. 311 flashcards (42 from a lesson's own line, 269 written by the AI), 24 of 24 role play scenarios, and exams of 40 food and 39 beverage questions, in 21 requests, for $0.28, in 106 seconds. Nothing was sent back for a second attempt. 12 house words waited on the manager. The writer did not know 5 words, all producer or brand names (MITSUBOSHI, Lupin Ranch, sonrisa platino rum, amnisia rosé vodka, sonrisa reserva rum), and wrote no card for them, as designed. 
+*Read for truth:* December 20, 2026, on a second real run of the same day ($0.31 for 23 requests, in 108 seconds). All 269 cards the AI wrote and all 24 scenarios were read. No problem of truth or safety was found, the accents are correct, and no card gives a price or an allergy claim. Two weak spots are logged in the build plan.
 
 **99. A build runs in saved steps, and a program is "unchecked" until the checker reads it.** Built on December 17, 2026.
 
@@ -489,7 +490,32 @@ Storage, under the outlet's folder in the private store (decision 20):
 
 *Why:* the product rule that nothing is shared until the checker's blockers are cleared has to hold before the checker exists. And a nine-minute job that loses everything on a dropped connection would not survive a live demo.
 *Not yet:* the plan screen still says "course cards" and "pre-shift notes" (decision 68). It is corrected with the screens, from the current copy of that screen's file. One menu's lessons are written in a single step, which suits the menus tested. A full wine list may need its lessons split across steps.
-*Recorded:* December 17, 2026. No program had been saved, so nothing stored changed. Tested offline on the real reads, with stand-ins for OpenAI and for storage. Not yet run on the live site.
+*Recorded:* December 17, 2026. No program had been saved, so nothing stored changed. Tested offline on the real reads, with stand-ins for OpenAI and for storage.
+*First live build:* December 20, 2026, on Test Kitchen, from plan version 3: 3 lessons, 97 flashcards with 1 word left out, and 6 role play scenarios, saved as version 1.
+
+**100. The program screens.** Built on December 20, 2026.
+
+Where they are:
+- Program is an outlet's fourth tab, after Upload menus, Plan, and Build. The program home is the outlet's own address, `/admin/{group}/{outlet}`.
+- Beneath it: one page for each lesson (`course/{lesson}`), and one each for `flashcards`, `role-play`, and `exam`.
+- Only the Admin sees these screens for now (decision 88). They are built as shared pieces in `src/components/formats/`, so the read-only links for managers and staff reuse them. Those links come after the checker, since nothing is shared until its blockers are cleared.
+
+What each shows:
+- The home: the program's version, where it stands with the checker, the synopsis, the way into flashcards, role play, and the exam, and every lesson, listed by track.
+- A lesson, in the approved pattern (decisions 81 and 91): Start here, then each numbered part with its writing, its menu items, and one practice tool, then Check yourself, then the lesson's quiz, then the way to the next lesson.
+- A menu item shows its name, one plain line, and its price. Opening it shows the menu line as printed (decision 50). A star marks an item the menu marks as one that can be served raw or undercooked (decision 51).
+- The eight practice tools all work by tapping, so they work on a phone. Nothing is dragged. Each tool's cards are in a mixed order that is the same on every visit, and a tool never arrives already solved.
+- The check and the quiz mark each answer the moment it is picked, with one sentence of why. The exam is answered in full first, then checked against the pass mark, and says passed or not passed yet.
+- The lesson's quiz sits at the end of its lesson. There is no separate quizzes page.
+- Flashcards can be narrowed to a track and to a kind of word, and shuffled.
+- Role play shows the guest's question, with a good answer folded shut until it is opened. Scoring an answer by AI comes later.
+- Nothing a person taps is recorded or sent anywhere (decision 88).
+
+The plan screen was corrected in the same batch (decision 68): it now says "Menu items taught in lessons", flashcards "up to" a number, and "One for each lesson" for quizzes. "Course cards" and "Pre-shift notes" are gone. An approved plan carries a Build the program button.
+
+*To settle with Derek:* allergens are not shown on a lesson. The reader records only what a menu prints, which is never the whole picture, so how to show them, and with what words, is his call.
+*Not yet:* the read-only links, AI scoring of role play, edits, the checker's flags, print styles, navnotes, and the command screen's program status.
+*Recorded:* December 20, 2026. Tested offline with the real Bourbon Steak lessons, flashcards, role play, and exams, in a real browser at phone and desktop width.
 
 ---
 

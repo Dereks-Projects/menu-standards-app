@@ -3,7 +3,8 @@
  *
  * Saves and reads built programs, and the records of the builds that made
  * them, for one outlet. The build route and the build screen both use
- * these, so they always see the same build and the same program.
+ * these, so they always see the same build and the same program. The
+ * program screens read the outlet's newest program here.
  *
  * Programs and build records are customer data. They live in the private
  * store, never in the repository (decision 20), and every record is
@@ -207,6 +208,15 @@ export function findProgramEntry(index: StoreIndex, groupSlug: string, outletSlu
     return null;
   }
   return index.programs.find((entry) => entry.programId === programId) ?? null;
+}
+
+/** The newest saved version of an outlet's program, as the index lists it, or null when the outlet has none yet. */
+export async function readCurrentProgram(index: StoreIndex, groupSlug: string, outletSlug: string): Promise<Program | null> {
+  const entry = findProgramEntry(index, groupSlug, outletSlug);
+  if (entry === null) {
+    return null;
+  }
+  return readProgramVersion(groupSlug, outletSlug, entry.programId, entry.currentVersion);
 }
 
 /** Saves a program as its own version. Fails when that version already exists. */

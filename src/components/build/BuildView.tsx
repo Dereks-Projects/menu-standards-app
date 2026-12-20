@@ -9,12 +9,14 @@
  * 0. The outlet's navigation bar (src/components/outlet/OutletNav.tsx).
  * 1. Where things stand: no plan yet, a plan still in draft, ready to
  *    build, or a build that did not finish and can be continued.
- * 2. The Build button. It is the only primary button on the screen.
+ * 2. The Build button. It is the primary button until a program is built.
+ *    After that, Open the program is, and Build again steps back.
  * 3. While a build runs: each step with its status, in order. Lessons are
  *    written one menu at a time, then flashcards and role play together,
  *    then the exams are built and the program is saved.
  * 4. The report of the newest finished build: what was made, what it cost,
- *    and everything that needs a person's eye.
+ *    and everything that needs a person's eye, with the way into the
+ *    program itself.
  *
  * A build takes several minutes, so the screen asks for it one step at a
  * time. Each step is saved on the server before the next begins. If a step
@@ -74,6 +76,8 @@ export type BuildViewProps = {
   /** The outlet's name, as the plan screen shows it. */
   readonly place: string;
   readonly planPath: string;
+  /** The program home, where the built program is opened. */
+  readonly programPath: string;
   /** The outlet's latest plan, or null when it has none yet. */
   readonly plan: PlanSummary | null;
   /** The report of the newest build that finished, or null when none has. */
@@ -318,7 +322,7 @@ function ReportLines({
   );
 }
 
-function Report({ report }: { readonly report: BuildReport }) {
+function Report({ report, programPath }: { readonly report: BuildReport; readonly programPath: string }) {
   const examQuestions = report.counts.exams.reduce((total, exam) => total + exam.questions, 0);
   const waiting: ReportList = {
     total: report.waiting.length,
@@ -352,6 +356,12 @@ function Report({ report }: { readonly report: BuildReport }) {
           <dd>{examQuestions}</dd>
         </div>
       </dl>
+
+      <div className={styles.actions}>
+        <Link href={programPath} className={styles.primaryButton}>
+          Open the program
+        </Link>
+      </div>
 
       <ul className={styles.facts}>
         <li>
@@ -417,7 +427,7 @@ function leadFor(state: {
 
 /* The screen */
 
-export function BuildView({ groupSlug, outletSlug, place, planPath, plan, latestReport, unfinished }: BuildViewProps) {
+export function BuildView({ groupSlug, outletSlug, place, planPath, programPath, plan, latestReport, unfinished }: BuildViewProps) {
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -601,7 +611,7 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, plan, latest
             )}
           </div>
 
-          {report !== null && <Report report={report} />}
+          {report !== null && <Report report={report} programPath={programPath} />}
         </div>
       </div>
     </section>

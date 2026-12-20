@@ -13,9 +13,14 @@
  * 2. The synopsis: three sentences, the way a chef would describe the menu.
  * 3. Confirm before we build: each house term with the reader's question
  *    and a field for the answer. A term can be left out instead.
- * 4. What gets built, by track, with the exam's pass mark.
+ * 4. What gets built, by track, with the exam's pass mark: the menu items
+ *    the lessons teach, flashcards, role play, a quiz for each lesson, and
+ *    the exam (decision 91). The build takes its role play and exam numbers
+ *    from here (decision 99).
  * 5. The menus the plan is built from.
  * 6. Adjust plan, and Approve plan. Approve is the only primary button.
+ *    Once a plan is approved, Build the program takes its place and leads
+ *    to the build screen.
  *
  * Adjust plan opens the synopsis, the pass mark, and the menus for editing.
  * Changing the menus writes a new plan, which takes about a minute; answers
@@ -382,12 +387,14 @@ function TrackFigures({ track, passMark }: { readonly track: PlanTrack; readonly
       </div>
       <dl className={styles.trackList}>
         <div>
-          <dt>Course cards</dt>
-          <dd>{track.courseCards}</dd>
+          <dt>Menu items taught in lessons</dt>
+          <dd>{track.items}</dd>
         </div>
         <div>
           <dt>Flashcards</dt>
-          <dd>{track.flashcards}</dd>
+          <dd>
+            <span className={styles.detail}>up to</span> {track.flashcards}
+          </dd>
         </div>
         <div>
           <dt>Role play scenarios</dt>
@@ -395,19 +402,13 @@ function TrackFigures({ track, passMark }: { readonly track: PlanTrack; readonly
         </div>
         <div>
           <dt>Quizzes</dt>
-          <dd>
-            {track.quizzes} <span className={styles.detail}>({plural(track.quizQuestions, "question")})</span>
-          </dd>
+          <dd>One for each lesson</dd>
         </div>
         <div>
           <dt>Exam questions</dt>
           <dd>
             {track.examQuestions} <span className={styles.detail}>(pass mark {passMark} percent)</span>
           </dd>
-        </div>
-        <div>
-          <dt>Pre-shift notes</dt>
-          <dd>{track.preShiftNotes}</dd>
         </div>
       </dl>
     </div>
@@ -999,6 +1000,9 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
               >
                 Start a new plan
               </button>
+              <Link href={`/admin/${groupSlug}/${outletSlug}/build`} className={styles.primaryButton}>
+                Build the program
+              </Link>
             </div>
           )}
         </form>

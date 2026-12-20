@@ -89,6 +89,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
       outletSlug={outletSlug}
       place={place}
       planPath={`/admin/${groupSlug}/${outletSlug}/plan`}
+      programPath={`/admin/${groupSlug}/${outletSlug}`}
       plan={plan === null ? null : { version: plan.version, approved, menus: includedMenus(plan).length }}
       latestReport={builds.latestReport}
       unfinished={unfinished}

@@ -23,9 +23,9 @@
  *
  * AI instructions: the Markdown prompts in src/lib/ai/prompts/ are read
  * from disk while the app runs, so each route that uses them must carry a
- * copy on the live site. outputFileTracingIncludes below bundles them. A
- * route missing from that list would fail with "file not found" on Vercel
- * while working on this computer.
+ * copy on the live site. outputFileTracingIncludes below bundles them for
+ * the read, plan, and build routes. A route missing from that list would
+ * fail with "file not found" on Vercel while working on this computer.
  */
 
 import type { NextConfig } from "next";
@@ -79,6 +79,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/read": ["./src/lib/ai/prompts/*.md"],
     "/api/plan": ["./src/lib/ai/prompts/*.md"],
+    "/api/build": ["./src/lib/ai/prompts/*.md"],
   },
   async headers() {
     return [

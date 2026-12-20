@@ -60,6 +60,9 @@ export type WriteFlashcardsResult = {
   readonly styleNotes: readonly CardNotes[];
   /** Why any group of words was sent back to the writer: the problems found in its first attempt. */
   readonly sentBack: readonly string[];
+  /** How many requests the writer was sent, and how many of them brought back no answer at all, as when OpenAI cannot be reached. */
+  readonly requests: number;
+  readonly unanswered: number;
   readonly usage: readonly AiUsage[];
 };
 
@@ -78,6 +81,7 @@ export async function writeFlashcards(input: WriteFlashcardsInput): Promise<Writ
   const styleNotes: CardNotes[] = [];
   const sentBack: string[] = [];
   const usage: AiUsage[] = [];
+  let unanswered = 0;
 
   if (groups.length > 0) {
     const instructions = await loadPrompt("build-flashcards");
@@ -100,6 +104,7 @@ export async function writeFlashcards(input: WriteFlashcardsInput): Promise<Writ
       const group = groups[index] ?? [];
       usage.push(...result.usage);
       sentBack.push(...result.sentBack);
+      unanswered += result.answered ? 0 : 1;
       for (const piece of result.kept) {
         placed.push(piece.value);
         if (piece.notes.length > 0) {
@@ -122,6 +127,8 @@ export async function writeFlashcards(input: WriteFlashcardsInput): Promise<Writ
     leftOut,
     styleNotes,
     sentBack,
+    requests: groups.length,
+    unanswered,
     usage,
   };
 }

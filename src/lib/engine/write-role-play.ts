@@ -17,7 +17,7 @@
 import { loadPrompt } from "@/lib/ai/prompts";
 import { askForList, inTurn } from "@/lib/engine/ask-list";
 import { judgeScenarios, rolePlayBrief, RolePlayWritingSchema, scenarioShares } from "@/lib/engine/role-play";
-import type { AiUsage } from "@/lib/schemas/common";
+import type { AiUsage, Track } from "@/lib/schemas/common";
 import type { Lesson, RolePlayScenario } from "@/lib/schemas/program";
 
 /** Lessons sent to the writer at the same time. Kept low so one build cannot flood the OpenAI account. */
@@ -26,6 +26,8 @@ const LESSONS_AT_ONCE = 3;
 export type WriteRolePlayInput = {
   /** The program's lessons. Each scenario practices one of them. */
   readonly lessons: readonly Lesson[];
+  /** How many scenarios each track gets, from the approved plan. Left out, the plan's own rule is used (role-play.ts). */
+  readonly targets?: Readonly<Partial<Record<Track, number>>>;
   /** Told what is happening, one plain line at a time. */
   readonly onProgress?: (message: string) => void;
 };
@@ -43,12 +45,15 @@ export type WriteRolePlayResult = {
   readonly styleNotes: readonly ScenarioNotes[];
   /** Why any lesson's scenarios were sent back to the writer: the problems found in the first attempt. */
   readonly sentBack: readonly string[];
+  /** How many requests the writer was sent, and how many of them brought back no answer at all, as when OpenAI cannot be reached. */
+  readonly requests: number;
+  readonly unanswered: number;
   readonly usage: readonly AiUsage[];
 };
 
 export async function writeRolePlay(input: WriteRolePlayInput): Promise<WriteRolePlayResult> {
   const progress = input.onProgress ?? (() => undefined);
-  const shares = scenarioShares(input.lessons);
+  const shares = scenarioShares(input.lessons, input.targets);
   const jobs = input.lessons.map((lesson) => ({ lesson, count: shares.get(lesson.lessonId) ?? 0 })).filter((job) => job.count > 0);
   const asked = jobs.reduce((sum, job) => sum + job.count, 0);
   progress(`Role play: ${asked} scenarios to write, for ${jobs.length} lessons`);
@@ -58,6 +63,7 @@ export async function writeRolePlay(input: WriteRolePlayInput): Promise<WriteRol
   const styleNotes: ScenarioNotes[] = [];
   const sentBack: string[] = [];
   const usage: AiUsage[] = [];
+  let unanswered = 0;
 
   if (jobs.length > 0) {
     const instructions = await loadPrompt("build-roleplay");
@@ -80,6 +86,7 @@ export async function writeRolePlay(input: WriteRolePlayInput): Promise<WriteRol
       const title = jobs[index]?.lesson.title ?? "";
       usage.push(...result.usage);
       sentBack.push(...result.sentBack);
+      unanswered += result.answered ? 0 : 1;
       for (const piece of [...result.kept].sort((a, b) => a.value.order - b.value.order)) {
         rolePlay.push(piece.value.scenario);
         if (piece.notes.length > 0) {
@@ -92,5 +99,5 @@ export async function writeRolePlay(input: WriteRolePlayInput): Promise<WriteRol
     });
   }
 
-  return { rolePlay, asked, leftOut, styleNotes, sentBack, usage };
+  return { rolePlay, asked, leftOut, styleNotes, sentBack, requests: jobs.length, unanswered, usage };
 }

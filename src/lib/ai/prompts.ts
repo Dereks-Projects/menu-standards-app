@@ -13,11 +13,11 @@
  *
  * On the live site, this folder must be bundled with every route that uses
  * it. That is set in next.config.ts (outputFileTracingIncludes), for the
- * read route and the plan route. The builders' prompts (build-lesson-list,
- * build-course, build-flashcards, and build-roleplay) run only from the
- * test commands so far (scripts/preview-lessons.ts and
- * scripts/preview-program.ts). The build route must be added to that list
- * when it is built.
+ * read route, the plan route, and the build route. The builders' prompts
+ * (build-lesson-list, build-course, build-flashcards, and build-roleplay)
+ * are used by the build route, and by the test commands
+ * (scripts/preview-lessons.ts and scripts/preview-program.ts). A new route
+ * that loads a prompt must be added to that list.
  *
  * Server only.
  */

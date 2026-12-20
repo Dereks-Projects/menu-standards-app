@@ -12,7 +12,9 @@
  *
  * This file does everything that needs no AI:
  * 1. Decides how many scenarios each lesson gets: one for every five items
- *    on a track, from 2 to 12 (decision 68), shared out by lesson size.
+ *    on a track, from 2 to 12 (decision 68), shared out by lesson size. A
+ *    real build passes the numbers the manager approved on the plan, so
+ *    the program holds what the plan promised.
  * 2. Writes the brief the role play writer works from
  *    (write-role-play.ts).
  * 3. Judges what comes back, one scenario at a time (ask-list.ts).
@@ -76,13 +78,20 @@ const TRACKS: readonly Track[] = ["food", "beverage"];
 
 /* How many scenarios each lesson gets */
 
+/** How many scenarios a track gets when no plan says: one for every five items, from 2 to 12, the plan's own rule (plan.ts). */
+function scenariosFor(items: number): number {
+  const fewest = Math.min(items, TRACK_SCENARIOS_MIN);
+  return Math.min(Math.max(Math.ceil(items / ITEMS_FOR_ONE_SCENARIO), fewest), TRACK_SCENARIOS_MAX);
+}
+
 /**
  * The number of scenarios to write for each lesson, by lesson identifier.
- * A track gets one for every five items it teaches, from 2 to 12. Every
- * lesson gets one when there are enough to go around, and the rest go to
- * the lessons with the most items.
+ * A track gets the number the approved plan gives it ("targets"), or, with
+ * no plan, one for every five items it teaches, from 2 to 12. Every lesson
+ * gets one when there are enough to go around, and the rest go to the
+ * lessons with the most items.
  */
-export function scenarioShares(lessons: readonly Lesson[]): Map<string, number> {
+export function scenarioShares(lessons: readonly Lesson[], targets: Readonly<Partial<Record<Track, number>>> = {}): Map<string, number> {
   const shares = new Map<string, number>();
   let room = ROLE_PLAY_MAX;
   for (const track of TRACKS) {
@@ -91,7 +100,7 @@ export function scenarioShares(lessons: readonly Lesson[]): Map<string, number> 
     if (items === 0) {
       continue;
     }
-    const wanted = Math.min(Math.max(Math.round(items / ITEMS_FOR_ONE_SCENARIO), TRACK_SCENARIOS_MIN), TRACK_SCENARIOS_MAX);
+    const wanted = Math.min(Math.max(Math.trunc(targets[track] ?? scenariosFor(items)), 0), TRACK_SCENARIOS_MAX);
     let left = Math.min(wanted, room);
     room -= left;
 

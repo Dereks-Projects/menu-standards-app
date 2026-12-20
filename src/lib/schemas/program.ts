@@ -42,7 +42,10 @@
  * - role play is capped at three exchanges,
  * - service notes must come from the service library,
  * - the checker's flags travel with the program, so nothing is shared
- *   before they are cleared.
+ *   before they are cleared,
+ * - a program the checker has not read yet says so: it is "unchecked", it
+ *   carries no report, and it can never count as ready to share
+ *   (decision 99).
  *
  * Left out of this file on purpose:
  * - Pre-shift. Its form is settled in Phase 7 (decision 84).
@@ -453,7 +456,21 @@ export const CheckReportSchema = z.object({
 
 /* The program */
 
-export const ProgramStatusSchema = z.enum(["building", "flags_open", "ready", "shared", "archived"]);
+/** The most version stamps a program keeps (src/lib/engine/versions.ts). */
+export const PROGRAM_VERSIONS_MAX = 200;
+
+/** The most AI requests one program records: every read, the plan, and every build request with its second attempts. */
+export const PROGRAM_USAGE_MAX = 1000;
+
+/**
+ * Where a program stands:
+ * - unchecked: built and saved, and the checker has not read it yet,
+ * - flags_open: checked, with flags still to clear,
+ * - ready: checked, with nothing left that blocks sharing,
+ * - shared: a link has gone out,
+ * - archived: no longer in use.
+ */
+export const ProgramStatusSchema = z.enum(["unchecked", "flags_open", "ready", "shared", "archived"]);
 
 const ProgramShapeSchema = z.object({
   programId: IdSchema,
@@ -475,9 +492,10 @@ const ProgramShapeSchema = z.object({
   /** One for each track. */
   exams: z.array(ExamSchema).max(2).default([]),
   serviceNotes: z.array(ServiceNoteSchema).max(200).default([]),
-  checkReport: CheckReportSchema,
-  versions: z.array(VersionStampSchema).min(1).max(200),
-  usage: z.array(AiUsageSchema).max(200).default([]),
+  /** The checker's report. Null until the checker has read this program (decision 99). */
+  checkReport: CheckReportSchema.nullable(),
+  versions: z.array(VersionStampSchema).min(1).max(PROGRAM_VERSIONS_MAX),
+  usage: z.array(AiUsageSchema).max(PROGRAM_USAGE_MAX).default([]),
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
   /** Kept short, for the dashboard. */
@@ -485,6 +503,11 @@ const ProgramShapeSchema = z.object({
 });
 
 type ProgramShape = z.infer<typeof ProgramShapeSchema>;
+
+/** True when the checker left a blocker that nobody has cleared. */
+function hasOpenBlocker(report: z.infer<typeof CheckReportSchema> | null): boolean {
+  return report !== null && report.flags.some((flag) => flag.status === "open" && flag.severity === "blocker");
+}
 
 /**
  * The rules that span more than one lesson, quiz, or exam. A program that
@@ -501,6 +524,16 @@ function programProblems(program: ProgramShape): Problem[] {
 
   const menuIds = new Set(program.menuIds);
   need(menuIds.size === program.menuIds.length, ["menuIds"], "Each menu is listed once.");
+
+  /* The checker (decision 99) */
+
+  const isChecked = program.checkReport !== null;
+  if (program.status !== "archived") {
+    need((program.status === "unchecked") === !isChecked, ["status"], "A program is unchecked until the checker has read it, and only until then.");
+  }
+  if (program.status === "ready" || program.status === "shared") {
+    need(!hasOpenBlocker(program.checkReport), ["status"], "A program with an open blocker is not ready and is not shared.");
+  }
   need(new Set(program.tracks).size === program.tracks.length, ["tracks"], "Each track is listed once.");
 
   /* Lessons */
@@ -666,14 +699,18 @@ export type CheckReport = z.infer<typeof CheckReportSchema>;
 export type ProgramStatus = z.infer<typeof ProgramStatusSchema>;
 export type Program = z.infer<typeof ProgramSchema>;
 
-/** Flags still open, newest work first for the dashboard. */
+/** Flags still open, newest work first for the dashboard. None until the checker has run. */
 export function openFlags(program: Program): CheckFlag[] {
-  return program.checkReport.flags.filter((flag) => flag.status === "open");
+  return (program.checkReport?.flags ?? []).filter((flag) => flag.status === "open");
 }
 
-/** True when nothing blocks sharing. Student links stay locked until then. */
+/**
+ * True when nothing blocks sharing: the checker has read the program, and
+ * no blocker is still open. Student links stay locked until then. A program
+ * the checker has not read is never shareable (decision 99).
+ */
 export function isShareable(program: Program): boolean {
-  return openFlags(program).every((flag) => flag.severity !== "blocker");
+  return program.checkReport !== null && !hasOpenBlocker(program.checkReport);
 }
 
 /** The current version number, used when saving an edit. */

@@ -64,6 +64,8 @@ export type ListResult<T> = {
   readonly leftOut: readonly LeftOutPiece[];
   /** The problems that sent the first attempt back. Empty when it passed the first time. */
   readonly sentBack: readonly string[];
+  /** False when OpenAI could not be reached or is not set up, so nothing came back to judge. Asking again may work. */
+  readonly answered: boolean;
   readonly usage: readonly AiUsage[];
 };
 
@@ -108,6 +110,16 @@ export async function inTurn<T, R>(entries: readonly T[], atOnce: number, job: (
 }
 
 /**
+ * True when a failed request still got an answer from the model: one it
+ * refused, cut short, or got wrong twice. False when no answer came back at
+ * all, because OpenAI could not be reached, is not set up, or something
+ * else broke on the way. Only then is asking again worth it.
+ */
+export function wasAnswered(error: unknown): boolean {
+  return error instanceof AiStepError && error.kind !== "request_failed" && error.kind !== "not_configured";
+}
+
+/**
  * Asks for the list, sends it back once if anything is wrong, and returns
  * every piece that can be used. It never throws for a bad answer: a list
  * that could not be written at all comes back with every piece left out and
@@ -118,6 +130,7 @@ export async function askForList<S extends z.ZodType, T>(options: AskForListOpti
   const held: { best: Map<number, Judged<T>>; sentBack: readonly string[] | null } = { best: new Map(), sentBack: null };
   const usage: AiUsage[] = [];
   let failure: string | null = null;
+  let answered = true;
 
   try {
     const answer = await askForJson({
@@ -165,6 +178,7 @@ export async function askForList<S extends z.ZodType, T>(options: AskForListOpti
       usage.push(...error.usage);
     }
     failure = error instanceof Error ? error.message : String(error);
+    answered = wasAnswered(error);
   }
 
   const kept: KeptPiece<T>[] = [];
@@ -179,5 +193,5 @@ export async function askForList<S extends z.ZodType, T>(options: AskForListOpti
       leftOut.push({ number, reasons: [failure ?? "The writer did not return it."] });
     }
   }
-  return { kept, leftOut, sentBack: held.sentBack ?? [], usage };
+  return { kept, leftOut, sentBack: held.sentBack ?? [], answered, usage };
 }

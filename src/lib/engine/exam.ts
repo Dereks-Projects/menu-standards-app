@@ -8,7 +8,8 @@
  *
  * How an exam is drawn:
  * - About six questions for every ten items the track teaches, from 5 to
- *   40 (decision 68).
+ *   40 (decision 68). A real build passes the number the manager approved
+ *   on the plan, and the exam holds that many when the menus give enough.
  * - Every question asks about an item a lesson on that track teaches. A
  *   section the lessons left out is never examined.
  * - Each lesson gives its share, by how many items it teaches, so no lesson
@@ -26,7 +27,7 @@
 import { pickQuiz } from "@/lib/engine/quiz-templates";
 import type { Track } from "@/lib/schemas/common";
 import { DEFAULT_PASS_THRESHOLD } from "@/lib/schemas/plan";
-import { askedAbout, type Exam, EXAM_QUESTIONS_MIN, ExamSchema, type Lesson, lessonRows } from "@/lib/schemas/program";
+import { askedAbout, type Exam, EXAM_QUESTIONS_MAX, EXAM_QUESTIONS_MIN, ExamSchema, type Lesson, lessonRows } from "@/lib/schemas/program";
 import type { Question } from "@/lib/schemas/quiz";
 
 /* Settings */
@@ -52,12 +53,24 @@ function questionKey(question: Question): string {
   return `${question.menuId}|${question.questionId}`;
 }
 
+/** How many questions a track's exam gets when no plan says: about six for every ten items, from 5 to 40, the plan's own rule (plan.ts). */
+function questionsFor(items: number): number {
+  return Math.min(Math.max(Math.ceil(items * QUESTIONS_PER_ITEM), EXAM_QUESTIONS_MIN), EXAM_QUESTIONS_MOST);
+}
+
 /**
  * Builds the exams for a program. "questions" is every question code built
  * for the program's menus (gatherMaterial in lessons.ts). The pass mark
  * comes from the plan, and is 80 percent unless the manager changed it.
+ * "targets" is how many questions each track's exam gets, from the
+ * approved plan. Left out, the plan's own rule is used.
  */
-export function buildExams(lessons: readonly Lesson[], questions: readonly Question[], passThreshold: number = DEFAULT_PASS_THRESHOLD): ExamsResult {
+export function buildExams(
+  lessons: readonly Lesson[],
+  questions: readonly Question[],
+  passThreshold: number = DEFAULT_PASS_THRESHOLD,
+  targets: Readonly<Partial<Record<Track, number>>> = {},
+): ExamsResult {
   const exams: Exam[] = [];
   const leftOut: string[] = [];
 
@@ -82,7 +95,8 @@ export function buildExams(lessons: readonly Lesson[], questions: readonly Quest
       leftOut.push(`${TRACK_NAMES[track]} has no exam: the menus give ${available} questions, and an exam needs ${EXAM_QUESTIONS_MIN}.`);
       continue;
     }
-    const wanted = Math.min(Math.max(Math.round(items * QUESTIONS_PER_ITEM), EXAM_QUESTIONS_MIN), EXAM_QUESTIONS_MOST, available);
+    const target = Math.max(Math.trunc(targets[track] ?? questionsFor(items)), EXAM_QUESTIONS_MIN);
+    const wanted = Math.min(target, EXAM_QUESTIONS_MAX, available);
 
     // Each lesson's share by size, never more than it has. Whatever is still owed goes to the lessons with questions to spare.
     const shares = pools.map((entry) => Math.min(Math.floor((wanted * entry.items) / items), entry.pool.length));

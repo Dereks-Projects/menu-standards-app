@@ -73,6 +73,7 @@ Every save is a new version, written once and never overwritten. A save is refus
 *Verified live:* December 4, 2026, with Test Kitchen's plan approved as version 3.
 *To revisit in Phase 6:* the build counts above (one course card per item, and so on) change to match the lesson pattern (decision 81).
 *Changed December 13, 2026:* lessons replace course cards, and one quiz per lesson replaces one quiz per menu section (decision 91). The counts on the plan screen have not been changed yet.
+*Changed December 17, 2026:* the build takes its menus, its answers, its role play and exam numbers, and its pass mark from the approved plan (decision 99). The plan screen's wording is still to be corrected.
 
 **74. Quizzes, flashcards, and role play teach each menu's core facts, and code works out the answers.** The questions come from the reader's slots (decision 70), not from an AI guess. Derek's real questions set the standard:
 - Wines by the glass: the most expensive red, white, and sparkling by the glass; the difference between the two Chardonnays on the list; who produces our Pinot Noirs.
@@ -461,7 +462,34 @@ Not needed after all:
 - `allergen-lock.ts`. No builder can write an allergen: flashcards and role play have no place for one, the check stops any allergen or diet word, and a lesson's rows copy allergens from the reader by code (decision 11).
 
 *Why:* a card or a scenario built from what the lessons already teach cannot drift from them, and what code can build, code builds.
-*Recorded:* December 17, 2026. Tested offline on the real reads and the real lessons of December 16, with a stand-in for OpenAI. Not yet run with the real model.
+*Recorded:* December 17, 2026. Tested offline on the real reads and the real lessons of December 16, with a stand-in for OpenAI.
+*First real run:* December 17, 2026, on the six Bourbon Steak menus and the lessons of December 16. 311 flashcards (42 from a lesson's own line, 269 written by the AI), 24 of 24 role play scenarios, and exams of 40 food and 39 beverage questions, in 21 requests, for $0.28, in 106 seconds. Nothing was sent back for a second attempt. 12 house words waited on the manager. The writer did not know 5 words, all producer or brand names (MITSUBOSHI, Lupin Ranch, sonrisa platino rum, amnisia rosé vodka, sonrisa reserva rum), and wrote no card for them, as designed. The cards and scenarios themselves are still to be read for truth.
+
+**99. A build runs in saved steps, and a program is "unchecked" until the checker reads it.** Built on December 17, 2026.
+
+The build:
+- The Build screen is an outlet's third tab, after Upload menus and Plan, at `/admin/{group}/{outlet}/build`. It builds from the outlet's latest plan, and only when that plan is approved.
+- A build takes about nine minutes for six menus, too long for one request. It runs in steps, and each step is saved in private storage before the next begins: lessons and quizzes one menu at a time, in teaching order, then flashcards and role play, then the finish.
+- A saved step is never run or paid for twice. A build that stops, from a lost connection, a closed tab, or a locked device, is continued from the Build screen where it left off.
+- A step is saved only when every request it sent to OpenAI was answered. When OpenAI cannot be reached, the step fails, nothing is saved for it, and Try again runs it again. A lesson, card, or scenario that was answered and then stopped for truth or safety is left out and reported, and never costs the others (decisions 95 and 97).
+- The plan decides what is built: its menus, the manager's answers to the house words, the number of role play scenarios and exam questions for each track, and the pass mark (decision 68). Role play and the exam now round the way the plan does, so the program holds what the plan showed.
+- The finish builds the exams by code, checks the whole program against the rules in `src/lib/schemas/program.ts`, and saves it. A program that breaks a rule is not saved.
+- An outlet has one program. Each build saves its next version (decision 5): a new file that never overwrites an earlier one.
+- Each build leaves a report: what was made, what it cost, any lesson that stopped, everything left out with its reason, house words with no answer, and the style notes. The Build screen shows the newest report.
+
+The program's shape:
+- The status "building" becomes "unchecked": built and saved, and not yet read by the checker.
+- The checker's report is empty until the checker has run. A program with no report can never count as ready to share, and a program marked ready or shared with an open blocker is refused.
+- A program records up to 1,000 AI requests, up from 200, so a full build with its reads, its plan, and its second attempts always fits.
+
+Storage, under the outlet's folder in the private store (decision 20):
+- `programs/{programId}/v{n}.json`: one file for each version of the program.
+- `builds/{buildId}/`: the build's record, each saved step, and its report.
+- The index lists each program with its status and newest version. It is updated only after the program file is saved, so it never points at a version that is not there.
+
+*Why:* the product rule that nothing is shared until the checker's blockers are cleared has to hold before the checker exists. And a nine-minute job that loses everything on a dropped connection would not survive a live demo.
+*Not yet:* the plan screen still says "course cards" and "pre-shift notes" (decision 68). It is corrected with the screens, from the current copy of that screen's file. One menu's lessons are written in a single step, which suits the menus tested. A full wine list may need its lessons split across steps.
+*Recorded:* December 17, 2026. No program had been saved, so nothing stored changed. Tested offline on the real reads, with stand-ins for OpenAI and for storage. Not yet run on the live site.
 
 ---
 

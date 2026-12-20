@@ -4,7 +4,7 @@
  * The navigation bar at the top of every outlet screen (decision 77):
  * - a trail back to the command screen: Admin, then the outlet's name,
  * - tabs between the outlet's screens, in the order the work happens:
- *   Upload menus, then Plan.
+ *   Upload menus, then Plan, then Build.
  * The tab for the screen being shown is marked as the current page, for
  * screen readers as well as by sight, so no one has to copy and paste an
  * address to get around.
@@ -26,6 +26,7 @@ const ADMIN_PATH = "/admin";
 const OUTLET_SCREENS = [
   { screen: "upload", label: "Upload menus" },
   { screen: "plan", label: "Plan" },
+  { screen: "build", label: "Build" },
 ] as const;
 
 export type OutletScreen = (typeof OUTLET_SCREENS)[number]["screen"];

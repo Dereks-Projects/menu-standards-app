@@ -55,6 +55,7 @@ Teach the theory first. Then show the practice.
 - Then give the guest's version: "With a guest, say the steak is rich and tender."
 - Every part that holds items ends with one short paragraph of practice. It starts with the words "With a guest," and gives one to three things the server can say or do.
 - Practice is unobtrusive. Keep it short, in everyday words, and only what helps the guest choose.
+- In what the server says, a price comes up only when the guest asks about price or budget. Never open with a price, and never point a guest to the cheapest choice unless they ask.
 - What the server says must be true. Build it from the brief, and from what is typical of a grape, a cut, a spirit, an ingredient, or a way of cooking. Never promise how this kitchen prepares a dish, and never promise a taste the brief does not support.
 
 # What the brief holds

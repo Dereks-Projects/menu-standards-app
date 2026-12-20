@@ -276,14 +276,25 @@ Flashcards, role play, and the exam (decision 97).
 - [x] `src/lib/engine/exam.ts`: the exam for each track, built by code with no AI
 - [x] `src/lib/ai/prompts.ts`: the two new prompt names
 - [x] `scripts/preview-program.ts` and `scripts/preview-program.html`: build all three from the saved lessons and click through them, kept in `private/results/`
-- [ ] One real run, and Derek clicks through the page
+- [x] One real run, on December 17, 2026: 311 flashcards, 24 of 24 role play scenarios, and exams of 40 and 39 questions, for $0.28 in 106 seconds. Nothing stopped, and nothing was sent back for a second attempt
+- [ ] Read the real cards and scenarios for truth. It needs `private/results/program-preview.json` from that run
+- Logged, not fixed: the writer did not know 5 producer and brand names and wrote no card for them, as designed. They should become questions for the manager (decisions 87 and 97)
 
-### Chunk 2: build and save
-- [ ] `src/lib/engine/build.ts`: runs every builder and puts the program together from an approved plan
-- [ ] Program storage: saving and reading a built program in private storage
-- [ ] `src/lib/engine/versions.ts`: saves the program as version 1 (last save wins in version 1, stated in a comment)
-- [ ] `src/app/api/build/route.ts`: the Build button. Long-running. Add it to the prompt list in `next.config.ts`, so the builders' prompts are bundled on the live site
-- [ ] The plan screen's wording: it still promises "course cards" and "pre-shift notes" (decision 68)
+### Chunk 2: build and save (built December 17, 2026)
+The Build button, and a saved program (decision 99).
+- [x] `src/lib/engine/build.ts`: sets a build up from an approved plan, runs each step, and puts the program together
+- [x] `src/lib/engine/versions.ts`: stamps each save of a program as its next version (last save wins in version 1, stated in a comment)
+- [x] `src/lib/schemas/build-record.ts` and `build-steps.ts`: the shapes of a build's record, its saved steps, and its report
+- [x] `src/lib/storage/program-store.ts`: saves and reads program versions and build records in private storage, and records the program in the index
+- [x] `src/app/api/build/route.ts`: the build, one saved step at a time, so a build that stops can be continued and no step is paid for twice
+- [x] `src/app/admin/[group]/[outlet]/build/page.tsx` and `src/components/build/`: the Build screen, with each step's status and the build's report
+- [x] `src/components/outlet/OutletNav.tsx`: Build joins the tabs, after Plan (decision 77)
+- [x] `next.config.ts`: bundles the prompt files with the build route
+- [x] `src/lib/schemas/program.ts`: a built program is "unchecked" and carries no checker's report until the checker has run
+- [x] Role play and the exam take their numbers from the approved plan (`role-play.ts`, `write-role-play.ts`, `exam.ts`)
+- [x] A step is saved only when every request was answered (`ask-list.ts`, `write-lessons.ts`, `write-flashcards.ts`, `write-role-play.ts`)
+- [ ] One real build on the live site, with Test Kitchen
+- Moved to chunk 3: the plan screen's wording. It still says "course cards" and "pre-shift notes" (decision 68). It is corrected from the current copy of `src/components/plan/PlanView.tsx`, with a Build button on an approved plan
 
 ### Chunk 3: screens
 The Phase 7 list below, sorted into needed for Milestone 2 and can wait when the chunk starts.
@@ -296,6 +307,10 @@ Moved after the screens (decision 98).
   - To settle with Derek then: where style notes show in the finished app (decision 95)
 
 ### Can wait until after Milestone 2
+- [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
+- [ ] A very large menu's lessons, such as a full wine list, split across steps. Today one menu is one step, with 800 seconds to finish
+- [ ] One shared rule for matching a word to its printed form. `plan.ts`, `read.ts`, and `build.ts` each hold a copy
+- [ ] The command screen shows each outlet's program and its status (decision 63)
 - [ ] `content/foundations/glossary/`: universal terms the builders draw from. The builders ran without it
 - [ ] Code check that each trade word is explained before it is used (decision 82). It waits on the glossary
 - [ ] `src/lib/engine/service-match.ts`: attaches service library entries, no AI. The library itself is approved and ready
@@ -319,7 +334,7 @@ Moved after the screens (decision 98).
 One set of pages with two modes: your workspace (editable) and the manager link (read only).
 
 - [ ] `src/app/admin/[group]/[outlet]/page.tsx`: the program home
-- [ ] `src/components/outlet/OutletNav.tsx`: the program screens join the navigation bar's tabs (decision 77)
+- [ ] `src/components/outlet/OutletNav.tsx`: the program screens join the navigation bar's tabs (decision 77). Build joined on December 17, 2026
 - [ ] Navnotes: short notes on each screen saying what is happening and what to do next, attached to the navigation bar (decision 77)
 - [ ] `src/components/ui/`: shared building blocks (button, field, card, status badge), added once two screens need the same piece (decision 67)
 - [ ] `src/components/program/FormatTiles.tsx`: course, flashcards, role play, quizzes, exam, foundations

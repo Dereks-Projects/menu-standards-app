@@ -39,6 +39,7 @@
 
 import { AiStepError, askForJson } from "@/lib/ai/client";
 import { loadPrompt } from "@/lib/ai/prompts";
+import { inTurn, wasAnswered } from "@/lib/engine/ask-list";
 import {
   checkLessonList,
   checkLessonWriting,
@@ -71,6 +72,8 @@ export type LessonFailure = {
   readonly reason: string;
   /** The problems that sent the first attempt back. Empty when no answer reached the check. */
   readonly sentBack: readonly string[];
+  /** True when OpenAI could not be reached or is not set up, so nothing came back to check. Writing it again may work. */
+  readonly unreached: boolean;
 };
 
 /** The style misses left in a lesson that was kept (decision 95), each as a sentence for the Admin. */
@@ -116,6 +119,12 @@ export type WriteLessonsInput = {
   readonly menus: readonly Menu[];
   /** House words with the manager's answers from the plan. Without it, the reader's own record is used. */
   readonly houseWords?: readonly HouseWord[];
+  /**
+   * Identifiers already used in the program: every lesson, quiz, and part
+   * written so far. A build that writes one menu at a time (build.ts)
+   * passes these, so no identifier is ever used twice.
+   */
+  readonly takenIds?: readonly string[];
   /** Called with a short note as each step finishes, so a long run is not silent. */
   readonly onProgress?: (note: string) => void;
 };
@@ -123,24 +132,6 @@ export type WriteLessonsInput = {
 /** The reason a step failed, in words for the person running the build. */
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** Runs a job for each entry, a few at a time, and keeps the results in order. */
-async function inTurn<T, R>(entries: readonly T[], atOnce: number, job: (entry: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < entries.length) {
-      const index = next;
-      next += 1;
-      const entry = entries[index];
-      if (entry !== undefined) {
-        results[index] = await job(entry);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(atOnce, entries.length) }, () => worker()));
-  return results;
 }
 
 /** The lesson list for one menu: worked out by code when there is nothing to decide, otherwise proposed by the AI and checked. */
@@ -196,7 +187,7 @@ async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], 
       return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: held.kept.notes, sentBack: held.sentBack ?? [] };
     }
     const sections = layout.parts.flatMap((part) => (part.sectionName === null ? [] : [part.sectionName]));
-    return { failure: { sections, reason: reasonOf(error), sentBack: held.sentBack ?? [] } };
+    return { failure: { sections, reason: reasonOf(error), sentBack: held.sentBack ?? [], unreached: !wasAnswered(error) } };
   }
 }
 
@@ -209,7 +200,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
   const houseWords = input.houseWords ?? houseWordsOf(input.menus);
   const progress = input.onProgress ?? (() => undefined);
   const usage: AiUsage[] = [];
-  const usedIds = new Set<string>();
+  const usedIds = new Set<string>(input.takenIds ?? []);
   const lessons: Lesson[] = [];
   const quizzes: Quiz[] = [];
   const menus: MenuLessons[] = [];
@@ -229,7 +220,7 @@ export async function writeLessons(input: WriteLessonsInput): Promise<WriteLesso
       if (error instanceof AiStepError) {
         usage.push(...error.usage);
       }
-      failures.push({ sections: [], reason: `The lesson list could not be made. ${reasonOf(error)}`, sentBack: [] });
+      failures.push({ sections: [], reason: `The lesson list could not be made. ${reasonOf(error)}`, sentBack: [], unreached: !wasAnswered(error) });
     }
     const fileName = menu.sourceFile.fileName;
     progress(`${fileName}: ${layouts.length === 1 ? "1 lesson" : `${layouts.length} lessons`} to write`);

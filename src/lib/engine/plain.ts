@@ -7,7 +7,8 @@
  * file checks that it did, so the standard never rests on a prompt alone.
  *
  * What is checked here, for any text an AI step writes for staff:
- * - no sentence runs past 16 words,
+ * - no sentence runs past 32 words. This is a cap and not a target: the
+ *   writer is trusted to judge length (decision 101),
  * - no dashes join phrases,
  * - no allergen or diet claims. Allergens come only from the menus and the
  *   chef, and code copies them (decisions 11 and 49),
@@ -31,8 +32,8 @@
  * run to eight words, so counting each word of a name left no room to say
  * anything about two wines in one sentence.
  *
- * A lesson adds rules of its own on top of these, such as how many prices
- * one part may give. Those live with the lesson (src/lib/engine/lessons.ts).
+ * A lesson adds rules of its own on top of these, such as what an item's
+ * line may say. Those live with the lesson (src/lib/engine/lessons.ts).
  *
  * What is not checked yet: that each trade word is explained before it is
  * used. That check needs the glossary, which is not built.
@@ -45,8 +46,14 @@
  * AI.
  */
 
-/** The most words one sentence may hold. The approved lessons average 7 to 8 (decision 82). */
-export const SENTENCE_WORDS_MAX = 16;
+/**
+ * The most words one sentence may hold. A cap, not a target (decision 101).
+ * It was 16, and the lessons came out as strings of flat definitions. A
+ * sentence that teaches a word inside a thought about a dish or a wine
+ * needs room, so the cap now only catches a sentence that has lost its
+ * reader.
+ */
+export const SENTENCE_WORDS_MAX = 32;
 
 /** The most problems of one kind reported for one piece of text. */
 const MAX_PROBLEMS_EACH = 3;

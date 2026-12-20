@@ -517,6 +517,27 @@ The plan screen was corrected in the same batch (decision 68): it now says "Menu
 *Not yet:* the read-only links, AI scoring of role play, edits, the checker's flags, print styles, navnotes, and the command screen's program status.
 *Recorded:* December 20, 2026. Tested offline with the real Bourbon Steak lessons, flashcards, role play, and exams, in a real browser at phone and desktop width.
 
+**101. Lessons are written in a trainer's voice, and length is a cap, not a target.** Decided with Derek on December 20, 2026, after he read the first lessons on a real screen and found them badly written: a glossary, one flat sentence for each word.
+
+The cause was the writer's own rules (decisions 82 and 94): aim for 8 words a sentence, never pass 16, and explain each trade word in its own plain sentence, with "Pinot Noir is a grape." given as the pattern. The writer obeyed.
+
+The voice, in Derek's words: colloquial, always. The readers are smart, and they are blue collar. Most did not go to college. The writing has to be engaging, fun, and informative at once, which is harder for this reader, not easier.
+
+What changed:
+- The writer talks like the best trainer in the building at lineup. It says "we" and "our."
+- Every paragraph is about something we sell and why a guest would want it. A word is taught inside a sentence about the item, never in a flat sentence of its own.
+- A part tells the story of its items in an order that makes sense. With six items or fewer, each gets its moment. With more, they are grouped.
+- A price is part of the story: why a guest picks one glass over another. It goes inside a sentence that says something else. A part may give each item's price once, with two sentences to spare. Past that it is a price list, and a style miss.
+- Label and trade words a guest never needs go in one short note that starts "For us:".
+- The sentence limit is now 32 words, up from 16, and it is a cap: the writer is trusted to judge length. A paragraph's cap is 8 sentences, up from 6. Both remain style rules that never cost a lesson (decision 95).
+- After a part names a wine in full once, a shorter name is allowed in that part when no other item could be mistaken for it. Two wines from one winery are always named in full. The rows still show every full name.
+- The flashcard and role play instructions lost their 8-word target too.
+
+What did not change: every rule of truth and safety. Real prices only, names as the menu prints them, nothing invented about the restaurant, no allergen or diet claims, and no counting by the AI.
+
+*Why:* plain language was protected so hard that the teaching was written out of it. A reader who is bored learns nothing, however short the sentences are.
+*Recorded:* December 20, 2026. The checks were tested offline. The voice itself can only be judged on a real run, read on a real screen.
+
 ---
 
 ## Security and access

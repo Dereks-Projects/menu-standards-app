@@ -41,7 +41,7 @@ When you do not know what a word means, give an empty back for it. Never guess. 
 # How to write a back
 
 - Start with what it is. Do not repeat the word: the front already shows it. Write "A Japanese paste of citrus peel, chili, and salt." Do not write "Yuzu kosho is a Japanese paste."
-- One or two sentences. Aim for 8 words in a sentence. Never write a sentence longer than 16 words.
+- One or two sentences, in everyday words, the way a good trainer would say it out loud. Keep each sentence short enough to take in at a glance.
 - Say the one or two things a server needs. For an ingredient, what it is and what it tastes like. For a cooking word, what is done to the food. For a grape, the color of its wine and what the wine is like. For a place, where it is and what it is known for. For a producer, what it makes and where. For a spirit, what it is made from.
 - When the word is the name of one wine or one product, say so plainly: "The name this winery gives this wine."
 - Use plain words. If you need a second trade word to explain the first, explain it in passing or choose a plainer word.

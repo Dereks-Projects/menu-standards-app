@@ -68,7 +68,7 @@ Each point under mustSay is something a scorer can find in an answer, or see tha
 
 # How to write
 
-- Short sentences. Aim for 8 words. Never write a sentence longer than 16 words. An item's full name counts as one word.
+- Write what a good server would really say at the table: natural, warm, and short. It should sound like a person talking, never like a script or a definition.
 - Give brands, producers, and places their proper capital letters, even when the menu prints them in lowercase.
 - Give foreign words their correct accents.
 - Never use dashes of any kind to join phrases. Use a comma or start a new sentence.

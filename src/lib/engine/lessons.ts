@@ -30,7 +30,9 @@
  * rows already show each item's name and price, so the writing coaches and
  * does not recite. These are style rules: a miss is sent back once, and
  * after that the lesson is kept and the miss is listed (decision 95):
- * - A part gives a price in at most three of its sentences.
+ * - A part does not read like a price list. It may give each item's price
+ *   once, inside a sentence about the item, with room for the range
+ *   (decision 101).
  * - An item's line does not open with the item's name and gives no price.
  *
  * What code does so the writer has less to get wrong (decision 94):
@@ -91,13 +93,14 @@ const LESSON_SECTIONS_MAX = 8;
 const MAX_PROBLEMS = 12;
 
 /**
- * The most sentences in one part that may give a price (decision 94). Each
- * row already shows its price, and the first real lessons gave one in up to
- * 8 sentences of a part, which read like a price list. Three leaves room
- * for the top, the bottom, and where most of the others sit. Sentences are
- * counted, not prices, so "Most sit between $19 and $30" is one.
+ * How many sentences in one part may give a price, beyond one for each of
+ * its items (decisions 94 and 101). Price is part of why a guest chooses,
+ * so a part may give each item's price once, inside a sentence about the
+ * item. Two more leave room for the range and a comparison. Past that, a
+ * part reads like a price list. Sentences are counted, not prices, so "Most
+ * sit between $19 and $30" is one.
  */
-const PART_PRICE_SENTENCES_MAX = 3;
+const PART_PRICE_SENTENCES_SPARE = 2;
 
 /*
  * What the writer aims for in length (decision 95). Each is a style rule:
@@ -111,8 +114,8 @@ const TITLE_CHARACTERS_TARGET = 80;
 /** An item's plain line is one short sentence. */
 const LINE_CHARACTERS_TARGET = 160;
 
-/** A paragraph a server can take in at a glance. In the real lessons of December 15, 2026, 138 of 145 paragraphs were this short. */
-const PARAGRAPH_SENTENCES_TARGET = 6;
+/** A paragraph a server can take in at a glance. A cap, not a target: two to five sentences is usual (decision 101). */
+const PARAGRAPH_SENTENCES_TARGET = 8;
 
 const TRACKS: readonly Track[] = ["food", "beverage"];
 
@@ -812,7 +815,7 @@ export type WritingCheck =
  *   an item missing or written twice, text past what program.ts will hold.
  *   A lesson with one is never kept.
  * - Style misses are about how it reads: a long sentence, a long paragraph,
- *   a long title or line, a dash, a price in more than three sentences of
+ *   a long title or line, a dash, more priced sentences than the items of
  *   a part, an item's line that repeats the name or the price its row
  *   already shows (decision 94). The lesson is still put together and
  *   handed back as "kept", with each miss as a note.
@@ -876,10 +879,10 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
     });
     const sentences = entry.paragraphs.flatMap((paragraph) => countedSentences(paragraph, rules.names));
     const priced = sentences.filter((sentence) => pricesIn(sentence.text).length > 0).length;
-    if (priced > PART_PRICE_SENTENCES_MAX) {
-      const found = `Part ${number} gives a price in ${priced} sentences. Each row already shows its price.`;
-      const limit = `Give a price in at most ${PART_PRICE_SENTENCES_MAX} sentences of a part`;
-      styles.push(`${found} ${limit}, such as the highest, the lowest, and where most of the others sit.`);
+    const pricedMost = (layout.parts[number - 1]?.rows.length ?? 0) + PART_PRICE_SENTENCES_SPARE;
+    if (priced > pricedMost) {
+      const found = `Part ${number} gives a price in ${priced} sentences, which reads like a price list. Each row already shows its price.`;
+      styles.push(`${found} Give a price only inside a sentence that says something else about the item, in at most ${pricedMost} sentences here.`);
     }
   }
 

@@ -259,6 +259,13 @@ Changed December 17, 2026 (decision 98): the work now runs in four chunks to Mil
 - [x] `src/lib/ai/prompts/build-course.md`: six sentences to a paragraph, and words for a guest in quotation marks as their own sentence
 - [x] Run again on the real reads. Run December 16, 2026: 14 lessons, none stopped, 2 second attempts, $0.41, 424 seconds
 
+### Lesson writer: reopened for its voice (December 20, 2026)
+Derek read the lessons on a real screen and found them badly written: a glossary. The writer's instructions were rewritten around a trainer's voice, and the hard length limits became caps (decision 101).
+- [x] `src/lib/ai/prompts/build-course.md`: the voice, how to teach a part, prices inside the story, and the "For us:" note
+- [x] `src/lib/engine/plain.ts` and `lessons.ts`: a sentence's cap is 32 words, a paragraph's is 8 sentences, and a part may give each item's price once
+- [x] `src/lib/ai/prompts/build-flashcards.md` and `build-roleplay.md`: the 8-word target removed
+- [ ] One real build, read by Derek on the Program screen. Weak spots 2, 3, and 4 below should be gone
+
 ### Lesson writer: closed (December 17, 2026)
 No more tuning runs on the writer (decision 98). Four weak spots are logged here, for Derek to judge on real screens:
 1. Some guest lines lead with price: 5 of 32 in the last run, such as "For our least expensive glass, try the dry Italian sparkling wine."

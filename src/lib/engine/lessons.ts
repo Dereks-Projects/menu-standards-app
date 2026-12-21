@@ -13,9 +13,19 @@
  * 3. Lays out each lesson: the rows, the prices, the printed lines, the
  *    allergens and the star copied from the reader, the tools in their
  *    places, the check, and the quiz. No AI.
- * 4. Writes the brief the lesson writer works from, and checks what comes
- *    back against the plain standard (plain.ts), the rules below, and the
+ * 4. Writes the brief each writer works from, and checks what comes back
+ *    against the plain standard (plain.ts), the rules below, and the
  *    program's shape (program.ts) before a lesson exists.
+ *
+ * A lesson is written as two jobs (decision 102), because they need two
+ * different kinds of writing:
+ * - The item cards. Under each menu item: what it is, what the words
+ *   printed with it mean, and one thing to say to a guest. Crisp, and the
+ *   same shape every time.
+ * - The story. "Start here" and the sentences of each part: how the items
+ *   fit together and how to choose between them. It is written second,
+ *   with the cards in front of it, so every fact has one home and the
+ *   story never turns into a list of definitions.
  *
  * How a lesson is laid out:
  * - Each menu section in the lesson is one numbered part: its items as
@@ -33,7 +43,7 @@
  * - A part does not read like a price list. It may give each item's price
  *   once, inside a sentence about the item, with room for the range
  *   (decision 101).
- * - An item's line does not open with the item's name and gives no price.
+ * - An item's card does not open with the item's name and gives no price.
  *
  * What code does so the writer has less to get wrong (decision 94):
  * - Code counts, and the AI does not. The brief gives the writer every
@@ -76,7 +86,9 @@ import {
   PART_SOURCES_MAX,
   type Quiz,
   QuizSchema,
+  ROW_WORDS_TO_KNOW_MAX,
   ROW_PLAIN_LINE_MAX,
+  ROW_SAY_IT_MAX,
   START_HERE_PARAGRAPHS,
 } from "@/lib/schemas/program";
 import type { Question } from "@/lib/schemas/quiz";
@@ -111,8 +123,25 @@ const PART_PRICE_SENTENCES_SPARE = 2;
 /** A title or a heading fits one line on a phone. */
 const TITLE_CHARACTERS_TARGET = 80;
 
-/** An item's plain line is one short sentence. */
-const LINE_CHARACTERS_TARGET = 160;
+/** What an item is: one to three short sentences on its card (decision 102). */
+const WHAT_IT_IS_TARGET = 220;
+
+/** A card's note on the words printed with the item. */
+const WORDS_TO_KNOW_TARGET = 260;
+
+/** A card's line to say to a guest: one or two spoken sentences. */
+const SAY_IT_TARGET = 180;
+
+/**
+ * The paragraphs in a part that holds items (decision 102): up to three
+ * that teach, then the one that starts "With a guest,". The cards under
+ * the items hold what each item is, so the part stays short. A style rule.
+ */
+const PART_PARAGRAPHS_TARGET = 4;
+
+/** Quotation marks a writer may wrap around words meant to be spoken. The screen adds its own. */
+const QUOTES_AT_START = /^["\u201C\u201D]+/;
+const QUOTES_AT_END = /["\u201C\u201D]+$/;
 
 /** A paragraph a server can take in at a glance. A cap, not a target: two to five sentences is usual (decision 101). */
 const PARAGRAPH_SENTENCES_TARGET = 8;
@@ -326,7 +355,7 @@ export function checkLessonList(
 /** One thing an item is counted under: by "country", the value "France". */
 export type RowGroup = { readonly by: CountBy; readonly value: string };
 
-/** One menu item as its lesson will show it, with everything but the plain line, which the writer supplies. */
+/** One menu item as its lesson will show it, with everything but its card, which the card writer supplies. */
 export type RowLayout = {
   /** The number the brief uses for the item, counting from 1 across the lesson. */
   readonly number: number;
@@ -658,19 +687,81 @@ function countLines(rows: readonly RowLayout[]): string[] {
   return lines;
 }
 
+/* The briefs */
+
+/** The house words printed on this lesson's own items, as lines for a brief. Empty when the lesson has none. */
+function houseWordLines(layout: LessonLayout, houseWords: readonly HouseWord[]): string[] {
+  const taught = new Set(layout.parts.flatMap((part) => part.rows.map((row) => row.itemId)));
+  const termIds = new Set(allItems(layout.menu).flatMap((item) => (taught.has(item.itemId) ? item.termIds : [])));
+  const words = houseWords.filter((word) => word.menuId === layout.menu.menuId && termIds.has(word.termId));
+  const answered = words.filter((word) => word.answer !== null);
+  const open = words.filter((word) => word.answer === null);
+  const lines: string[] = [];
+  if (answered.length > 0) {
+    lines.push("", "HOUSE WORDS, with the manager's answer. Teach each one from its answer:");
+    answered.forEach((word) => lines.push(`- ${tidy(word.text)}: ${tidy(word.answer ?? "")}`));
+  }
+  if (open.length > 0) {
+    lines.push("", "HOUSE WORDS WITH NO ANSWER YET. Use the name as printed. Do not answer the open question, and do not guess:");
+    open.forEach((word) => lines.push(`- ${tidy(word.text)}. Open question: ${tidy(word.question)}`));
+  }
+  return lines;
+}
+
+/** One item the way a brief gives it: its number and name, what the menu prints, its price, and its facts. */
+function itemLines(row: RowLayout): string[] {
+  const lines = [`[${row.number}] ${row.name}`];
+  if (row.printed.name !== row.name) {
+    lines.push(`    Menu line, as printed: ${tidy(row.printed.name)}`);
+  }
+  if (row.printed.description.length > 0) {
+    lines.push(`    Printed under it: ${tidy(row.printed.description)}`);
+  }
+  lines.push(`    Price: ${row.price.length > 0 ? row.price : "none printed"}`);
+  row.facts.forEach((fact) => lines.push(`    ${fact}`));
+  return lines;
+}
+
 /**
- * Everything the lesson writer is given for one lesson. It is sent as data,
- * apart from the instructions, and holds only what the reader recorded and
- * what code worked out from it. The writer never sees the uploaded file
- * (decision 10).
+ * Everything the card writer is given for one lesson (decision 102): the
+ * items, part by part, and the house words. It is sent as data, apart from
+ * the instructions, and holds only what the reader recorded and what code
+ * worked out from it. No writer ever sees the uploaded file (decision 10).
  */
-export function writerBrief(layout: LessonLayout, houseWords: readonly HouseWord[]): string {
+export function cardBrief(layout: LessonLayout, houseWords: readonly HouseWord[]): string {
+  const rows = layout.parts.flatMap((part) => part.rows);
+  const lines = [
+    "ITEM CARDS",
+    `Menu: ${MENU_TYPE_LABELS[layout.menu.menuType]}`,
+    `Track: ${layout.track}`,
+    `Cards to write: ${rows.length}, one for each numbered item.`,
+  ];
+  for (const part of layout.parts) {
+    if (part.rows.length === 0) {
+      continue;
+    }
+    lines.push("", part.sectionName === null ? "ITEMS" : `ITEMS UNDER THE MENU HEADING, as printed: ${part.sectionName}`);
+    part.rows.forEach((row) => lines.push(...itemLines(row)));
+  }
+  lines.push(...houseWordLines(layout, houseWords));
+  return lines.join("\n");
+}
+
+/**
+ * Everything the story writer is given for one lesson: the parts with
+ * their items, each item's finished card, the practice after each part,
+ * the counts, the check, and the house words. The cards are there so the
+ * story never says again what a card already says (decision 102). Sent as
+ * data, like the card brief.
+ */
+export function storyBrief(layout: LessonLayout, houseWords: readonly HouseWord[], cards: ItemCards): string {
   const rows = layout.parts.flatMap((part) => part.rows);
   const lines = [
     "LESSON",
     `Menu: ${MENU_TYPE_LABELS[layout.menu.menuType]}`,
     `Track: ${layout.track}`,
-    `Parts to write: ${layout.parts.length}. Items to write a line for: ${rows.length}.`,
+    `Parts to write: ${layout.parts.length}. Items in the lesson: ${rows.length}.`,
+    "Each item's card is already written. The page shows it under the item's name. It is given here so you never repeat it.",
   ];
 
   layout.parts.forEach((part, index) => {
@@ -684,15 +775,17 @@ export function writerBrief(layout: LessonLayout, houseWords: readonly HouseWord
       lines.push(`Items in this part: ${part.rows.length}`);
     }
     for (const row of part.rows) {
-      lines.push(`[${row.number}] ${row.name}`);
-      if (row.printed.name !== row.name) {
-        lines.push(`    Menu line, as printed: ${tidy(row.printed.name)}`);
+      lines.push(...itemLines(row));
+      const card = cards.get(row.number);
+      if (card !== undefined) {
+        lines.push(`    Card, what it is: ${card.whatItIs}`);
+        if (card.wordsToKnow.length > 0) {
+          lines.push(`    Card, the words printed with it: ${card.wordsToKnow}`);
+        }
+        if (card.sayIt.length > 0) {
+          lines.push(`    Card, what to say: ${card.sayIt}`);
+        }
       }
-      if (row.printed.description.length > 0) {
-        lines.push(`    Printed under it: ${tidy(row.printed.description)}`);
-      }
-      lines.push(`    Price: ${row.price.length > 0 ? row.price : "none printed"}`);
-      row.facts.forEach((fact) => lines.push(`    ${fact}`));
     }
     if (part.tool !== null) {
       const [head, ...details] = toolBrief(part.tool);
@@ -708,34 +801,11 @@ export function writerBrief(layout: LessonLayout, houseWords: readonly HouseWord
     lines.push(`- ${tidy(question.prompt)} Answer: ${tidy(question.options[question.answer] ?? "")}`);
   }
 
-  // Only the house words printed on this lesson's own items.
-  const taught = new Set(rows.map((row) => row.itemId));
-  const termIds = new Set(allItems(layout.menu).flatMap((item) => (taught.has(item.itemId) ? item.termIds : [])));
-  const words = houseWords.filter((word) => word.menuId === layout.menu.menuId && termIds.has(word.termId));
-  const answered = words.filter((word) => word.answer !== null);
-  const open = words.filter((word) => word.answer === null);
-  if (answered.length > 0) {
-    lines.push("", "HOUSE WORDS, with the manager's answer. Teach each one from its answer:");
-    answered.forEach((word) => lines.push(`- ${tidy(word.text)}: ${tidy(word.answer ?? "")}`));
-  }
-  if (open.length > 0) {
-    lines.push("", "HOUSE WORDS WITH NO ANSWER YET. Use the name as printed. Do not answer the open question, and do not guess:");
-    open.forEach((word) => lines.push(`- ${tidy(word.text)}. Open question: ${tidy(word.question)}`));
-  }
+  lines.push(...houseWordLines(layout, houseWords));
   return lines.join("\n");
 }
 
-/* What the lesson writer returns */
-
-/** The answer shape sent to OpenAI: every field required, no limits. */
-export const LessonWritingSchema = z.object({
-  title: z.string(),
-  startHere: z.array(z.string()),
-  parts: z.array(z.object({ part: z.number(), heading: z.string(), paragraphs: z.array(z.string()) })),
-  lines: z.array(z.object({ item: z.number(), line: z.string() })),
-});
-
-export type LessonWriting = z.infer<typeof LessonWritingSchema>;
+/* What the writers return, and the checks on it */
 
 /** The one entry for each number, or the reason there is not exactly one. */
 function byNumber<T>(entries: readonly T[], numberOf: (entry: T) => number, total: number, noun: string, problems: string[]): Map<number, T> {
@@ -760,13 +830,13 @@ function byNumber<T>(entries: readonly T[], numberOf: (entry: T) => number, tota
   return found;
 }
 
-/** "The line for item 4 opens" or "The lines for items 1, 2, and 5 open". */
-function linesNamed(numbers: readonly number[], one: string, many: string): string {
+/** "The card for item 4 opens" or "The cards for items 1, 2, and 5 open". */
+function cardsNamed(numbers: readonly number[], one: string, many: string): string {
   const inOrder = [...numbers].sort((a, b) => a - b);
-  return inOrder.length === 1 ? `The line for item ${inOrder[0] ?? 0} ${one}` : `The lines for items ${listed(inOrder.map(String))} ${many}`;
+  return inOrder.length === 1 ? `The card for item ${inOrder[0] ?? 0} ${one}` : `The cards for items ${listed(inOrder.map(String))} ${many}`;
 }
 
-/** The item names the writer was given: the items in the lesson, and the items named on its practice cards. */
+/** The item names the writers were given: the items in the lesson, and the items named on its practice cards. */
 function namesGiven(layout: LessonLayout): string[] {
   const onCards = (tool: PracticeTool): string[] => {
     switch (tool.kind) {
@@ -791,6 +861,146 @@ function namesGiven(layout: LessonLayout): string[] {
 }
 
 /**
+ * Sorts what the plain standard and the length rules find into stop
+ * problems and style misses (decision 95). Shared by the card check and
+ * the story check, so one rule reads the same in both.
+ */
+function problemSorter(layout: LessonLayout) {
+  const stops: string[] = [];
+  const styles: string[] = [];
+  const rules = { allowedPrices: layout.prices, names: nameFinder(namesGiven(layout)) };
+  return {
+    stops,
+    styles,
+    rules,
+    plain(text: string, where: string): void {
+      for (const problem of plainProblems(text, where, rules)) {
+        (problem.kind === "stop" ? stops : styles).push(problem.text);
+      }
+    },
+    /** Past the writer's target is a style miss. Past what program.ts will hold is a stop problem. */
+    tooLong(text: string, where: string, target: number, most: number): void {
+      if (text.length > most) {
+        stops.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
+      } else if (text.length > target) {
+        styles.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
+      }
+    },
+  };
+}
+
+/* The item cards */
+
+/** The card writer's answer shape, as sent to OpenAI: every field required, no limits. */
+export const CardWritingSchema = z.object({
+  cards: z.array(z.object({ item: z.number(), whatItIs: z.string(), wordsToKnow: z.string(), sayIt: z.string() })),
+});
+
+export type CardWriting = z.infer<typeof CardWritingSchema>;
+
+/** The card under one menu item (decision 102), as program.ts stores it on the item's row. */
+export type ItemCard = {
+  /** What the item is. Stored as the row's plain line. */
+  readonly whatItIs: string;
+  /** The words printed with the item, explained. Empty when none needs it. */
+  readonly wordsToKnow: string;
+  /** One thing to say to a guest, without quotation marks. Empty when the writer did not know the item. */
+  readonly sayIt: string;
+};
+
+/** Every item's card, under the number the brief gives the item. */
+export type ItemCards = ReadonlyMap<number, ItemCard>;
+
+/** Cards that are true, safe, and complete but miss a style rule, with each miss as a note for the Admin (decision 95). */
+export type KeptCards = { readonly cards: ItemCards; readonly notes: readonly string[] };
+
+/** What the card check found. It reads the way WritingCheck does, below. */
+export type CardCheck =
+  | { readonly ok: true; readonly value: ItemCards }
+  | { readonly ok: false; readonly problems: string[]; readonly kept: KeptCards | null };
+
+/** Words meant to be spoken arrive without quotation marks, because the screen adds them. Any the writer wrapped around the line are removed. */
+function unquoted(text: string): string {
+  return tidy(tidy(text).replace(QUOTES_AT_START, "").replace(QUOTES_AT_END, ""));
+}
+
+/**
+ * Checks what the card writer returned (decision 102).
+ *
+ * - Stop problems: an item with no card or two, a card that does not say
+ *   what the item is, a price the menu does not print, an allergen claim,
+ *   an address, or text past what program.ts will hold. Cards with one are
+ *   never kept.
+ * - Style misses: a long sentence or a long line, a dash, a card that
+ *   opens with the item's name, and a card that gives a price. The row
+ *   already shows the name and the price (decision 94).
+ *
+ * The note on the printed words and the line to say may be empty. The
+ * writer is told to leave one empty rather than guess.
+ */
+export function checkCardWriting(layout: LessonLayout, answer: CardWriting): CardCheck {
+  const { stops, styles, plain, tooLong } = problemSorter(layout);
+  const rows = layout.parts.flatMap((part) => part.rows);
+  const written = byNumber(answer.cards, (entry) => entry.item, rows.length, "Item", stops);
+  const names = new Map(rows.map((row) => [row.number, folded(row.name)]));
+  const cards = new Map<number, ItemCard>();
+  const opensWithName: number[] = [];
+  const givesPrice: number[] = [];
+
+  for (const [number, entry] of written) {
+    const card: ItemCard = { whatItIs: tidy(entry.whatItIs), wordsToKnow: tidy(entry.wordsToKnow), sayIt: unquoted(entry.sayIt) };
+    cards.set(number, card);
+
+    plain(card.whatItIs, `Item ${number}, what it is`);
+    tooLong(card.whatItIs, `Item ${number}, what it is`, WHAT_IT_IS_TARGET, ROW_PLAIN_LINE_MAX);
+    if (card.wordsToKnow.length > 0) {
+      plain(card.wordsToKnow, `Item ${number}, words to know`);
+      tooLong(card.wordsToKnow, `Item ${number}, words to know`, WORDS_TO_KNOW_TARGET, ROW_WORDS_TO_KNOW_MAX);
+    }
+    if (card.sayIt.length > 0) {
+      plain(card.sayIt, `Item ${number}, what to say`);
+      tooLong(card.sayIt, `Item ${number}, what to say`, SAY_IT_TARGET, ROW_SAY_IT_MAX);
+    }
+
+    const name = names.get(number) ?? "";
+    if (name.length > 0 && folded(card.whatItIs).startsWith(name)) {
+      opensWithName.push(number);
+    }
+    if ([card.whatItIs, card.wordsToKnow, card.sayIt].some((text) => pricesIn(text).length > 0)) {
+      givesPrice.push(number);
+    }
+  }
+  // One miss for each rule, naming every card that breaks it and listed first, so a lesson with many items still fits one corrected attempt.
+  const cardRules: string[] = [];
+  if (opensWithName.length > 0) {
+    cardRules.push(`${cardsNamed(opensWithName, "opens", "open")} with the item's name. The row already shows the name. Start with what the item is.`);
+  }
+  if (givesPrice.length > 0) {
+    cardRules.push(`${cardsNamed(givesPrice, "gives", "give")} a price. The row already shows the price. Leave it out of the card.`);
+  }
+  styles.unshift(...cardRules);
+
+  if (stops.length > 0) {
+    return { ok: false, problems: [...stops, ...styles].slice(0, MAX_PROBLEMS), kept: null };
+  }
+  if (styles.length > 0) {
+    return { ok: false, problems: styles.slice(0, MAX_PROBLEMS), kept: { cards, notes: styles } };
+  }
+  return { ok: true, value: cards };
+}
+
+/* The story */
+
+/** The story writer's answer shape, as sent to OpenAI: every field required, no limits. */
+export const LessonWritingSchema = z.object({
+  title: z.string(),
+  startHere: z.array(z.string()),
+  parts: z.array(z.object({ part: z.number(), heading: z.string(), paragraphs: z.array(z.string()) })),
+});
+
+export type LessonWriting = z.infer<typeof LessonWritingSchema>;
+
+/**
  * A lesson whose writing is true, safe, and complete but misses a style
  * rule, with each miss as a note for the Admin (decision 95).
  */
@@ -807,40 +1017,25 @@ export type WritingCheck =
   | { readonly ok: false; readonly problems: string[]; readonly kept: KeptLesson | null };
 
 /**
- * Checks what the lesson writer returned and puts the lesson together.
+ * Checks what the story writer returned and puts the lesson together from
+ * it, the layout, and the item cards that were already checked.
  *
  * Two kinds of problem (decision 95, and the top of plain.ts):
  * - Stop problems are about truth, safety, and the lesson being whole: a
- *   price the brief does not give, an allergen claim, an address, a part or
- *   an item missing or written twice, text past what program.ts will hold.
- *   A lesson with one is never kept.
- * - Style misses are about how it reads: a long sentence, a long paragraph,
- *   a long title or line, a dash, more priced sentences than the items of
- *   a part, an item's line that repeats the name or the price its row
- *   already shows (decision 94). The lesson is still put together and
- *   handed back as "kept", with each miss as a note.
+ *   price the brief does not give, an allergen claim, an address, a part
+ *   missing or written twice, text past what program.ts will hold. A
+ *   lesson with one is never kept.
+ * - Style misses are about how it reads: a long sentence, a long
+ *   paragraph, a long title, too many paragraphs in a part, a dash, and
+ *   more priced sentences than the items of a part (decisions 94 and
+ *   101). The lesson is still put together and handed back as "kept",
+ *   with each miss as a note.
  *
  * Every problem goes back to the writer for one corrected attempt, stop
  * problems first.
  */
-export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting): WritingCheck {
-  const stops: string[] = [];
-  const styles: string[] = [];
-  const rules = { allowedPrices: layout.prices, names: nameFinder(namesGiven(layout)) };
-  const rows = layout.parts.flatMap((part) => part.rows);
-  const plain = (text: string, where: string) => {
-    for (const problem of plainProblems(text, where, rules)) {
-      (problem.kind === "stop" ? stops : styles).push(problem.text);
-    }
-  };
-  // Past the writer's target is a style miss. Past what program.ts will hold is a stop problem.
-  const tooLong = (text: string, where: string, target: number, most: number) => {
-    if (text.length > most) {
-      stops.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
-    } else if (text.length > target) {
-      styles.push(`${where} is ${text.length} characters. Keep it to ${target}.`);
-    }
-  };
+export function checkLessonWriting(layout: LessonLayout, cards: ItemCards, answer: LessonWriting): WritingCheck {
+  const { stops, styles, rules, plain, tooLong } = problemSorter(layout);
   const tooManySentences = (paragraph: string, where: string) => {
     const total = countedSentences(paragraph, rules.names).length;
     if (paragraph.length > LESSON_PARAGRAPH_MAX) {
@@ -871,6 +1066,9 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
     tooLong(heading, `Part ${number}, heading`, TITLE_CHARACTERS_TARGET, LESSON_TITLE_MAX);
     if (entry.paragraphs.length < 1 || entry.paragraphs.length > PART_PARAGRAPHS_MAX) {
       stops.push(`Part ${number} has ${entry.paragraphs.length} paragraphs. Write 1 to ${PART_PARAGRAPHS_MAX}.`);
+    } else if (entry.paragraphs.length > PART_PARAGRAPHS_TARGET) {
+      const found = `Part ${number} has ${entry.paragraphs.length} paragraphs. Keep a part to ${PART_PARAGRAPHS_TARGET}`;
+      styles.push(`${found}: up to ${PART_PARAGRAPHS_TARGET - 1} that teach, then the one that starts "With a guest,". The cards under the items hold the rest.`);
     }
     entry.paragraphs.map(tidy).forEach((paragraph, index) => {
       const where = `Part ${number}, paragraph ${index + 1}`;
@@ -886,33 +1084,11 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
     }
   }
 
-  const lines = byNumber(answer.lines, (entry) => entry.item, rows.length, "Item", stops);
-  const names = new Map(rows.map((row) => [row.number, folded(row.name)]));
-  const opensWithName: number[] = [];
-  const givesPrice: number[] = [];
-  for (const [number, entry] of lines) {
-    const line = tidy(entry.line);
-    plain(line, `The line for item ${number}`);
-    tooLong(line, `The line for item ${number}`, LINE_CHARACTERS_TARGET, ROW_PLAIN_LINE_MAX);
-    const name = names.get(number) ?? "";
-    if (name.length > 0 && folded(line).startsWith(name)) {
-      opensWithName.push(number);
-    }
-    if (pricesIn(line).length > 0) {
-      givesPrice.push(number);
-    }
+  // The cards were checked on their own. A card missing here is a fault in the caller, never in the story.
+  const missing = layout.parts.flatMap((part) => part.rows).filter((row) => cards.get(row.number) === undefined);
+  if (missing.length > 0) {
+    stops.push(`No card was written for ${missing.length === 1 ? "item" : "items"} ${listed(missing.map((row) => String(row.number)))}.`);
   }
-  // One miss for each rule, naming every line that breaks it and listed first, so a lesson with many items still fits one corrected attempt.
-  const lineRules: string[] = [];
-  if (opensWithName.length > 0) {
-    const which = linesNamed(opensWithName, "opens", "open");
-    lineRules.push(`${which} with the item's name. The row already shows the name. Start with what the item is.`);
-  }
-  if (givesPrice.length > 0) {
-    const which = linesNamed(givesPrice, "gives", "give");
-    lineRules.push(`${which} a price. The row already shows the price. Leave it out of the line.`);
-  }
-  styles.unshift(...lineRules);
 
   if (stops.length > 0) {
     return { ok: false, problems: [...stops, ...styles].slice(0, MAX_PROBLEMS), kept: null };
@@ -932,18 +1108,23 @@ export function checkLessonWriting(layout: LessonLayout, answer: LessonWriting):
         partId: part.partId,
         heading: tidy(entry?.heading ?? ""),
         paragraphs: (entry?.paragraphs ?? []).map(tidy),
-        rows: part.rows.map((row) => ({
-          menuId: row.menuId,
-          sectionId: row.sectionId,
-          itemId: row.itemId,
-          track: row.track,
-          name: row.name,
-          plainLine: tidy(lines.get(row.number)?.line ?? ""),
-          price: row.price,
-          printed: row.printed,
-          allergens: row.allergens,
-          consumerAdvisory: row.consumerAdvisory,
-        })),
+        rows: part.rows.map((row) => {
+          const card = cards.get(row.number);
+          return {
+            menuId: row.menuId,
+            sectionId: row.sectionId,
+            itemId: row.itemId,
+            track: row.track,
+            name: row.name,
+            plainLine: card?.whatItIs ?? "",
+            wordsToKnow: card?.wordsToKnow ?? "",
+            sayIt: card?.sayIt ?? "",
+            price: row.price,
+            printed: row.printed,
+            allergens: row.allergens,
+            consumerAdvisory: row.consumerAdvisory,
+          };
+        }),
         tool: part.tool,
         sources: sources.slice(0, PART_SOURCES_MAX),
       };

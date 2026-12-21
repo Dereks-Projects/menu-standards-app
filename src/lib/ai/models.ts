@@ -11,6 +11,20 @@
  * Reasoning effort: GPT-6.1 Sol and GPT-6 Astra think before every answer
  * and accept low, medium, high, xhigh, or max. Neither accepts "none."
  *
+ * Each job gets the model and the effort that fit it (decision 102). Money
+ * goes where the thinking is:
+ * - "lesson_story" is the hard writing: how a part of the menu fits
+ *   together, told so a server wants to read it. It runs at high effort.
+ * - "item_cards" is recall in a fixed shape: what an item is and what the
+ *   words on it mean. It runs at low effort, on the same model, because a
+ *   card states facts a guest may be told. GPT-6 Luna costs a twentieth as
+ *   much and has not been tested on wine and kitchen terms. Moving the
+ *   cards to it is a one-line change here, to make only after its cards
+ *   have been read against the menus.
+ * - GPT-6 Astra costs five times what Sol does. It is held for the
+ *   checker, and is the next step up for the story if Sol at high effort
+ *   reads flat.
+ *
  * Prices are OpenAI's published list prices in US dollars per million
  * tokens, as of September 29, 2026 (developers.openai.com/api/docs/pricing).
  * Reasoning is billed as output. Costs worked out from these prices are
@@ -55,6 +69,8 @@ export const STEP_SETTINGS: Readonly<Record<AiStep, StepSettings>> = {
   reader: { model: "gpt-6.1-sol", effort: "high", maxOutputTokens: 64_000 },
   planner: { model: "gpt-6.1-sol", effort: "medium", maxOutputTokens: 16_000 },
   builder: { model: "gpt-6.1-sol", effort: "medium", maxOutputTokens: 64_000 },
+  item_cards: { model: "gpt-6.1-sol", effort: "low", maxOutputTokens: 32_000 },
+  lesson_story: { model: "gpt-6.1-sol", effort: "high", maxOutputTokens: 64_000 },
   checker: { model: "gpt-6-astra", effort: "high", maxOutputTokens: 32_000 },
   role_play: { model: "gpt-6-luna", effort: "medium", maxOutputTokens: 2_000 },
 };

@@ -538,6 +538,39 @@ What did not change: every rule of truth and safety. Real prices only, names as 
 *Why:* plain language was protected so hard that the teaching was written out of it. A reader who is bored learns nothing, however short the sentences are.
 *Recorded:* December 20, 2026. The checks were tested offline. The voice itself can only be judged on a real run, read on a real screen.
 
+**102. A lesson is written as two jobs: the item cards, then the story.** Decided with Derek on December 20, 2026.
+
+Derek's diagnosis: one instruction and one request wrote the whole lesson, so the opening paragraphs and the item lines came out in the same voice, and the paragraphs filled up with a definition for every word on every label. His direction: break it up, give each section its own style, use the model and the reasoning that fit each job, and spend the most where the thinking is.
+
+The rule underneath: every fact has one home.
+
+The item card. Each item's row now holds a card with three pieces, in a shape Derek approved:
+- What it is: one to three short, factual sentences. For a wine, which word is the grape and which is the place.
+- Words to know: the words printed with the item that a new server may not know, each explained. This is for us. Empty when nothing needs it.
+- Say it: one thing a good server would say about the item at the table, in spoken English. The screen adds the quotation marks. Empty when the writer does not know the item, so it never guesses.
+
+The story. "Start here" and each part's paragraphs now do the one thing a card cannot: show how the items fit together and how to choose between them. The writer is told to work out the idea that organizes a group before writing, never to define a word a card already explains, and to keep a part to four paragraphs: up to three that teach, then "With a guest,", which is now about choosing between the items.
+
+How it is built:
+- Two requests for each lesson. The cards are written and checked first. The story is written second with every card in its brief, so it never repeats one.
+- Three instruction files: `build-cards.md`, `build-course.md` (the story), and `build-lesson-base.md`, the rules on truth and wording both share, written once.
+- Each job has its own line in `src/lib/ai/models.ts`. The story runs on GPT-6.1 Sol at high effort. The cards run on the same model at low effort.
+- `program.ts`: a row keeps `plainLine` (what it is) and gains `wordsToKnow` and `sayIt`. Both default to empty, so a program built before this still opens, and the lesson screen shows its rows as before.
+- Each job is checked on its own (`checkCardWriting`, `checkLessonWriting`). Decision 95 holds for both: a stop problem keeps nothing, a style miss is sent back once and then kept with a note. When the cards stop, no story is paid for.
+- Four lessons are written at once, up from three, because each lesson is now two requests.
+
+What I chose not to do, and why:
+- The cards were not moved to GPT-6 Luna, which costs a twentieth as much. A card states facts a guest may be told, and Luna has not been tested on wine and kitchen terms. It is a one-line change once its cards have been read against the menus.
+- The story was not moved to GPT-6 Astra, which costs five times what Sol does. It is the next step if Sol at high effort still reads flat.
+- On the screen the middle piece is titled "Words to know", not "On the label", because a steak and a cocktail have no label. Derek can change the title.
+
+What it costs: about twice the requests for lessons, and a longer build. A six-menu build was about 40 cents for lessons before this.
+
+What did not change: every rule of truth and safety, the voice of decision 101, the prices rule, and what code lays out and counts.
+
+*Why:* a writer asked to do two kinds of writing at once does both in the flatter one.
+*Recorded:* December 20, 2026. The checks, the two-pass writer, and the screen were tested offline. The writing itself can only be judged on a real build.
+
 ---
 
 ## Security and access

@@ -14,10 +14,14 @@
  * On the live site, this folder must be bundled with every route that uses
  * it. That is set in next.config.ts (outputFileTracingIncludes), for the
  * read route, the plan route, and the build route. The builders' prompts
- * (build-lesson-list, build-course, build-flashcards, and build-roleplay)
- * are used by the build route, and by the test commands
+ * (build-lesson-list, build-cards, build-course, build-flashcards, and
+ * build-roleplay) are used by the build route, and by the test commands
  * (scripts/preview-lessons.ts and scripts/preview-program.ts). A new route
  * that loads a prompt must be added to that list.
+ *
+ * A lesson is written as two jobs, the item cards and the story, each with
+ * its own file. Both end with the same rules on truth and wording, kept
+ * once in build-lesson-base.md and joined with composePrompt (decision 102).
  *
  * Server only.
  */
@@ -37,6 +41,8 @@ export const PROMPT_NAMES = [
   "read-other",
   "plan",
   "build-lesson-list",
+  "build-lesson-base",
+  "build-cards",
   "build-course",
   "build-flashcards",
   "build-roleplay",

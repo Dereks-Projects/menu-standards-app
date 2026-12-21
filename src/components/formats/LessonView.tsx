@@ -12,8 +12,11 @@
  * 4. The lesson's quiz, folded shut until it is opened.
  * 5. The way on to the next lesson.
  *
- * A menu item shows its name, one plain line, and its price. Opening it
- * shows the menu line exactly as printed, typos included (decision 50).
+ * A menu item shows its name, its price, and its card (decision 102):
+ * what it is, the words printed with it that are worth knowing, and one
+ * thing to say to a guest. A program built before the item card has only
+ * the first of those, and shows it as a plain line. Opening an item shows
+ * the menu line exactly as printed, typos included (decision 50).
  * A star marks an item the menu marks as raw or undercooked (decision 51).
  * Allergens are not shown on this screen: the reader records only what a
  * menu prints, which is never the whole picture, and how to show them is
@@ -83,7 +86,28 @@ export function LessonView({ lesson, quiz, next, homePath }: LessonViewProps) {
                             </span>
                           )}
                         </span>
-                        <span className={styles.rowLine}>{row.plainLine}</span>
+                        {row.wordsToKnow === "" && row.sayIt === "" ? (
+                          <span className={styles.rowLine}>{row.plainLine}</span>
+                        ) : (
+                          <span className={styles.card}>
+                            <span className={styles.cardPiece}>
+                              <span className={styles.cardTag}>What it is</span>
+                              {row.plainLine}
+                            </span>
+                            {row.wordsToKnow !== "" && (
+                              <span className={styles.cardPiece}>
+                                <span className={styles.cardTag}>Words to know</span>
+                                {row.wordsToKnow}
+                              </span>
+                            )}
+                            {row.sayIt !== "" && (
+                              <span className={styles.cardPiece}>
+                                <span className={styles.cardTag}>Say it</span>
+                                <span className={styles.cardSay}>&ldquo;{row.sayIt}&rdquo;</span>
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </span>
                       {row.price !== "" && <span className={styles.rowPrice}>{row.price}</span>}
                     </summary>

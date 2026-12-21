@@ -19,8 +19,9 @@
  * - The checker's report, the version history, and the cost of the build.
  *
  * Who makes what:
- * - The builders (AI) write sentences only: a lesson's paragraphs, each
- *   row's plain line, the flashcards, and the role play.
+ * - The builders (AI) write sentences only: a lesson's paragraphs, the
+ *   card on each row (what it is, the printed words explained, and what to
+ *   say), the flashcards, and the role play.
  * - Code builds every practice tool and every question from the menu's own
  *   facts (practice.ts and quiz.ts, decision 74). Code also copies each
  *   row's name, price, printed line, allergens, and raw or undercooked mark
@@ -123,8 +124,14 @@ export const PART_SOURCES_MAX = 24;
  */
 export const ROW_NAME_MAX = 450;
 
-/** The most characters in the plain line on a row. */
+/** The most characters in the plain line on a row: what the item is. */
 export const ROW_PLAIN_LINE_MAX = 320;
+
+/** The most characters in a row's note on the words printed with the item. */
+export const ROW_WORDS_TO_KNOW_MAX = 400;
+
+/** The most characters in a row's line to say to a guest. */
+export const ROW_SAY_IT_MAX = 320;
 
 /** The most flashcards and role play scenarios one program holds. */
 export const FLASHCARDS_MAX = 600;
@@ -221,7 +228,8 @@ function repeatedQuestions(questions: readonly Question[], path: (string | numbe
 /* Lessons */
 
 /**
- * One menu item in a lesson: its name, a plain line, and its price. A tap
+ * One menu item in a lesson: its name, its price, and its card (decision
+ * 102): what it is, the printed words explained, and what to say. A tap
  * opens the menu line as printed (decision 81).
  */
 export const ItemRowSchema = z.object({
@@ -233,8 +241,21 @@ export const ItemRowSchema = z.object({
   track: TrackSchema,
   /** A wine's teaching name (decision 73). Anything else as the menu prints it. Set by code. */
   name: shortText(ROW_NAME_MAX),
-  /** What it is, in one plain sentence. Written by the lesson writer to the plain standard (decision 82). */
+  /** What it is, in plain words. Written by the card writer to the plain standard (decisions 82 and 102). */
   plainLine: shortText(ROW_PLAIN_LINE_MAX),
+  /**
+   * The words printed with the item that a new server may not know, each
+   * explained (decision 102). Empty when no word needs it, and in a
+   * program built before the item card.
+   */
+  wordsToKnow: optionalText(ROW_WORDS_TO_KNOW_MAX).default(""),
+  /**
+   * One thing to say to a guest about the item, in a server's own words and
+   * without quotation marks, which the screen adds (decision 102). Empty
+   * when the writer did not know the item, and in a program built before
+   * the item card.
+   */
+  sayIt: optionalText(ROW_SAY_IT_MAX).default(""),
   /** The price as a guest would read it, such as "$48". Set by code. Empty when the menu prints none. */
   price: optionalText(PRINTED_PRICE_MAX),
   /** The menu line exactly as printed, typos included (decision 50). Copied by code. */

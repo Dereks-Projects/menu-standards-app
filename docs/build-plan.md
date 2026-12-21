@@ -264,7 +264,13 @@ Derek read the lessons on a real screen and found them badly written: a glossary
 - [x] `src/lib/ai/prompts/build-course.md`: the voice, how to teach a part, prices inside the story, and the "For us:" note
 - [x] `src/lib/engine/plain.ts` and `lessons.ts`: a sentence's cap is 32 words, a paragraph's is 8 sentences, and a part may give each item's price once
 - [x] `src/lib/ai/prompts/build-flashcards.md` and `build-roleplay.md`: the 8-word target removed
+- [x] The lesson writer split in two (decision 102): `build-cards.md` writes the card under each item, `build-course.md` writes the story, and `build-lesson-base.md` holds the rules both share
+- [x] `src/lib/ai/models.ts` and `src/lib/schemas/common.ts`: a model line for each job. Story at high effort, cards at low
+- [x] `src/lib/schemas/program.ts`, `lessons.ts`, `write-lessons.ts`: the card's fields, a check for each job, and two requests for each lesson
+- [x] `src/components/formats/LessonView.tsx` and `Formats.module.css`: the card on the lesson screen
 - [ ] One real build, read by Derek on the Program screen. Weak spots 2, 3, and 4 below should be gone
+- [ ] To watch on that build: how long a menu's lessons take, now that each lesson is two requests. A build step may run 800 seconds
+- [ ] To try after the cards have been read against the menus: GPT-6 Luna for the cards, to cut their cost
 
 ### Lesson writer: closed (December 17, 2026)
 No more tuning runs on the writer (decision 98). Four weak spots are logged here, for Derek to judge on real screens:

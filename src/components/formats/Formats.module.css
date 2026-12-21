@@ -120,6 +120,42 @@
   color: var(--color-text-muted);
 }
 
+/*
+ * The item card (decision 102): up to three short pieces under the name,
+ * each with a small tag above it. Spans, because the card sits inside the
+ * row's summary, which may hold only inline content.
+ */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.cardPiece {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.cardTag {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Words to say out loud stand apart from words to read. */
+.cardSay {
+  padding-left: var(--space-3);
+  font-style: italic;
+  border-left: 2px solid var(--color-accent);
+}
+
 /* A short price sits beside the name. A long one, such as a list of sizes, drops to its own line and wraps. */
 .rowPrice {
   max-width: 100%;

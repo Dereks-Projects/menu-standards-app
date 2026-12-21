@@ -7,9 +7,15 @@
  *
  * 1. The lesson list: which sections of a menu belong in one lesson
  *    (build-lesson-list.md). Skipped when there is nothing to decide.
- * 2. The sentences of each lesson: "Start here", the teaching in each part,
- *    and one plain line for each item (build-course.md). One request for
- *    each lesson.
+ * 2. The sentences of each lesson, as two jobs with their own instructions
+ *    and their own model settings (decision 102, src/lib/ai/models.ts):
+ *    a. The item cards (build-cards.md): under each item, what it is, the
+ *       printed words explained, and one thing to say to a guest.
+ *    b. The story (build-course.md): "Start here" and the teaching in each
+ *       part. It is written second, with the cards in its brief, so it
+ *       never repeats them.
+ *    Both jobs share one set of rules on truth and wording
+ *    (build-lesson-base.md). That is two requests for each lesson.
  *
  * Every answer is checked in code before it is used, and a failed check
  * earns one corrected attempt (decision 42). What happens after that
@@ -38,14 +44,19 @@
  */
 
 import { AiStepError, askForJson } from "@/lib/ai/client";
-import { loadPrompt } from "@/lib/ai/prompts";
+import { composePrompt, loadPrompt } from "@/lib/ai/prompts";
 import { inTurn, wasAnswered } from "@/lib/engine/ask-list";
 import {
+  cardBrief,
+  CardWritingSchema,
+  checkCardWriting,
   checkLessonList,
   checkLessonWriting,
   gatherMaterial,
   type HouseWord,
   houseWordsOf,
+  type ItemCards,
+  type KeptCards,
   type KeptLesson,
   layOutLessons,
   type LessonLayout,
@@ -56,14 +67,20 @@ import {
   type MenuMaterial,
   obviousLessonList,
   quizFor,
-  writerBrief,
+  storyBrief,
 } from "@/lib/engine/lessons";
 import type { AiUsage } from "@/lib/schemas/common";
 import type { Menu } from "@/lib/schemas/menu";
 import type { Lesson, Quiz } from "@/lib/schemas/program";
 
-/** How many lessons are written at the same time. Enough to be quick, few enough to stay inside OpenAI's rate limits. */
-const LESSONS_AT_ONCE = 3;
+/**
+ * How many lessons are written at the same time. Enough to be quick, few
+ * enough to stay inside OpenAI's rate limits. It was 3 when a lesson was
+ * one request. A lesson is now two, one after the other, and the second
+ * thinks harder (decision 102), so one more keeps a large menu's lessons
+ * inside the time a build step is allowed (src/app/api/build/route.ts).
+ */
+const LESSONS_AT_ONCE = 4;
 
 /** A lesson, or a whole menu's lesson list, that could not be made. */
 export type LessonFailure = {
@@ -156,19 +173,30 @@ type Written =
   | { readonly lesson: Lesson; readonly quiz: Quiz; readonly notes: readonly string[]; readonly sentBack: readonly string[] }
   | { readonly failure: LessonFailure };
 
-async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], usage: AiUsage[]): Promise<Written> {
+/** The cards for one lesson, or why they could not be written. */
+type WrittenCards =
+  | { readonly cards: ItemCards; readonly notes: readonly string[]; readonly sentBack: readonly string[] }
+  | { readonly failure: LessonFailure };
+
+/** The menu headings a lesson teaches, as printed, for a failure's report. */
+function sectionsOf(layout: LessonLayout): string[] {
+  return layout.parts.flatMap((part) => (part.sectionName === null ? [] : [part.sectionName]));
+}
+
+/** The first job: the card under each item (decision 102). */
+async function writeCards(layout: LessonLayout, houseWords: readonly HouseWord[], usage: AiUsage[]): Promise<WrittenCards> {
   // What the check below finds, held in an object so it can fill them in: the newest attempt whose only
   // problems were style misses, and the problems that sent the first attempt back.
-  const held: { kept: KeptLesson | null; sentBack: readonly string[] | null } = { kept: null, sentBack: null };
+  const held: { kept: KeptCards | null; sentBack: readonly string[] | null } = { kept: null, sentBack: null };
   try {
     const answer = await askForJson({
-      step: "builder",
-      instructions: await loadPrompt("build-course"),
-      content: [{ kind: "text", text: writerBrief(layout, houseWords) }],
-      answerShape: LessonWritingSchema,
-      answerName: "lesson_writing",
+      step: "item_cards",
+      instructions: await composePrompt(["build-cards", "build-lesson-base"]),
+      content: [{ kind: "text", text: cardBrief(layout, houseWords) }],
+      answerShape: CardWritingSchema,
+      answerName: "item_cards",
       check: (writing) => {
-        const result = checkLessonWriting(layout, writing);
+        const result = checkCardWriting(layout, writing);
         if (!result.ok) {
           held.sentBack ??= result.problems;
           held.kept = result.kept ?? held.kept;
@@ -177,17 +205,57 @@ async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], 
       },
     });
     usage.push(...answer.usage);
-    return { lesson: answer.value, quiz: quizFor(layout), notes: [], sentBack: held.sentBack ?? [] };
+    return { cards: answer.value, notes: [], sentBack: held.sentBack ?? [] };
+  } catch (error) {
+    if (error instanceof AiStepError) {
+      usage.push(...error.usage);
+    }
+    // Cards that are true, safe, and whole are kept with their style misses listed, never thrown away (decision 95).
+    if (held.kept !== null) {
+      return { cards: held.kept.cards, notes: held.kept.notes, sentBack: held.sentBack ?? [] };
+    }
+    const reason = `The item cards could not be written. ${reasonOf(error)}`;
+    return { failure: { sections: sectionsOf(layout), reason, sentBack: held.sentBack ?? [], unreached: !wasAnswered(error) } };
+  }
+}
+
+/** One lesson: its cards first, then its story, written with the cards in hand. */
+async function writeOne(layout: LessonLayout, houseWords: readonly HouseWord[], usage: AiUsage[]): Promise<Written> {
+  const carded = await writeCards(layout, houseWords, usage);
+  if ("failure" in carded) {
+    return carded;
+  }
+  const held: { kept: KeptLesson | null; sentBack: readonly string[] | null } = { kept: null, sentBack: null };
+  // What the Admin is told covers both jobs: the cards' notes first, then the story's.
+  const notes = (story: readonly string[]) => [...carded.notes, ...story];
+  const sentBack = () => [...carded.sentBack, ...(held.sentBack ?? [])];
+  try {
+    const answer = await askForJson({
+      step: "lesson_story",
+      instructions: await composePrompt(["build-course", "build-lesson-base"]),
+      content: [{ kind: "text", text: storyBrief(layout, houseWords, carded.cards) }],
+      answerShape: LessonWritingSchema,
+      answerName: "lesson_writing",
+      check: (writing) => {
+        const result = checkLessonWriting(layout, carded.cards, writing);
+        if (!result.ok) {
+          held.sentBack ??= result.problems;
+          held.kept = result.kept ?? held.kept;
+        }
+        return result;
+      },
+    });
+    usage.push(...answer.usage);
+    return { lesson: answer.value, quiz: quizFor(layout), notes: notes([]), sentBack: sentBack() };
   } catch (error) {
     if (error instanceof AiStepError) {
       usage.push(...error.usage);
     }
     // A lesson that is true, safe, and whole is kept with its style misses listed, never thrown away (decision 95).
     if (held.kept !== null) {
-      return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: held.kept.notes, sentBack: held.sentBack ?? [] };
+      return { lesson: held.kept.lesson, quiz: quizFor(layout), notes: notes(held.kept.notes), sentBack: sentBack() };
     }
-    const sections = layout.parts.flatMap((part) => (part.sectionName === null ? [] : [part.sectionName]));
-    return { failure: { sections, reason: reasonOf(error), sentBack: held.sentBack ?? [], unreached: !wasAnswered(error) } };
+    return { failure: { sections: sectionsOf(layout), reason: reasonOf(error), sentBack: sentBack(), unreached: !wasAnswered(error) } };
   }
 }
 

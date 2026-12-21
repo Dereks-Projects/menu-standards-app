@@ -136,7 +136,14 @@ export const VersionStampSchema = z.object({
   note: optionalText(200).default(""),
 });
 
-export const AiStepSchema = z.enum(["reader", "planner", "builder", "checker", "role_play"]);
+/**
+ * The jobs an AI model is asked to do. Each has its own model and effort
+ * in src/lib/ai/models.ts. A lesson is written as two jobs (decision 102):
+ * "item_cards" writes the card under each menu item, and "lesson_story"
+ * writes the sentences around them. "builder" covers the rest of the
+ * build: the lesson list, the flashcards, and the role play.
+ */
+export const AiStepSchema = z.enum(["reader", "planner", "builder", "item_cards", "lesson_story", "checker", "role_play"]);
 
 /** One AI request, recorded so the dashboard can show cost per build. */
 export const AiUsageSchema = z.object({

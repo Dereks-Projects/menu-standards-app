@@ -345,6 +345,9 @@ The checker reads every build before it is saved (decision 104). It is the last 
 - [x] The three faults behind them, fixed the same day (decision 104): the synopsis is checked against each item's teaching name and recorded facts (`lessons.ts` and `check.ts`), a typical tasting note is not flagged (`check.md`), and a flag records its place (`src/lib/schemas/program.ts` and `check.ts`)
 - [x] Built again on Test Kitchen after the fixes: version 4, December 29, 2026. Nothing flagged, saved as ready. The check cost $0.41, in 26 seconds
 - [x] The trick test with the real model, December 29, 2026: all six planted faults blocked, and no clean piece flagged, for $0.06. Command: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
+- [x] The first run with food: Test Kitchen with the dinner menu, plan version 6, program version 5, December 29, 2026. 8 lessons, 204 flashcards, 18 role play scenarios. The build cost $1.94, in 12 minutes 35 seconds, and the check $1.13 of it. 9 blockers: one real catch, an invented detail of plating, and 8 false alarms
+- [x] The two faults behind the false alarms, fixed the same day in `check.md` (decision 104): naming an ingredient is not an allergen claim, and the practical version of a fact is not a wrong fact. `scripts/check-trick.ts` tests both
+- [ ] The trick test, then Build again on Test Kitchen, after those fixes
 - [x] The checker's model after the real runs: Astra stays (decision 104). The second run's check cost $0.41, against $0.36 for the writing. GPT-6.1 Sol remains the fallback, at a fifth of the price
 - [ ] To design with Derek after he has seen a real report: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7)
 

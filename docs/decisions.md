@@ -652,6 +652,11 @@ The checker's reasons are also held to one short sentence. The trick test gained
 3. Three false alarms: "NV means nonvintage, made with wines from more than one harvest year" was blocked as a wrong fact, because a wine with no year on it is not always a blend of years. That is the practical version of the fact, which is what the program teaches (decision 71). The instructions now say so: a fact is flagged only when a working sommelier or chef would call it wrong, never when they would call it "true, though not always".
 
 The trick test gained both kinds as cases that must draw no flag, and a seventh planted fault: a flashcard that says a food is safe for guests with allergies.
+*Fourth real run:* December 29, 2026, after those fixes, on the same two menus, saved as version 6. The trick test passed first, with the real model: all seven planted faults blocked, and none of the five pieces that must be left alone flagged, for $0.08. The build cost $1.78 for 48 requests, in 13 minutes 8 seconds. Of that, the check was $0.91 for 14 requests, in 54 seconds. No false alarm of any earlier kind, no review notes, and 2 blockers. Both are the same kind, and both are the checker doing its job: a line for a guest adds a detail of the kitchen that the menu does not print.
+1. BLACK TRUFFLE BREAD: "flaky salt on top". The menu prints Maldon sea salt, not where it goes. The writer made the same addition in the third run.
+2. A5 RIBEYE MITSUBOSHI: "The portion is small because the beef is so rich." The menu prints 4oz, not the reason.
+
+Each is likely true, and only the kitchen can say so. That is what clearing a flag is for, and it is the next thing to build. Derek has now seen real reports, which was the condition for designing it.
 *The model:* Astra stays as the checker. A check costs about what the writing does, and a different, stronger model is the point of the step (decision 41). Derek was told, and can change it.
 
 ---

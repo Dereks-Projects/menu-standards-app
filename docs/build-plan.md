@@ -347,9 +347,9 @@ The checker reads every build before it is saved (decision 104). It is the last 
 - [x] The trick test with the real model, December 29, 2026: all six planted faults blocked, and no clean piece flagged, for $0.06. Command: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
 - [x] The first run with food: Test Kitchen with the dinner menu, plan version 6, program version 5, December 29, 2026. 8 lessons, 204 flashcards, 18 role play scenarios. The build cost $1.94, in 12 minutes 35 seconds, and the check $1.13 of it. 9 blockers: one real catch, an invented detail of plating, and 8 false alarms
 - [x] The two faults behind the false alarms, fixed the same day in `check.md` (decision 104): naming an ingredient is not an allergen claim, and the practical version of a fact is not a wrong fact. `scripts/check-trick.ts` tests both
-- [ ] The trick test, then Build again on Test Kitchen, after those fixes
+- [x] The trick test, then Build again on Test Kitchen, after those fixes: December 29, 2026. The trick test passed, seven of seven. Program version 6: the check cost $0.91, in 54 seconds, with no false alarm. 2 blockers, both real: a line for a guest adds a detail of the kitchen that the menu does not print
 - [x] The checker's model after the real runs: Astra stays (decision 104). The second run's check cost $0.41, against $0.36 for the writing. GPT-6.1 Sol remains the fallback, at a fifth of the price
-- [ ] To design with Derek after he has seen a real report: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7)
+- [ ] Next, to settle with Derek before any code: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7). He has now seen four real reports. See `docs/handoff.md`
 
 ### Can wait until after Milestone 2
 - [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
@@ -398,7 +398,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] `src/app/api/program/` routes: save edits, clear flags
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits
 - [ ] Print styles: pre-shift card, weekly sheet, study guide, flashcard sheet, menu cheat sheet, each stamped with outlet, version, and date
-- [ ] **Milestone 2:** one complete program for one outlet (the demo)
+- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Waiting on Derek's click-through, and on its 2 blockers, which cannot be cleared on screen yet
 
 ---
 

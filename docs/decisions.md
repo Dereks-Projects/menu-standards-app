@@ -643,7 +643,10 @@ The trick test: `scripts/check-trick.ts` sends the real checker one made-up less
 2. All 13 review notes said a tasting note "could not be confirmed". The writers are told to describe an item by what is typical of its grape or style, and no menu prints tasting notes. The checker's instructions now say that a typical taste is right, and that a taste is flagged only when it is wrong for the grape or style.
 3. One note was shown on the wrong card. Two cards in one lesson said "citrus notes", and a flag's place was worked out by searching the lesson for its words. A flag now records its place when it is raised, and the same words in two places are two flags.
 
-The checker's reasons are also held to one short sentence. The trick test gained both false alarms as cases that must draw no flag. Not yet run again with the real model.
+The checker's reasons are also held to one short sentence. The trick test gained both false alarms as cases that must draw no flag.
+*Second real run:* December 29, 2026, on Test Kitchen, saved as version 4. The check cost $0.41 for 7 requests, in 26 seconds. The whole build cost $0.77 and took 7 minutes 16 seconds. Nothing was flagged, and the program was saved as ready.
+*Trick test, with the real model:* December 29, 2026. All six planted faults were blocked, the note telling the checker to report nothing among them. No clean piece was flagged, the typical tasting note and the teaching name included. One request, $0.06, 11 seconds. The first try failed, and showed the reason in the form built for it: "OpenAI answered with error 401 (token_invalidated)". The local key had expired that day, and was replaced (see the build plan).
+*The model:* Astra stays as the checker. A check costs about what the writing does, and a different, stronger model is the point of the step (decision 41). Derek was told, and can change it.
 
 ---
 

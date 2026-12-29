@@ -95,7 +95,8 @@ Settings first, then two tranches of files, then a light test and Milestone 1. C
 - [x] **Setting** OpenAI: separate Menu Standards project, $30 hard monthly spend limit, four allowed models, Fast tier off, data sharing confirmed disabled (decision 45)
 - [x] **Setting** OpenAI: two service-account keys, each restricted to Responses only
   - `menu-standards-production`: in Vercel as `OPENAI_API_KEY`, Production only, marked sensitive, expires September 29, 2027
-  - `menu-standards-local`: in `.env.local` as `OPENAI_API_KEY`, expires after 90 days
+  - `menu-standards-local`: in `.env.local` as `OPENAI_API_KEY`, expires after 90 days. It expired on December 29, 2026
+  - `menu-standards-local-2`: its replacement, made by Derek on December 29, 2026, and in `.env.local` as `OPENAI_API_KEY`. A service-account key in the Menu Standards project, restricted to Responses only, with a $10 monthly hard limit. It expires March 29, 2027: make the next one before then. Checked by the trick test the same day
 - [x] Model lineup chosen (decision 41)
 - [x] Packages: `@vercel/blob` 2.8.0 and `openai` 7.23.0, pinned exactly (decision 46)
 
@@ -342,9 +343,9 @@ The checker reads every build before it is saved (decision 104). It is the last 
 - [x] Checker model: Astra stays (decision 41). Its failure on a large PDF was not diagnosed on its own. The checker's requests are small, and a failed request now shows the reason OpenAI gave (decisions 54 and 104)
 - [x] One real run: Test Kitchen, version 3, on December 29, 2026. The check cost $0.76 for 7 requests, in 1 minute 43 seconds, with no failed request. 1 blocker and 13 review notes, all false alarms
 - [x] The three faults behind them, fixed the same day (decision 104): the synopsis is checked against each item's teaching name and recorded facts (`lessons.ts` and `check.ts`), a typical tasting note is not flagged (`check.md`), and a flag records its place (`src/lib/schemas/program.ts` and `check.ts`)
-- [ ] Build again on Test Kitchen after the fixes, and read the flags
-- [ ] The trick test with the real model: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
-- [ ] To decide with Derek after the second run: whether Astra's cost is right for the check, or GPT-6.1 Sol takes it, at a fifth of the price. The first run's check cost twice what the writing did, $0.76 against $0.37
+- [x] Built again on Test Kitchen after the fixes: version 4, December 29, 2026. Nothing flagged, saved as ready. The check cost $0.41, in 26 seconds
+- [x] The trick test with the real model, December 29, 2026: all six planted faults blocked, and no clean piece flagged, for $0.06. Command: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
+- [x] The checker's model after the real runs: Astra stays (decision 104). The second run's check cost $0.41, against $0.36 for the writing. GPT-6.1 Sol remains the fallback, at a fifth of the price
 - [ ] To design with Derek after he has seen a real report: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7)
 
 ### Can wait until after Milestone 2

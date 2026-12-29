@@ -1,9 +1,11 @@
 /*
  * Location: menu-standards-app/src/app/api/program/flags/route.ts
  *
- * Clears and reopens the checker's flags on an outlet's program
- * (decision 105). The Program screen sends one request for every press of
- * Save: the program version it shows, and one change for each flag.
+ * Settles the checker's flags on an outlet's program: clears a flag whose
+ * words are right, opens one again (decision 105), and replaces words
+ * that are wrong with the house's own (decision 106). The Program screen
+ * sends one request for every press of Save: the program version it
+ * shows, and one change for each flag.
  *
  * Only the Admin can reach this (decision 88). There are no accounts: the
  * pass below is a door and a cost control, not authentication. The read
@@ -22,6 +24,10 @@
  *    expects, and is of a kind a person may confirm
  *    (src/lib/engine/flags.ts). Nothing the screen says about a flag is
  *    trusted: only its identifier is read, and the rest is looked up.
+ * 7. New words for a fix are cleaned and checked by code: no allergen or
+ *    diet claim, no web address, email address, or phone number, and no
+ *    longer than their place holds. They are stored and shown as text.
+ *    The checker does not read them: they are the house's own words.
  *
  * A save is a new version of the program and never overwrites one
  * (decision 5). Storage refuses to write a version number that already
@@ -53,8 +59,8 @@ export const maxDuration = 60;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
 
-/** Room for a change to every flag a report can hold, at about 90 characters each. */
-const MAX_BODY_CHARACTERS = 40_000;
+/** Room for a change to every flag a report can hold, at about 90 characters each, and for a few dozen fixes of a paragraph each. */
+const MAX_BODY_CHARACTERS = 100_000;
 
 const RequestSchema = z.strictObject({
   groupSlug: SlugSchema,

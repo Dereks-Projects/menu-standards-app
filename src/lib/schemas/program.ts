@@ -44,8 +44,8 @@
  * - service notes must come from the service library,
  * - the checker's flags travel with the program, so nothing is shared
  *   before they are cleared,
- * - a cleared flag says whose word cleared it and when, and an open flag
- *   says neither (decision 105),
+ * - a flag that is cleared or fixed says whose word closed it and when,
+ *   and an open flag says neither (decisions 105 and 106),
  * - a program the checker has not read yet says so: it is "unchecked", it
  *   carries no report, and it can never count as ready to share
  *   (decision 99).
@@ -173,10 +173,11 @@ const PRINTED_PRICE_MAX = 120;
  * Marks anything changed after the build, and whose word the change is:
  * "manager edited", or "chef confirmed" for allergens (decision 5). In
  * version 1 the Admin makes every change (decision 88), so this records
- * who gave the answer, not who typed it.
+ * who gave the answer, not who typed it: the chef, the manager, or the
+ * Admin himself (decision 106).
  */
 export const EditStampSchema = z.object({
-  editedBy: z.enum(["manager", "chef"]),
+  editedBy: z.enum(["admin", "manager", "chef"]),
   editedAt: IsoDateTimeSchema,
 });
 
@@ -459,11 +460,11 @@ export const ServiceNoteSchema = z.object({
 /* The checker */
 
 /**
- * Whose word cleared a flag (decision 105). In version 1 only the Admin
- * clears a flag, on his own screens (decision 88), and this records who
- * told him the words are right: the chef, the manager, or the Admin
- * himself. When those levels can act for themselves, the field reads the
- * same way.
+ * Whose word closed a flag (decisions 105 and 106). In version 1 only the
+ * Admin settles a flag, on his own screens (decision 88), and this records
+ * who told him the words are right, or gave him the right ones: the chef,
+ * the manager, or the Admin himself. When those levels can act for
+ * themselves, the field reads the same way.
  */
 export const FlagClearedBySchema = z.enum(["admin", "manager", "chef"]);
 
@@ -481,7 +482,13 @@ export const CheckFlagSchema = z.object({
   place: optionalText(200).default(""),
   flaggedText: shortText(400),
   reason: shortText(300),
-  status: z.enum(["open", "cleared"]).default("open"),
+  /**
+   * Open until a person settles it. "cleared": the flagged words were
+   * confirmed right, and stand (decision 105). "fixed": the words were
+   * wrong and were replaced with the house's own (decision 106). The flag
+   * keeps the words it was raised on, as the record of what was changed.
+   */
+  status: z.enum(["open", "cleared", "fixed"]).default("open"),
   clearedBy: FlagClearedBySchema.nullable().default(null),
   clearedAt: IsoDateTimeSchema.nullable().default(null),
 });
@@ -573,16 +580,16 @@ function programProblems(program: ProgramShape): Problem[] {
     need(!hasOpenBlocker(program.checkReport), ["status"], "A program with an open blocker is not ready and is not shared.");
   }
 
-  // A flag is cleared by naming it, so each has its own name. A cleared flag carries its trail (decision 105).
+  // A flag is settled by naming it, so each has its own name. A flag that is cleared or fixed carries its trail (decisions 105 and 106).
   const flagIds = new Set<string>();
   (program.checkReport?.flags ?? []).forEach((flag, flagIndex) => {
     const at = ["checkReport", "flags", flagIndex];
     need(!repeated(flagIds, flag.flagId), [...at, "flagId"], "Every flag has its own identifier.");
-    const isCleared = flag.status === "cleared";
+    const isClosed = flag.status !== "open";
     need(
-      (flag.clearedBy !== null) === isCleared && (flag.clearedAt !== null) === isCleared,
+      (flag.clearedBy !== null) === isClosed && (flag.clearedAt !== null) === isClosed,
       [...at, "status"],
-      "A cleared flag says whose word cleared it and when. An open flag says neither.",
+      "A flag that is cleared or fixed says whose word closed it and when. An open flag says neither.",
     );
   });
   need(new Set(program.tracks).size === program.tracks.length, ["tracks"], "Each track is listed once.");

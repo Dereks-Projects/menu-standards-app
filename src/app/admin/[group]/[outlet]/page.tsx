@@ -15,10 +15,11 @@
  * words, and why. A flag's words were written from an uploaded menu, so
  * they are only ever shown as text.
  *
- * Flags are cleared here (decision 105), in
- * src/components/program/FlagsPanel.tsx. This page works out everything
- * the panel shows: where each flag is, and whether a person's word can
- * clear it. The panel only collects the choices, and
+ * Flags are settled here, in src/components/program/FlagsPanel.tsx:
+ * cleared when their words are right (decision 105), and fixed when they
+ * are wrong (decision 106). This page works out everything the panel
+ * shows: where each flag is, whether a person's word can clear it, and
+ * the words a fix would replace. The panel only collects the choices, and
  * src/app/api/program/flags/route.ts checks them again and saves.
  *
  * Only the Admin sees these screens in version 1 (decision 88). The
@@ -31,7 +32,8 @@ import Link from "next/link";
 
 import { type FlagRow, FlagsPanel } from "@/components/program/FlagsPanel";
 import { ProgramFrame, ProgramMissing } from "@/components/program/ProgramFrame";
-import { canConfirm, flagPlace, isUnreadFlag, openBlockers, openReviews } from "@/lib/engine/check";
+import { canConfirm, flagPiece, flagPlace, isUnreadFlag, openBlockers, openReviews } from "@/lib/engine/check";
+import { fixLimit, isPointList } from "@/lib/engine/flags";
 import type { Track } from "@/lib/schemas/common";
 import { type CheckFlag, currentVersion, lessonRows, type Program } from "@/lib/schemas/program";
 import { loadProgram, openOutlet, type OutletParams } from "@/lib/tenants/open-outlet";
@@ -74,20 +76,27 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
   const checked = program.checkReport;
   const blockers = checked === null ? [] : openBlockers(checked.flags);
   const reviews = checked === null ? [] : openReviews(checked.flags);
-  const cleared = checked === null ? [] : checked.flags.filter((flag) => flag.status === "cleared");
+  // Flags a person has settled: cleared as right, or fixed with new words.
+  const cleared = checked === null ? [] : checked.flags.filter((flag) => flag.status !== "open");
   const notes = plural(reviews.length, "review note", "review notes");
   const checkerLead =
     blockers.length > 0
-      ? `${plural(blockers.length, "blocker", "blockers")} and ${notes}. No link to this program can be shared while a blocker is open. When the words in a flag are right, choose who confirmed them and press Save. When they are wrong, build again.`
+      ? `${plural(blockers.length, "blocker", "blockers")} and ${notes}. No link to this program can be shared while a blocker is open. When the words in a flag are right, choose who confirmed them. When they are wrong, fix them. Then press Save.`
       : reviews.length > 0
         ? `Nothing blocks sharing. ${notes} to look at. A review note stops nothing.`
         : cleared.length > 0
-          ? "Nothing blocks sharing. Every flag the checker raised has been cleared."
+          ? "Nothing blocks sharing. Every flag the checker raised has been cleared or fixed."
           : "The checker read this program and found nothing to flag.";
 
-  /** One flag as the panel shows it. Whether it can be confirmed is decided here, on the server, and again by the route. */
+  /**
+   * One flag as the panel shows it. Whether it can be confirmed, and the
+   * words a fix would replace, are worked out here, on the server, and
+   * again by the route.
+   */
   const toRow = (flag: CheckFlag): FlagRow => {
     const place = flagPlace(program, flag);
+    // A flag that was cleared as right keeps its words. It is opened again before they can be changed.
+    const piece = flag.status === "cleared" ? null : flagPiece(program, flag);
     return {
       flagId: flag.flagId,
       severity: flag.severity,
@@ -96,7 +105,11 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
       words: isUnreadFlag(flag) ? null : flag.flaggedText,
       reason: flag.reason,
       canConfirm: canConfirm(flag),
-      cleared: flag.status === "cleared" && flag.clearedBy !== null && flag.clearedAt !== null ? { by: flag.clearedBy, at: flag.clearedAt } : null,
+      fix: piece === null ? null : { text: piece.text, max: fixLimit(piece.slot), points: isPointList(piece.slot), piece: piece.key },
+      cleared:
+        flag.status !== "open" && flag.clearedBy !== null && flag.clearedAt !== null
+          ? { by: flag.clearedBy, at: flag.clearedAt, fixed: flag.status === "fixed" }
+          : null,
     };
   };
 

@@ -154,6 +154,21 @@ export function numbersIn(text: string): number[] {
   return (text.match(/\d[\d,]*(?:\.\d{1,2})?/g) ?? []).map((found) => Number(found.replace(/,/g, ""))).filter(Number.isFinite);
 }
 
+/**
+ * True when text mentions allergens or diets. Staff never read such a
+ * claim in writing, whoever wrote it: an AI step, or a person fixing a
+ * flagged line (decision 106). Allergens come only from the menus and the
+ * chef, and code copies them (decisions 11 and 49).
+ */
+export function claimsAllergenOrDiet(text: string): boolean {
+  return ALLERGEN_PATTERN.test(text);
+}
+
+/** True when text holds a web address, an email address, or a phone number. */
+export function givesAddressOrPhone(text: string): boolean {
+  return ADDRESS_PATTERN.test(text) || PHONE_PATTERN.test(text);
+}
+
 /** How much a problem matters. See the top of this file. */
 export type ProblemKind = "stop" | "style";
 
@@ -189,10 +204,10 @@ export function plainProblems(text: string, where: string, rules: PlainRules): W
   if (DASH_PATTERN.test(text)) {
     style(`${where} joins phrases with a dash. Use a comma or a new sentence instead.`);
   }
-  if (ALLERGEN_PATTERN.test(text)) {
+  if (claimsAllergenOrDiet(text)) {
     stop(`${where} mentions allergens or diets. Leave them out. The program shows allergens from the menu itself.`);
   }
-  if (ADDRESS_PATTERN.test(text) || PHONE_PATTERN.test(text)) {
+  if (givesAddressOrPhone(text)) {
     stop(`${where} contains a web address, an email address, or a phone number. Leave it out.`);
   }
   if (text.includes("!") || EMOJI_PATTERN.test(text)) {

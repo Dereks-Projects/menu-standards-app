@@ -361,7 +361,20 @@ A flag is cleared when someone confirms its words are right (decision 105). Clea
 - [x] `src/components/program/FlagsPanel.tsx` and `src/components/program/Program.module.css`: the question under each flag, Save, and the Cleared list
 - [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home hands each flag to the panel
 - [x] `src/components/build/BuildView.tsx` and `src/app/admin/[group]/[outlet]/build/page.tsx`: the report's chip shows where the program stands now when flags were changed after its build
-- [ ] One real run on the live site: Derek clears the 2 blockers on Test Kitchen's program version 6, and the status turns to "Ready to share"
+- [x] One real run on the live site, December 29, 2026: Derek cleared the 2 blockers on Test Kitchen's program version 6. The program became version 7, "Ready to share"
+
+### Chunk 6: fixing flagged words (built December 29, 2026)
+When a flag's words are wrong, the right ones take their place (decision 106). Editing starts from a flag only.
+- [x] Settled with Derek before any code: editing starts from a flag only, and fixed words are not sent to the checker
+- [x] `src/lib/schemas/program.ts`: a flag can be "fixed", and an edit can be on the Admin's own word
+- [x] `src/lib/engine/check.ts`: where each piece of writing is kept, from the same list the checker's sheet is built from
+- [x] `src/lib/engine/plain.ts`: the allergen check and the address check, named, so words typed by hand are held to them too. How lessons are written did not change (decision 103)
+- [x] `src/lib/engine/flags.ts`: a fix replaces the whole piece a flag sits on, after code cleans and checks the words, and closes every flag on that piece
+- [x] `src/app/api/program/flags/route.ts`: the same route saves a fix
+- [x] `src/components/program/FlagsPanel.tsx` and `src/components/program/Program.module.css`: "Fix the words", the box, and a fixed flag with its words now
+- [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home hands the panel the words a fix would replace
+- [x] `src/components/build/BuildView.tsx`: the report's sentence on blockers says they are cleared or fixed on the Program screen
+- [ ] One real run on the live site: Derek fixes a flagged line and sees the new words in the lesson
 
 ### Can wait until after Milestone 2
 - [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
@@ -399,7 +412,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] The Current Bulletin (decision 89): the editor in the workspace, with quick ideas and smart add-ons, and the read-only bulletin on the links. It replaces `PreShiftCard.tsx` and the note of the day
 - [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
 - [x] `src/components/program/FlagsPanel.tsx`: clear checker flags (chunk 5, decision 105). The flag's `clearedBy` field now records whose word cleared it: the Admin's, the manager's, or the chef's
-- [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version. Next: it fixes the words a flag says are wrong, which clearing cannot do (decision 105)
+- [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version. Words under a flag can be fixed since chunk 6 (decision 106). What is left is editing writing that has no flag on it, which can follow the share links
 - [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
 - [ ] `src/components/program/TeamPanel.tsx` and `WeakSpotsPanel.tsx`: sample data, clearly labeled
 - [ ] `src/components/program/UpdateMenuButton.tsx`: full rebuild in version 1
@@ -408,10 +421,10 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] A `foundations` page, if one is still wanted once the lessons are judged on screen
 - Removed December 10, 2026: `src/lib/engine/preshift.ts`, the note of the day by date. Nothing in version 1 is driven by the date (decision 88)
 - [x] `src/app/api/program/flags/route.ts`: clear and reopen flags (chunk 5, decision 105)
-- [ ] `src/app/api/program/` route for saving edits, with the card editor
+- [ ] `src/app/api/program/` route for saving edits that have no flag, with the card editor. A fix under a flag is saved by the flags route (decision 106)
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits
 - [ ] Print styles: pre-shift card, weekly sheet, study guide, flashcard sheet, menu cheat sheet, each stamped with outlet, version, and date
-- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Waiting on Derek's click-through, and on its 2 blockers, which can be cleared on screen since chunk 5 (decision 105)
+- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Its 2 blockers were cleared on screen on December 29, 2026 (decision 105), and it is now version 7, "Ready to share". Waiting on Derek's full click-through
 
 ---
 

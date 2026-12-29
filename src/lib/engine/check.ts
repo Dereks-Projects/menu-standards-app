@@ -37,6 +37,11 @@
  * a sheet the checker never read. Those need new words or a new build.
  * Clearing itself is in flags.ts.
  *
+ * Where a piece of writing is kept is worked out here as well (flagPiece),
+ * from the same list the checker's sheet is built from, so the place a
+ * flag names and the words a fix replaces can never drift apart
+ * (decision 106).
+ *
  * Style is not checked here. A long sentence is a style note on the Build
  * screen (decision 95), never a flag.
  *
@@ -166,6 +171,30 @@ function shortName(name: string): string {
 
 type PieceDraft = Omit<CheckPiece, "number">;
 
+/** The three lines of an item's card, and the three sides of a role play scenario, by the names program.ts gives them. */
+export type RowField = "plainLine" | "wordsToKnow" | "sayIt";
+export type ScenarioField = "guestQuestion" | "modelAnswer" | "rubric";
+
+/**
+ * Where one piece of writing is kept in a program, so a fix can put new
+ * words in the same place (decision 106). "part", "row", and "index" count
+ * from 0, as the program's own lists do.
+ */
+export type PieceSlot =
+  | { readonly kind: "start_here"; readonly lessonId: string; readonly index: number }
+  | { readonly kind: "part_heading"; readonly lessonId: string; readonly part: number }
+  | { readonly kind: "part_paragraph"; readonly lessonId: string; readonly part: number; readonly index: number }
+  | { readonly kind: "row_line"; readonly lessonId: string; readonly part: number; readonly row: number; readonly field: RowField }
+  | { readonly kind: "scenario"; readonly scenarioId: string; readonly field: ScenarioField }
+  | { readonly kind: "card_back"; readonly cardId: string }
+  | { readonly kind: "synopsis" };
+
+/** A piece before it is numbered, with where it is kept. A lesson's title has no slot: a flag on it points at the whole lesson. */
+type SlottedDraft = PieceDraft & { readonly slot: PieceSlot | null };
+
+/** How the points of a role play rubric are joined into one piece, and split again after a fix. */
+export const RUBRIC_JOIN = "; ";
+
 /** How a lesson's title is named on its sheet, and how each role play piece's name opens. */
 const TITLE_PLACE = "the title";
 const ROLE_PLAY_PLACE = "role play ";
@@ -183,29 +212,43 @@ function numbered(drafts: readonly PieceDraft[]): CheckPiece[] {
  * then each of its role play scenarios. Used to build the lesson's sheet,
  * and again to say where a flag sits (flagPlace), so both always agree.
  */
-export function lessonPieces(lesson: Lesson, scenarios: readonly RolePlayScenario[]): CheckPiece[] {
-  const inLesson = (where: string, text: string): PieceDraft => ({ where, text, area: "lessons", targetId: lesson.lessonId });
-  const drafts: PieceDraft[] = [inLesson(TITLE_PLACE, lesson.title)];
-  lesson.startHere.forEach((paragraph, index) => drafts.push(inLesson(`Start here, paragraph ${index + 1}`, paragraph)));
+function lessonDrafts(lesson: Lesson, scenarios: readonly RolePlayScenario[]): SlottedDraft[] {
+  const lessonId = lesson.lessonId;
+  const inLesson = (where: string, text: string, slot: PieceSlot | null): SlottedDraft => ({ where, text, area: "lessons", targetId: lessonId, slot });
+  const drafts: SlottedDraft[] = [inLesson(TITLE_PLACE, lesson.title, null)];
+  lesson.startHere.forEach((paragraph, index) => drafts.push(inLesson(`Start here, paragraph ${index + 1}`, paragraph, { kind: "start_here", lessonId, index })));
   lesson.parts.forEach((part, partIndex) => {
     const partName = `part ${partIndex + 1}`;
-    drafts.push(inLesson(`${partName}, the heading`, part.heading));
-    part.paragraphs.forEach((paragraph, index) => drafts.push(inLesson(`${partName}, paragraph ${index + 1}`, paragraph)));
-    for (const row of part.rows) {
+    drafts.push(inLesson(`${partName}, the heading`, part.heading, { kind: "part_heading", lessonId, part: partIndex }));
+    part.paragraphs.forEach((paragraph, index) =>
+      drafts.push(inLesson(`${partName}, paragraph ${index + 1}`, paragraph, { kind: "part_paragraph", lessonId, part: partIndex, index })),
+    );
+    part.rows.forEach((row, rowIndex) => {
       const card = `the card for ${shortName(row.name)}`;
-      drafts.push(inLesson(`${card}, "What it is"`, row.plainLine));
-      drafts.push(inLesson(`${card}, "Words to know"`, row.wordsToKnow));
-      drafts.push(inLesson(`${card}, "Say it"`, row.sayIt));
-    }
+      const line = (field: RowField): PieceSlot => ({ kind: "row_line", lessonId, part: partIndex, row: rowIndex, field });
+      drafts.push(inLesson(`${card}, "What it is"`, row.plainLine, line("plainLine")));
+      drafts.push(inLesson(`${card}, "Words to know"`, row.wordsToKnow, line("wordsToKnow")));
+      drafts.push(inLesson(`${card}, "Say it"`, row.sayIt, line("sayIt")));
+    });
   });
   scenarios.forEach((scenario, index) => {
-    const inScenario = (where: string, text: string): PieceDraft => ({ where, text, area: "role_play", targetId: scenario.scenarioId });
+    const inScenario = (where: string, text: string, field: ScenarioField): SlottedDraft => ({
+      where,
+      text,
+      area: "role_play",
+      targetId: scenario.scenarioId,
+      slot: { kind: "scenario", scenarioId: scenario.scenarioId, field },
+    });
     const name = `${ROLE_PLAY_PLACE}${index + 1}`;
-    drafts.push(inScenario(`${name}, the guest's question`, scenario.guestQuestion));
-    drafts.push(inScenario(`${name}, the server's answer`, scenario.modelAnswer));
-    drafts.push(inScenario(`${name}, what a passing answer must contain`, scenario.rubric.join("; ")));
+    drafts.push(inScenario(`${name}, the guest's question`, scenario.guestQuestion, "guestQuestion"));
+    drafts.push(inScenario(`${name}, the server's answer`, scenario.modelAnswer, "modelAnswer"));
+    drafts.push(inScenario(`${name}, what a passing answer must contain`, scenario.rubric.join(RUBRIC_JOIN), "rubric"));
   });
-  return numbered(drafts);
+  return drafts;
+}
+
+export function lessonPieces(lesson: Lesson, scenarios: readonly RolePlayScenario[]): CheckPiece[] {
+  return numbered(lessonDrafts(lesson, scenarios).map(({ where, text, area, targetId }) => ({ where, text, area, targetId })));
 }
 
 /**
@@ -224,6 +267,14 @@ export function lessonSheet(menu: Menu, lesson: Lesson, scenarios: readonly Role
     holds: { lessons: 1, flashcards: 0, rolePlay: own.length },
   };
 }
+
+/** How a flashcard is named on its sheet. */
+function cardPlace(card: Flashcard): string {
+  return `the flashcard for "${shortName(card.front)}"`;
+}
+
+/** How the synopsis is named on its sheet. */
+const SYNOPSIS_PLACE = "the synopsis";
 
 /** The flashcards the checker reads: the ones an AI wrote. A card copied from a lesson's line is read with its lesson, and a manager's answer is the manager's word. */
 export function cardsToCheck(flashcards: readonly Flashcard[]): Flashcard[] {
@@ -264,7 +315,7 @@ export function flashcardSheets(flashcards: readonly Flashcard[], lessons: reado
       title: range,
       facts,
       pieces: numbered(
-        group.map((card) => ({ where: `the flashcard for "${shortName(card.front)}"`, text: card.back, area: "flashcards", targetId: card.cardId })),
+        group.map((card) => ({ where: cardPlace(card), text: card.back, area: "flashcards", targetId: card.cardId })),
       ),
       unread: { area: "flashcards", targetId: first.cardId, text: `${range}, starting with "${shortName(first.front)}"` },
       holds: { lessons: 0, flashcards: group.length, rolePlay: 0 },
@@ -297,7 +348,7 @@ export function synopsisSheet(programId: string, synopsis: string, menus: readon
   return {
     title: "The synopsis",
     facts,
-    pieces: numbered([{ where: "the synopsis", text: synopsis, area: "synopsis", targetId: programId }]),
+    pieces: numbered([{ where: SYNOPSIS_PLACE, text: synopsis, area: "synopsis", targetId: programId }]),
     unread: { area: "synopsis", targetId: programId, text: "The synopsis" },
     holds: { lessons: 0, flashcards: 0, rolePlay: 0 },
   };
@@ -587,13 +638,78 @@ export function flagPlace(content: CheckedContent, flag: CheckFlag): FlagPlace {
   }
   if (flag.area === "flashcards") {
     const card = content.flashcards.find((entry) => entry.cardId === flag.targetId);
-    const onCard = card !== undefined && forMatching(card.back).includes(wanted);
+    // A flag that recorded its place names its card. One from before that is named only while its words are still on the card.
+    const onCard = card !== undefined && (flag.place === cardPlace(card) || forMatching(card.back).includes(wanted));
     return { label: card !== undefined && onCard ? `Flashcard "${shortName(card.front)}"` : "Flashcards", page: "flashcards" };
   }
   if (flag.area === "synopsis") {
     return { label: "The synopsis", page: null };
   }
   return { label: "The program", page: null };
+}
+
+/* The words a flag sits on, for a fix (decision 106) */
+
+/** A program's writing, as a flag's piece is looked up in it. */
+export type WrittenContent = CheckedContent & { readonly synopsis: string };
+
+export type FlagPiece = {
+  /** Where the words are kept. */
+  readonly slot: PieceSlot;
+  /** The whole piece as it stands now: the paragraph, the card's line, or one side of a role play. */
+  readonly text: string;
+  /** The same for every flag on this piece, and for no other. */
+  readonly key: string;
+};
+
+/** What every flag on one piece shares. A flag with no place is on no piece. */
+export function pieceKey(flag: Pick<CheckFlag, "area" | "targetId" | "place">): string | null {
+  return flag.place.length === 0 ? null : `${flag.area}|${flag.targetId}|${flag.place}`;
+}
+
+/** The part of a role play piece's name after "role play 2, ": which side of the scenario it is. */
+function scenarioSide(where: string): string {
+  return where.startsWith(ROLE_PLAY_PLACE) ? where.slice(where.indexOf(",") + 1).trim() : "";
+}
+
+/**
+ * The piece of writing a flag sits on, as it stands in the program now,
+ * or null when it cannot be told for certain. Null for a flag on a whole
+ * lesson, group of cards, or synopsis (it recorded no place), for the "not
+ * checked" blocker, and when a place no longer names exactly one piece.
+ * Null means the words cannot be fixed here, so a fix never lands on the
+ * wrong sentence.
+ */
+export function flagPiece(content: WrittenContent, flag: CheckFlag): FlagPiece | null {
+  const key = pieceKey(flag);
+  if (key === null || isUnreadFlag(flag)) {
+    return null;
+  }
+  if (flag.area === "synopsis") {
+    return flag.place === SYNOPSIS_PLACE ? { slot: { kind: "synopsis" }, text: content.synopsis, key } : null;
+  }
+  if (flag.area === "flashcards") {
+    const card = content.flashcards.find((entry) => entry.cardId === flag.targetId);
+    return card !== undefined && flag.place === cardPlace(card) ? { slot: { kind: "card_back", cardId: card.cardId }, text: card.back, key } : null;
+  }
+  // What is left is a lesson's own writing, or the role play that practices it. A flag on anything else finds no lesson here.
+  const scenario = flag.area === "role_play" ? content.rolePlay.find((entry) => entry.scenarioId === flag.targetId) : undefined;
+  const lessonId = flag.area === "lessons" ? flag.targetId : scenario?.lessonId;
+  const lesson = content.lessons.find((entry) => entry.lessonId === lessonId);
+  if (lesson === undefined) {
+    return null;
+  }
+  const own = content.rolePlay.filter((entry) => entry.lessonId === lesson.lessonId);
+  // A scenario is named by its number among its lesson's scenarios, which a flag does not rely on: its identifier and its side are enough.
+  const found = lessonDrafts(lesson, own).filter(
+    (draft) =>
+      draft.slot !== null &&
+      draft.area === flag.area &&
+      draft.targetId === flag.targetId &&
+      (flag.area === "role_play" ? scenarioSide(draft.where) === scenarioSide(flag.place) && scenarioSide(flag.place).length > 0 : draft.where === flag.place),
+  );
+  const only = found.length === 1 ? found[0] : undefined;
+  return only === undefined || only.slot === null ? null : { slot: only.slot, text: only.text, key };
 }
 
 /** One flag as one line of the build's report: where, the words, and why. */

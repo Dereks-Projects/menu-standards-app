@@ -696,6 +696,42 @@ The engineering calls:
 *Not yet:* fixing the words a flag points at (the card editor). Checking again after an edit. A cleared flag belongs to its build: building again writes new sentences, the checker reads them, and any flag it raises starts open. Flags on the command screen. Marking a flag on the lesson page itself.
 *Why:* decision 3 has said since September that nothing is shared until the flags are cleared, and nothing could clear one. The trail of whose word cleared each flag is what a director or an engineer will ask to see.
 *Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: the rules, the route with storage failing at each point, both screens in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 58 places. The tests noticed 57. The one they did not is a second guard behind a Save button the browser already switches off.
+*Changed December 29, 2026:* words that are wrong can now be fixed on the same screen (decision 106), so the "Cleared" list is "Cleared or fixed", and the two kinds of flag that cannot be confirmed can be fixed.
+
+**106. Fixing flagged words.** Decided with Derek and built on December 29, 2026.
+
+What fixing is: when a flag's words are wrong, the chef, the manager, or the Admin gives the right ones. Clearing (decision 105) confirms words. Fixing replaces them.
+
+Derek's two calls:
+1. Editing starts from a flag only, for now. Editing any card anywhere can follow the share links, if it is still wanted.
+2. Fixed words are not sent to the checker. They are the house's own words, like a manager's answers to house words, which the checker already does not read (decision 104). It costs nothing, and there is no wait.
+
+What Derek sees, on the program home:
+- "Fix the words" under each open flag whose words can be found. It opens the whole piece the flag sits on in a box: the paragraph, the card's line, the flashcard's back, the synopsis, or one side of a role play. A fix replaces the whole piece, not only the flagged words, and the box says so.
+- He types the right words and chooses whose they are: the chef's, the manager's, or his own. Save stays off until every open fix is finished or canceled.
+- One Save for everything on the screen, as before: clears, fixes, and flags opened again are one new version.
+- A fixed flag moves to the "Cleared or fixed" list. It shows what was flagged, the words as they stand now, and whose they are. "Change the words again" opens the box on them.
+- Two flags on the same words: one fix closes both, and the screen says so.
+
+What code holds, whatever the screen sends:
+- New words are cleaned (no control characters, no hidden marks, single spaces) and stored and shown as text.
+- They are refused when they mention allergens or diets, or hold a web address, an email address, or a phone number. Those are the same two checks the writers are held to (`src/lib/engine/plain.ts`), now named so both use them. A dash or a long sentence is a matter of style and never stops the house's own words (decision 95).
+- Each place keeps the length `src/lib/schemas/program.ts` gives it. A rubric is written as one line with a semicolon between its points, 5 points at most.
+- A fix lands only where the flag's place names exactly one piece (`flagPiece` in `src/lib/engine/check.ts`). The place a flag records and the piece a fix replaces come from the same list the checker's sheet is built from, so they cannot drift apart. A flag on a whole lesson, and one the checker could not place, cannot be fixed here.
+- An allergen or diet claim and a planted instruction still cannot be cleared, and can be fixed. A piece the checker could not read has no words to fix and needs a new build.
+- A flag cleared as right keeps its words until it is opened again. A fixed flag cannot be opened again, because its old words are no longer in the program. The old version's file still holds them (decision 5).
+
+The shape:
+- A flag is now "open", "cleared", or "fixed". A fixed flag keeps the words it was raised on, as the record of what was changed, and carries whose word closed it and when.
+- Whatever a fix changes is stamped with whose words they are and when: the row, the part, the lesson, the flashcard, or the scenario. An edit can now be on the Admin's own word.
+- A flashcard whose back is a menu item's own plain line follows a fix to that line, because it is that line (decision 97). Practice tools, quizzes, and exams are built by code from the menu's facts (decision 74), so a fix to a sentence never changes them.
+
+Where it lives: `src/lib/engine/flags.ts` (the rules), `src/lib/engine/check.ts` (where a piece is kept), `src/app/api/program/flags/route.ts` (the same route as clearing), `src/components/program/FlagsPanel.tsx` (the box).
+
+*Not yet:* editing anything that has no flag on it (`CardEditor.tsx`). Fixing a lesson's title. Removing a card's line outright. Carrying a fix into the next build: building again writes every sentence new, so a fix lasts as long as its version.
+*Why:* without it, a flag on wrong words had one way out, a whole new build, which costs money and may not write the sentence any better.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: every place a fix can land, the checks on the words, the route with storage failing, and the box in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 117 places, the 58 of decision 105 among them. The tests noticed all but one, the same second guard behind the Save button as in decision 105.
+*First live use of clearing:* December 29, 2026. Derek cleared the 2 blockers on Test Kitchen (decision 104). The program became version 7, "Ready to share".
 
 ---
 

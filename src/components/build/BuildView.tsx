@@ -21,13 +21,13 @@
  *    with the way into the program itself.
  *
  * What the checker found is shown here and on the program home. Flags are
- * cleared on the program home (decision 105), never here. A report is the
- * record of one build and is written once, so its lists stay as the build
- * left them. When flags have been cleared since, the chip shows where the
- * program stands now, and a line says the program has moved on. Style
- * notes stay on this screen only. They are about how a sentence reads,
- * never about whether it is true, so they are not flags (decisions 95 and
- * 104).
+ * cleared and fixed on the program home (decisions 105 and 106), never
+ * here. A report is the record of one build and is written once, so its
+ * lists stay as the build left them. When flags have been changed since,
+ * the chip shows where the program stands now, and a line says the
+ * program has moved on. Style notes stay on this screen only. They are
+ * about how a sentence reads, never about whether it is true, so they are
+ * not flags (decisions 95 and 104).
  *
  * A build takes several minutes, so the screen asks for it one step at a
  * time. Each step is saved on the server before the next begins. If a step
@@ -397,7 +397,7 @@ function standing(checker: ReportChecker | null): Standing {
       chip: "Flags to clear",
       chipClass: styles.chipFlags,
       sentence:
-        "No link to this program can be shared while a blocker is open. Open the program to clear each blocker whose words are right. When the words are wrong, build again: that writes a new version, and the checker reads that one.",
+        "No link to this program can be shared while a blocker is open. Open the program to settle each one: clear it when its words are right, and fix the words when they are wrong.",
     };
   }
   return {

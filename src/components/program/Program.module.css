@@ -205,7 +205,7 @@ a.flagPlace {
   color: var(--color-text-muted);
 }
 
-/* Clearing a flag (decision 105) */
+/* Clearing a flag (decision 105), and fixing its words (decision 106) */
 
 .flagsPanel {
   display: flex;
@@ -289,6 +289,92 @@ a.flagPlace {
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
   border-top: 1px solid var(--color-danger-border);
+}
+
+/* A fixed flag shows two sets of words. Each says which it is. */
+.flagWordsLabel {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* A button that reads as a link: opens or cancels a fix. Tall enough to tap on a phone. */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  background: none;
+  border: none;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--color-accent-hover);
+}
+
+.textButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* The box a fix is written in */
+
+.fixBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-1);
+}
+
+.fixInput {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--leading-snug);
+  resize: vertical;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.fixInput:focus-visible {
+  border-color: var(--color-accent);
+  outline-offset: 1px;
+}
+
+.fixInput:disabled {
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-hover);
+}
+
+.fixHelp {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.fixHelpOver {
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.fixActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.fixWaits {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
 }
 
 .clearedTitle {

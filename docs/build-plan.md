@@ -374,7 +374,7 @@ When a flag's words are wrong, the right ones take their place (decision 106). E
 - [x] `src/components/program/FlagsPanel.tsx` and `src/components/program/Program.module.css`: "Fix the words", the box, and a fixed flag with its words now
 - [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home hands the panel the words a fix would replace
 - [x] `src/components/build/BuildView.tsx`: the report's sentence on blockers says they are cleared or fixed on the Program screen
-- [ ] One real run on the live site: Derek fixes a flagged line and sees the new words in the lesson
+- [x] One real run on the live site, December 29, 2026: on Test Kitchen, Derek opened the BLACK TRUFFLE BREAD flag again, cleared it again, opened it once more, and fixed its "Say it" line. The program is version 11, "Ready to share", and the lesson shows the new line
 
 ### Can wait until after Milestone 2
 - [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
@@ -424,7 +424,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] `src/app/api/program/` route for saving edits that have no flag, with the card editor. A fix under a flag is saved by the flags route (decision 106)
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits
 - [ ] Print styles: pre-shift card, weekly sheet, study guide, flashcard sheet, menu cheat sheet, each stamped with outlet, version, and date
-- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Its 2 blockers were cleared on screen on December 29, 2026 (decision 105), and it is now version 7, "Ready to share". Waiting on Derek's full click-through
+- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Its 2 blockers were cleared on screen on December 29, 2026 (decision 105), and one of them was then fixed (decision 106). The program is now version 11, "Ready to share". Waiting on Derek's full click-through
 
 ---
 

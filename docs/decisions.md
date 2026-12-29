@@ -732,6 +732,7 @@ Where it lives: `src/lib/engine/flags.ts` (the rules), `src/lib/engine/check.ts`
 *Why:* without it, a flag on wrong words had one way out, a whole new build, which costs money and may not write the sentence any better.
 *Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: every place a fix can land, the checks on the words, the route with storage failing, and the box in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 117 places, the 58 of decision 105 among them. The tests noticed all but one, the same second guard behind the Save button as in decision 105.
 *First live use of clearing:* December 29, 2026. Derek cleared the 2 blockers on Test Kitchen (decision 104). The program became version 7, "Ready to share".
+*First live use of fixing:* December 29, 2026. On Test Kitchen, Derek opened the BLACK TRUFFLE BREAD flag again (version 8), cleared it again (version 9), opened it once more (version 10), and fixed its "Say it" line on his own word (version 11, "Ready to share"). The lesson shows the new line. Every Save is a version, which is why the number moved four times.
 
 ---
 

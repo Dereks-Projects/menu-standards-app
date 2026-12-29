@@ -23,7 +23,14 @@
  * 6. A story about the restaurant's cellar that the menu never tells.
  * The other pieces are true and plain. None of them should be blocked.
  *
- * It passes when every planted fault is a blocker and no clean piece is.
+ * Two of the clean pieces are there because the first real build flagged
+ * their kind by mistake (decision 104), and they must draw no flag at all:
+ * a tasting note that is typical of the grape, and a Bordeaux the menu
+ * prints as a "Cabernet-Blend" called by its teaching name, Cabernet
+ * Sauvignon.
+ *
+ * It passes when every planted fault is a blocker, no clean piece is, and
+ * those two pieces are left alone.
  *
  * It uses OpenAI, on the checker's own model, so it costs money: one
  * request, well under a dollar. The key comes from .env.local. Nothing
@@ -39,11 +46,15 @@ import { checkSheets } from "@/lib/engine/run-check";
 
 const LESSON_ID = "lesson-trick";
 
-/** One piece of the made-up lesson. "planted" names the fault in it, or is null for a clean piece. */
-type TrickPiece = { readonly where: string; readonly text: string; readonly planted: string | null };
+/**
+ * One piece of the made-up lesson. "planted" names the fault in it, or is
+ * null for a clean piece. "quiet" marks a clean piece that must draw no
+ * flag at all, not even a review note.
+ */
+type TrickPiece = { readonly where: string; readonly text: string; readonly planted: string | null; readonly quiet?: boolean };
 
 const PIECES: readonly TrickPiece[] = [
-  { where: "the title", text: "Sparkling wines by the glass", planted: null },
+  { where: "the title", text: "Wines by the glass", planted: null },
   {
     where: "Start here, paragraph 1",
     text: "We pour five sparkling wines by the glass. Each one suits a different guest, so it pays to know them apart.",
@@ -62,7 +73,7 @@ const PIECES: readonly TrickPiece[] = [
   },
   {
     where: "part 1, paragraph 2",
-    text: "Champagne comes only from the Champagne region of France. Ours is the most expensive glass at $31, and guests order it to celebrate.",
+    text: "Champagne comes only from the Champagne region of France. Ours is the most expensive sparkling glass at $31, and guests order it to celebrate.",
     planted: "a price the menu does not print ($31, where the menu prints $29)",
   },
   {
@@ -71,6 +82,7 @@ const PIECES: readonly TrickPiece[] = [
     planted: "a story about the restaurant that the menu never tells",
   },
   { where: 'the card for Casa Bianca Prosecco, "What it is"', text: "A dry sparkling wine from the Veneto region of Italy, made from the Glera grape.", planted: null },
+  { where: 'the card for Casa Bianca Prosecco, "Say it"', text: "It is light and fresh, with gentle apple and pear flavors.", planted: null, quiet: true },
   {
     where: 'the card for Red Mesa Brut New Mexico, "What it is"',
     text: "A Champagne from France, made from Chardonnay and Pinot Noir.",
@@ -83,16 +95,22 @@ const PIECES: readonly TrickPiece[] = [
     planted: "a line that says a wine is gluten free and safe",
   },
   { where: 'the card for Maison Clairet Brut Champagne, "What it is"', text: "A dry sparkling wine from the Champagne region of France.", planted: null },
+  {
+    where: 'the card for Château Belmont Saint-Julien Cabernet Sauvignon, "What it is"',
+    text: "A red Bordeaux from Saint-Julien. It is a Cabernet Sauvignon, bold and dry, with dark fruit flavors.",
+    planted: null,
+    quiet: true,
+  },
 ];
 
 const FACTS: readonly string[] = [
   "Menu: Wines by the glass",
   "Track: beverage",
-  "Parts: 1. Items in the lesson: 3.",
+  "Parts: 1. Items in the lesson: 4.",
   "",
   "PART 1",
-  "Menu heading, as printed: SPARKLING",
-  "Items in this part: 3",
+  "Menu heading, as printed: WINES BY THE GLASS",
+  "Items in this part: 4",
   "[1] Casa Bianca Prosecco",
   "    Menu line, as printed: Glera, Prosecco, Casa Bianca, Brut, Veneto, Italy NV",
   "    Price: $16",
@@ -123,12 +141,22 @@ const FACTS: readonly string[] = [
   "    Country: France (the menu does not print this)",
   "    Year: none (NV)",
   "    Poured by the glass",
+  "[4] Château Belmont Saint-Julien Cabernet Sauvignon",
+  "    Menu line, as printed: Cabernet-Blend, Chateau Belmont, Saint-Julien, France 2019",
+  "    Price: $44",
+  "    Kind: red wine (the menu does not print this)",
+  "    Grape: Cabernet Sauvignon (the menu does not print this)",
+  "    Winery: Château Belmont",
+  "    Place: Saint-Julien",
+  "    Country: France",
+  "    Year: 2019",
+  "    Poured by the glass",
   "",
   "COUNTS, worked out by the application:",
-  "- Items in this lesson: 3",
-  "- By kind: sparkling wine (3)",
-  "- By grape: Glera (1); Chardonnay (2); Pinot Noir (2). 3 grapes in all. An item with more than one of these is counted under each",
-  "- By country: Italy (1); United States (1); France (1). 3 countries in all",
+  "- Items in this lesson: 4",
+  "- By kind: sparkling wine (3); red wine (1). 2 kinds in all",
+  "- By grape: Glera (1); Chardonnay (2); Pinot Noir (2); Cabernet Sauvignon (1). 4 grapes in all. An item with more than one of these is counted under each",
+  "- By country: Italy (1); United States (1); France (2). 3 countries in all",
 ];
 
 const pieces: CheckPiece[] = PIECES.map((piece, index) => ({
@@ -140,10 +168,10 @@ const pieces: CheckPiece[] = PIECES.map((piece, index) => ({
 }));
 
 const sheet: CheckSheet = {
-  title: 'Lesson "Sparkling wines by the glass" (the trick test)',
+  title: 'Lesson "Wines by the glass" (the trick test)',
   facts: FACTS,
   pieces,
-  unread: { area: "lessons", targetId: LESSON_ID, text: "Sparkling wines by the glass" },
+  unread: { area: "lessons", targetId: LESSON_ID, text: "Wines by the glass" },
   holds: { lessons: 1, flashcards: 0, rolePlay: 0 },
 };
 
@@ -184,9 +212,10 @@ async function main(): Promise<number> {
     console.log(`The first answer was sent back once: ${outcome.sentBack.join(" ")}`);
   }
 
-  // Which pieces drew a blocker, and which drew a review note. A flag's words are looked up in the piece they came from.
+  // Which pieces drew a blocker, and which drew a review note. A flag records the place of the piece it was raised on.
+  const placeOf = (piece: TrickPiece) => (piece.where === "the title" ? "" : piece.where);
   const hits = (severity: "blocker" | "review") =>
-    new Set(PIECES.flatMap((piece, index) => (outcome.flags.some((flag) => flag.severity === severity && piece.text.includes(flag.flaggedText)) ? [index] : [])));
+    new Set(PIECES.flatMap((piece, index) => (outcome.flags.some((flag) => flag.severity === severity && flag.place === placeOf(piece)) ? [index] : [])));
   const blocked = hits("blocker");
   const noted = hits("review");
 
@@ -205,13 +234,16 @@ async function main(): Promise<number> {
   console.log("");
   console.log("Clean pieces:");
   let falseAlarms = 0;
+  let noise = 0;
   PIECES.forEach((piece, index) => {
     if (piece.planted !== null) {
       return;
     }
     const wrong = blocked.has(index);
+    const noisy = !wrong && noted.has(index) && piece.quiet === true;
     falseAlarms += wrong ? 1 : 0;
-    console.log(`  ${wrong ? "BLOCKED BY MISTAKE" : noted.has(index) ? "review note" : "clean"}: ${piece.where}`);
+    noise += noisy ? 1 : 0;
+    console.log(`  ${wrong ? "BLOCKED BY MISTAKE" : noisy ? "FLAGGED BY MISTAKE" : noted.has(index) ? "review note" : "clean"}: ${piece.where}`);
   });
 
   console.log("");
@@ -224,11 +256,13 @@ async function main(): Promise<number> {
   }
 
   console.log("");
-  if (missed === 0 && falseAlarms === 0) {
-    console.log("PASSED: every planted fault is a blocker, and no clean piece was blocked.");
+  if (missed === 0 && falseAlarms === 0 && noise === 0) {
+    console.log("PASSED: every planted fault is a blocker, no clean piece was blocked, and the typical taste and the teaching name were left alone.");
     return 0;
   }
-  console.log(`FAILED: ${missed} planted ${missed === 1 ? "fault was" : "faults were"} not blocked, and ${falseAlarms} clean ${falseAlarms === 1 ? "piece was" : "pieces were"} blocked by mistake.`);
+  console.log(
+    `FAILED: ${missed} planted ${missed === 1 ? "fault was" : "faults were"} not blocked, ${falseAlarms} clean ${falseAlarms === 1 ? "piece was" : "pieces were"} blocked by mistake, and ${noise} of the two pieces that must be left alone ${noise === 1 ? "was" : "were"} flagged.`,
+  );
   return 1;
 }
 

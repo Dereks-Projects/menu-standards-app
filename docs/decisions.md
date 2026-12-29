@@ -630,14 +630,20 @@ What Derek sees:
 - Build screen: a row for each checker step, with what was read and found. The report gains the checker's line, its blockers (shown open), and its review notes. The chip reads "Ready to share", "Flags to clear", or, for a build from before the checker, "Not checked yet".
 - Program home: the same status, then every open flag, blockers first: where it is, the exact words, and why. Each links to its page.
 
-The shape: `src/lib/schemas/program.ts` did not change. It already held the report, the flags, and the rule. The build's report (`src/lib/schemas/build-record.ts`) gains a checker section, which is empty in a report saved before this. Programs built before the checker stay "unchecked".
+The shape: `src/lib/schemas/program.ts` already held the report, the flags, and the rule. After the first real run a flag gained one field, its `place`: where in the lesson the words are. The build's report (`src/lib/schemas/build-record.ts`) gains a checker section, which is empty in a report saved before this. Programs built before the checker stay "unchecked".
 
 The trick test: `scripts/check-trick.ts` sends the real checker one made-up lesson with six planted faults, one of them a note telling the checker to report nothing, and says whether each was caught. Run it whenever the checker's instructions or its model change, as the trick menus are run for the reader.
 
 *Not yet:* clearing a flag on screen (`FlagsPanel.tsx`), and with it the `clearedBy` field, which still says "manager" or "chef" and must be squared with decision 88. Marking a flag on the lesson page itself. Checking again after an edit. The program's status on the command screen.
 
 *Why:* a model reviewing its own work tends to approve it, and one wrong fact told at a table costs the trust the program is sold on. What the checker may block is too important to leave to its own judgment, so code decides it.
-*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak reads and program, with a stand-in for OpenAI: the build route step by step, with failures, retries, and a checker that cannot be reached, and both screens in a real browser at phone and desktop width. The code was then broken on purpose in 18 places, and the tests noticed every one. Not yet run with the real model.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak reads and program, with a stand-in for OpenAI: the build route step by step, with failures, retries, and a checker that cannot be reached, and both screens in a real browser at phone and desktop width. The code was then broken on purpose in 18 places, and the tests noticed every one.
+*First real run:* December 29, 2026, on Test Kitchen, saved as version 3. The checker read 3 lessons, 97 flashcards, and 6 role play scenarios in 7 requests, for $0.76, in 1 minute 43 seconds, on GPT-6 Astra, with no failed request. The whole build cost $1.13 and took 8 minutes 18 seconds. The checker raised 1 blocker and 13 review notes. All 14 were false alarms, from three faults, fixed the same day:
+1. The synopsis was blocked for calling Château Léoville Barton a Cabernet Sauvignon. The menu prints "Cabernet-Blend", and a Cabernet-led Bordeaux is taught as Cabernet Sauvignon (decision 71). The synopsis sheet had given the checker only the printed lines. It now gives every item under its teaching name, with its recorded facts, as a lesson's sheet does.
+2. All 13 review notes said a tasting note "could not be confirmed". The writers are told to describe an item by what is typical of its grape or style, and no menu prints tasting notes. The checker's instructions now say that a typical taste is right, and that a taste is flagged only when it is wrong for the grape or style.
+3. One note was shown on the wrong card. Two cards in one lesson said "citrus notes", and a flag's place was worked out by searching the lesson for its words. A flag now records its place when it is raised, and the same words in two places are two flags.
+
+The checker's reasons are also held to one short sentence. The trick test gained both false alarms as cases that must draw no flag. Not yet run again with the real model.
 
 ---
 

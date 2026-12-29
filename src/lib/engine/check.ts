@@ -44,7 +44,7 @@
 
 import { z } from "zod";
 
-import { factsBehind, type HouseWord, MENU_TYPE_LABELS } from "@/lib/engine/lessons";
+import { factsBehind, type HouseWord, menuFacts } from "@/lib/engine/lessons";
 import { hash32 } from "@/lib/engine/menu-facts";
 import { tidy } from "@/lib/engine/plain";
 import type { Menu } from "@/lib/schemas/menu";
@@ -151,6 +151,10 @@ function shortName(name: string): string {
 
 type PieceDraft = Omit<CheckPiece, "number">;
 
+/** How a lesson's title is named on its sheet, and how each role play piece's name opens. */
+const TITLE_PLACE = "the title";
+const ROLE_PLAY_PLACE = "role play ";
+
 /** Numbers the pieces from 1 and drops any with no text. */
 function numbered(drafts: readonly PieceDraft[]): CheckPiece[] {
   return drafts
@@ -166,7 +170,7 @@ function numbered(drafts: readonly PieceDraft[]): CheckPiece[] {
  */
 export function lessonPieces(lesson: Lesson, scenarios: readonly RolePlayScenario[]): CheckPiece[] {
   const inLesson = (where: string, text: string): PieceDraft => ({ where, text, area: "lessons", targetId: lesson.lessonId });
-  const drafts: PieceDraft[] = [inLesson("the title", lesson.title)];
+  const drafts: PieceDraft[] = [inLesson(TITLE_PLACE, lesson.title)];
   lesson.startHere.forEach((paragraph, index) => drafts.push(inLesson(`Start here, paragraph ${index + 1}`, paragraph)));
   lesson.parts.forEach((part, partIndex) => {
     const partName = `part ${partIndex + 1}`;
@@ -181,7 +185,7 @@ export function lessonPieces(lesson: Lesson, scenarios: readonly RolePlayScenari
   });
   scenarios.forEach((scenario, index) => {
     const inScenario = (where: string, text: string): PieceDraft => ({ where, text, area: "role_play", targetId: scenario.scenarioId });
-    const name = `role play ${index + 1}`;
+    const name = `${ROLE_PLAY_PLACE}${index + 1}`;
     drafts.push(inScenario(`${name}, the guest's question`, scenario.guestQuestion));
     drafts.push(inScenario(`${name}, the server's answer`, scenario.modelAnswer));
     drafts.push(inScenario(`${name}, what a passing answer must contain`, scenario.rubric.join("; ")));
@@ -256,28 +260,24 @@ export function flashcardSheets(flashcards: readonly Flashcard[], lessons: reado
 
 /**
  * The sheet for the synopsis: three sentences about the menus, held
- * against the menus themselves, as the reader recorded them. The synopsis
- * is the one piece of writing a builder did not write: the planner wrote
- * it from the menus, so the menus are what it is checked against.
+ * against the menus as the reader recorded them: every item under its
+ * teaching name, with its printed line and its recorded facts (menuFacts
+ * in lessons.ts). The synopsis is the one piece of writing a builder did
+ * not write. The planner wrote it from these facts, so they are what it is
+ * checked against. The printed lines alone are not enough: the first real
+ * run blocked a synopsis for calling a Cabernet-led Bordeaux, printed as
+ * "Cabernet-Blend", a Cabernet Sauvignon, which is how it is taught
+ * (decision 71).
  */
 export function synopsisSheet(programId: string, synopsis: string, menus: readonly Menu[]): CheckSheet {
   const facts = [
     "The synopsis is a short description of this restaurant's menus, for its staff. It may name the restaurant. Do not flag the name.",
-    "THE MENUS, as printed. Every item is listed with its price and the words printed under it:",
+    "THE MENUS. Every item is listed under the name the program teaches it by, with its menu line as printed, its price, and the facts recorded for it:",
   ];
-  let total = 0;
   for (const menu of menus) {
-    facts.push("", `MENU: ${MENU_TYPE_LABELS[menu.menuType]}`);
-    for (const section of menu.sections) {
-      facts.push(`Menu heading, as printed: ${tidy(section.name)}`);
-      for (const item of section.items) {
-        total += 1;
-        const price = tidy(item.price.printed);
-        const under = item.description.length > 0 ? `. Printed under it: ${tidy(item.description)}` : "";
-        facts.push(`- ${tidy(item.name)}${price.length > 0 ? `, ${price}` : ""}${under}`);
-      }
-    }
+    facts.push("", ...menuFacts(menu));
   }
+  const total = menus.reduce((sum, menu) => sum + menu.sections.reduce((count, section) => count + section.items.length, 0), 0);
   facts.push("", `COUNTS, worked out by the application: ${total} items on ${menus.length} ${menus.length === 1 ? "menu" : "menus"}.`);
   return {
     title: "The synopsis",
@@ -356,17 +356,20 @@ function reasonFor(kind: CheckKind, reason: string): string {
   return clip(said.length > 0 ? `${label} ${said}` : label, REASON_MAX);
 }
 
-function flagId(targetId: string, kind: string, text: string): string {
-  return `flag-${hash32(`${targetId}|${kind}|${forMatching(text)}`).toString(16).padStart(8, "0")}`;
+/** The same words flagged the same way in two places are two flags, so the place is part of the identifier. */
+function flagId(targetId: string, place: string, kind: string, text: string): string {
+  return `flag-${hash32(`${targetId}|${place}|${kind}|${forMatching(text)}`).toString(16).padStart(8, "0")}`;
 }
 
-function makeFlag(area: FlagArea, targetId: string, kind: CheckKind, text: string, reason: string): CheckFlag {
+/** "place" is where in the target the words are, as the sheet named the piece. Empty for a flag on the whole target. */
+function makeFlag(at: { readonly area: FlagArea; readonly targetId: string; readonly place: string }, kind: CheckKind, text: string, reason: string): CheckFlag {
   const flaggedText = clip(text, FLAGGED_TEXT_MAX);
   return {
-    flagId: flagId(targetId, kind, flaggedText),
+    flagId: flagId(at.targetId, at.place, kind, flaggedText),
     severity: KIND_RULES[kind].severity,
-    area,
-    targetId,
+    area: at.area,
+    targetId: at.targetId,
+    place: at.place,
     flaggedText,
     reason: reasonFor(kind, reason),
     status: "open",
@@ -378,6 +381,11 @@ function makeFlag(area: FlagArea, targetId: string, kind: CheckKind, text: strin
 /** Blockers first, in the order found. */
 function blockersFirst(flags: readonly CheckFlag[]): CheckFlag[] {
   return [...flags.filter((flag) => flag.severity === "blocker"), ...flags.filter((flag) => flag.severity !== "blocker")];
+}
+
+/** Where a flag on a piece points: the piece's target, and its place in it. The title is the target itself, so it has no place. */
+function placeOf(piece: CheckPiece): { area: FlagArea; targetId: string; place: string } {
+  return { area: piece.area, targetId: piece.targetId, place: piece.where === TITLE_PLACE ? "" : piece.where };
 }
 
 export type JudgedFlags = {
@@ -415,7 +423,7 @@ export function judgeFlags(sheet: CheckSheet, answer: CheckAnswer, last: boolean
     if (piece === undefined) {
       problems.push(`${name}: there is no piece ${found.piece}. Use a piece number from the sheet, 1 to ${sheet.pieces.length}.`);
       if (last) {
-        keep(makeFlag(sheet.unread.area, sheet.unread.targetId, found.kind, tidy(found.quote).length > 0 ? found.quote : sheet.unread.text, found.reason));
+        keep(makeFlag({ ...sheet.unread, place: "" }, found.kind, tidy(found.quote).length > 0 ? found.quote : sheet.unread.text, found.reason));
       }
       return;
     }
@@ -423,11 +431,11 @@ export function judgeFlags(sheet: CheckSheet, answer: CheckAnswer, last: boolean
     if (words === null) {
       problems.push(`${name}: the quote is not in piece ${piece.number}. Copy the exact words from that piece.`);
       if (last) {
-        keep(makeFlag(piece.area, piece.targetId, found.kind, piece.text, found.reason));
+        keep(makeFlag(placeOf(piece), found.kind, piece.text, found.reason));
       }
       return;
     }
-    keep(makeFlag(piece.area, piece.targetId, found.kind, words, found.reason));
+    keep(makeFlag(placeOf(piece), found.kind, words, found.reason));
   });
 
   return { flags: blockersFirst(flags).slice(0, SHEET_FLAGS_MAX), problems: problems.slice(0, MAX_PROBLEMS) };
@@ -446,10 +454,11 @@ export function unreadFlag(sheet: CheckSheet, why: string): CheckFlag {
   const reason = clip(`${UNREAD_LABEL} The checker could not read this. ${tidy(why)}`, REASON_MAX);
   const flaggedText = clip(sheet.unread.text, FLAGGED_TEXT_MAX);
   return {
-    flagId: flagId(sheet.unread.targetId, "unread", flaggedText),
+    flagId: flagId(sheet.unread.targetId, "", "unread", flaggedText),
     severity: "blocker",
     area: sheet.unread.area,
     targetId: sheet.unread.targetId,
+    place: "",
     flaggedText,
     reason,
     status: "open",
@@ -506,9 +515,13 @@ export type FlagPlace = {
 };
 
 /**
- * Where a flag's words are, worked out from the program itself. The same
- * pieces the checker was sent are searched for the flagged words, so the
- * label names the paragraph or the card a person should open.
+ * Where a flag's words are, in words for a screen: the lesson, card, or
+ * scenario the flag points at, then the place the flag itself recorded
+ * when it was raised, such as the paragraph or the card's line.
+ *
+ * The place is recorded, never worked out again by searching for the
+ * words. The first real run showed why: two cards in one lesson both said
+ * "citrus notes", and a search put the second card's flag on the first.
  */
 export function flagPlace(content: CheckedContent, flag: CheckFlag): FlagPlace {
   const wanted = forMatching(flag.flaggedText);
@@ -517,14 +530,19 @@ export function flagPlace(content: CheckedContent, flag: CheckFlag): FlagPlace {
     if (lesson === undefined) {
       return { label: "A lesson", page: null };
     }
-    const piece = lessonPieces(lesson, []).find((entry) => forMatching(entry.text).includes(wanted));
     const title = `Lesson "${shortName(lesson.title)}"`;
-    return { label: piece === undefined || piece.where === "the title" ? title : `${title}, ${piece.where}`, page: `course/${lesson.lessonId}` };
+    return { label: flag.place.length > 0 ? `${title}, ${flag.place}` : title, page: `course/${lesson.lessonId}` };
   }
   if (flag.area === "role_play") {
     const scenario = content.rolePlay.find((entry) => entry.scenarioId === flag.targetId);
     const lesson = scenario === undefined ? undefined : content.lessons.find((entry) => entry.lessonId === scenario.lessonId);
-    return { label: lesson === undefined ? "Role play" : `Role play for "${shortName(lesson.title)}"`, page: "role-play" };
+    if (lesson === undefined) {
+      return { label: "Role play", page: "role-play" };
+    }
+    // "role play 2, the server's answer" becomes "the server's answer": the scenario is already named by its lesson.
+    const part = flag.place.startsWith(ROLE_PLAY_PLACE) ? flag.place.slice(flag.place.indexOf(",") + 1).trim() : "";
+    const label = `Role play for "${shortName(lesson.title)}"`;
+    return { label: part.length > 0 ? `${label}, ${part}` : label, page: "role-play" };
   }
   if (flag.area === "flashcards") {
     const card = content.flashcards.find((entry) => entry.cardId === flag.targetId);

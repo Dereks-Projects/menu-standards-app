@@ -710,7 +710,7 @@ function houseWordLines(layout: Pick<LessonLayout, "menu" | "parts">, houseWords
 }
 
 /** One item the way a brief gives it: its number and name, what the menu prints, its price, and its facts. */
-function itemLines(row: RowLayout): string[] {
+function itemLines(row: Pick<RowLayout, "number" | "name" | "printed" | "price" | "facts">): string[] {
   const lines = [`[${row.number}] ${row.name}`];
   if (row.printed.name !== row.name) {
     lines.push(`    Menu line, as printed: ${tidy(row.printed.name)}`);
@@ -863,6 +863,39 @@ export function factsBehind(menu: Menu, lesson: Lesson, houseWords: readonly Hou
   });
   lines.push("", "COUNTS, worked out by the application:", ...countLines(rows));
   lines.push(...houseWordLines({ menu, parts }, houseWords));
+  return lines;
+}
+
+/**
+ * Every item on a menu as the writers know it, as lines for the checker's
+ * sheet on the synopsis (check.ts): each menu heading, then each item under
+ * its teaching name (decision 73), with the menu line as printed, its
+ * price, and the facts the application recorded. The synopsis is written
+ * from these facts, so it is checked against them, and not against the
+ * printed line alone: a wine the menu prints as a "Cabernet-Blend" is
+ * taught as Cabernet Sauvignon (decision 71).
+ */
+export function menuFacts(menu: Menu): string[] {
+  const wineNames = uniqueWineNames(allItems(menu));
+  const views = new Map(menuViews(menu).flatMap((entry) => entry.views.map((view) => [view.item.itemId, view] as const)));
+  const lines = [`MENU: ${MENU_TYPE_LABELS[menu.menuType]}`];
+  let number = 0;
+  for (const section of menu.sections) {
+    lines.push(`Menu heading, as printed: ${tidy(section.name)}`);
+    for (const item of section.items) {
+      number += 1;
+      const amount = item.price.amount;
+      lines.push(
+        ...itemLines({
+          number,
+          name: tidy(wineNames.get(item.itemId) ?? item.name),
+          price: amount === null ? tidy(item.price.printed) : shownPrice(amount, item.price.currency),
+          printed: { name: item.name, description: item.description, price: item.price.printed },
+          facts: factsOf(item, views.get(item.itemId) ?? null).facts,
+        }),
+      );
+    }
+  }
   return lines;
 }
 

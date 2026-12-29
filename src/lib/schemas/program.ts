@@ -462,6 +462,12 @@ export const CheckFlagSchema = z.object({
   severity: z.enum(["blocker", "review"]),
   area: z.enum(["lessons", "flashcards", "role_play", "quizzes", "exam", "service_notes", "synopsis"]),
   targetId: IdSchema,
+  /**
+   * Where in the target the words are, in a few words set by code, such as
+   * "part 2, paragraph 1" (decision 104). Empty when the flag is about the
+   * whole target, and in a flag saved before this field.
+   */
+  place: optionalText(200).default(""),
   flaggedText: shortText(400),
   reason: shortText(300),
   status: z.enum(["open", "cleared"]).default("open"),

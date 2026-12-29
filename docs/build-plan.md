@@ -340,9 +340,11 @@ The checker reads every build before it is saved (decision 104). It is the last 
 - [x] `src/app/admin/[group]/[outlet]/page.tsx` and `src/components/program/Program.module.css`: the status and every open flag on the program home
 - [x] `scripts/check-trick.ts`: the checker's trick test, six planted faults in a made-up lesson
 - [x] Checker model: Astra stays (decision 41). Its failure on a large PDF was not diagnosed on its own. The checker's requests are small, and a failed request now shows the reason OpenAI gave (decisions 54 and 104)
-- [ ] One real run: Build again on Test Kitchen, on the live site. Read the flags, and note the checker's cost and time from the report
+- [x] One real run: Test Kitchen, version 3, on December 29, 2026. The check cost $0.76 for 7 requests, in 1 minute 43 seconds, with no failed request. 1 blocker and 13 review notes, all false alarms
+- [x] The three faults behind them, fixed the same day (decision 104): the synopsis is checked against each item's teaching name and recorded facts (`lessons.ts` and `check.ts`), a typical tasting note is not flagged (`check.md`), and a flag records its place (`src/lib/schemas/program.ts` and `check.ts`)
+- [ ] Build again on Test Kitchen after the fixes, and read the flags
 - [ ] The trick test with the real model: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
-- [ ] To decide with Derek after the real run: whether Astra's cost is right for the check, or GPT-6.1 Sol takes it, at a fifth of the price
+- [ ] To decide with Derek after the second run: whether Astra's cost is right for the check, or GPT-6.1 Sol takes it, at a fifth of the price. The first run's check cost twice what the writing did, $0.76 against $0.37
 - [ ] To design with Derek after he has seen a real report: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7)
 
 ### Can wait until after Milestone 2

@@ -11,13 +11,16 @@
  * cost control, not user accounts.
  *
  * This page only reads: the latest plan (src/lib/storage/plan-store.ts),
- * and the outlet's newest builds (src/lib/storage/program-store.ts). The
- * build route (src/app/api/build/route.ts) runs and saves every step. If
- * storage cannot be read, the page says so instead of failing.
+ * the outlet's newest builds (src/lib/storage/program-store.ts), and how
+ * the index lists the outlet's program. The build route
+ * (src/app/api/build/route.ts) runs and saves every step. If storage
+ * cannot be read, the page says so instead of failing.
  *
  * Only what the screen shows is sent to the browser: the plan's version,
- * whether it is approved, and how many menus it uses. The plan, the menus,
- * and the program stay on the server.
+ * whether it is approved, and how many menus it uses, and the program's
+ * version and status, so a report can say when flags were cleared after
+ * its build (decision 105). The plan, the menus, and the program stay on
+ * the server.
  */
 
 import type { Metadata } from "next";
@@ -30,7 +33,7 @@ import { SlugSchema } from "@/lib/schemas/common";
 import { includedMenus, type Plan } from "@/lib/schemas/plan";
 import { findGroup, findOutlet, readIndex } from "@/lib/storage/index-store";
 import { readLatestPlan } from "@/lib/storage/plan-store";
-import { type OutletBuilds, readOutletBuilds } from "@/lib/storage/program-store";
+import { findProgramEntry, type OutletBuilds, readOutletBuilds } from "@/lib/storage/program-store";
 
 import styles from "@/components/build/Build.module.css";
 
@@ -82,6 +85,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
   const approved = plan !== null && plan.status === "approved";
   // A build follows one plan. An unfinished build of an older plan is not offered: its program would be out of date.
   const unfinished = approved && builds.unfinished !== null && builds.unfinished.planVersion === plan?.version ? builds.unfinished : null;
+  const entry = findProgramEntry(index, groupSlug, outletSlug);
 
   return (
     <BuildView
@@ -91,6 +95,7 @@ export default async function BuildPage({ params }: BuildPageProps) {
       planPath={`/admin/${groupSlug}/${outletSlug}/plan`}
       programPath={`/admin/${groupSlug}/${outletSlug}`}
       plan={plan === null ? null : { version: plan.version, approved, menus: includedMenus(plan).length }}
+      program={entry === null ? null : { version: entry.currentVersion, status: entry.status }}
       latestReport={builds.latestReport}
       unfinished={unfinished}
     />

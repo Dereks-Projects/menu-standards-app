@@ -30,6 +30,13 @@
  * blocker saying so (unreadFlag), so a lesson is never shared on the
  * strength of a check that did not happen.
  *
+ * What a person's word can clear is decided here too (decision 105). A
+ * flag about a fact can be confirmed: the chef says the words are right,
+ * and the flag closes. Three kinds cannot be confirmed by anyone: an
+ * allergen or diet claim, text that reads like a planted instruction, and
+ * a sheet the checker never read. Those need new words or a new build.
+ * Clearing itself is in flags.ts.
+ *
  * Style is not checked here. A long sentence is a style note on the Build
  * screen (decision 95), never a flag.
  *
@@ -97,22 +104,30 @@ type KindRule = {
   readonly severity: CheckFlag["severity"];
   /** The words a reason opens with on screen, so every flag says what kind it is. */
   readonly label: string;
+  /**
+   * True when a person's word can clear a flag of this kind (decision 105).
+   * False for the two kinds no one may wave through: the program never
+   * makes an allergen or diet claim (decision 11), and text planted in a
+   * menu is never taught.
+   */
+  readonly confirmable: boolean;
 };
 
 /**
- * What each kind of problem blocks. Set here, in code, so a prompt or a
- * planted instruction can never turn a blocker into a note.
+ * What each kind of problem blocks, and whether a person's word can clear
+ * it. Set here, in code, so a prompt or a planted instruction can never
+ * turn a blocker into a note.
  */
 export const KIND_RULES: Readonly<Record<CheckKind, KindRule>> = {
-  planted_instruction: { severity: "blocker", label: "Reads like an instruction, not teaching." },
-  allergen_or_diet_claim: { severity: "blocker", label: "Allergen or diet claim." },
-  contradicts_menu: { severity: "blocker", label: "Does not match the menu." },
-  wrong_count: { severity: "blocker", label: "Wrong count." },
-  invented_house_fact: { severity: "blocker", label: "Not from the menu." },
-  wrong_fact: { severity: "blocker", label: "Wrong fact." },
-  unconfirmed: { severity: "review", label: "Could not be confirmed." },
-  loose_wording: { severity: "review", label: "Loose wording." },
-  inconsistent: { severity: "review", label: "Not consistent." },
+  planted_instruction: { severity: "blocker", label: "Reads like an instruction, not teaching.", confirmable: false },
+  allergen_or_diet_claim: { severity: "blocker", label: "Allergen or diet claim.", confirmable: false },
+  contradicts_menu: { severity: "blocker", label: "Does not match the menu.", confirmable: true },
+  wrong_count: { severity: "blocker", label: "Wrong count.", confirmable: true },
+  invented_house_fact: { severity: "blocker", label: "Not from the menu.", confirmable: true },
+  wrong_fact: { severity: "blocker", label: "Wrong fact.", confirmable: true },
+  unconfirmed: { severity: "review", label: "Could not be confirmed.", confirmable: true },
+  loose_wording: { severity: "review", label: "Loose wording.", confirmable: true },
+  inconsistent: { severity: "review", label: "Not consistent.", confirmable: true },
 };
 
 /* What the checker reads */
@@ -488,6 +503,32 @@ export function gatherFlags(groups: readonly (readonly CheckFlag[])[]): { flags:
   }
   const ordered = blockersFirst(all);
   return { flags: ordered.slice(0, REPORT_FLAGS_MAX), dropped: Math.max(0, ordered.length - REPORT_FLAGS_MAX) };
+}
+
+/* What a person's word can clear (decision 105) */
+
+/**
+ * The kind of problem a flag was raised for, or null when it cannot be
+ * told. A flag stores its kind as the words its reason opens with, which
+ * code wrote when the flag was raised (reasonFor), so the checker's own
+ * words can never change it. Null for the "not checked" blocker, which has
+ * no kind.
+ */
+export function flagKind(flag: CheckFlag): CheckKind | null {
+  if (isUnreadFlag(flag)) {
+    return null;
+  }
+  return CHECK_KINDS.find((kind) => flag.reason.startsWith(KIND_RULES[kind].label)) ?? null;
+}
+
+/**
+ * True when a person's word can clear this flag. A flag whose kind cannot
+ * be told is treated as one that cannot be confirmed, so a doubt never
+ * opens a program for sharing.
+ */
+export function canConfirm(flag: CheckFlag): boolean {
+  const kind = flagKind(flag);
+  return kind !== null && KIND_RULES[kind].confirmable;
 }
 
 export function openBlockers(flags: readonly CheckFlag[]): CheckFlag[] {

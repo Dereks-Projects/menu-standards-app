@@ -44,6 +44,8 @@
  * - service notes must come from the service library,
  * - the checker's flags travel with the program, so nothing is shared
  *   before they are cleared,
+ * - a cleared flag says whose word cleared it and when, and an open flag
+ *   says neither (decision 105),
  * - a program the checker has not read yet says so: it is "unchecked", it
  *   carries no report, and it can never count as ready to share
  *   (decision 99).
@@ -456,6 +458,15 @@ export const ServiceNoteSchema = z.object({
 
 /* The checker */
 
+/**
+ * Whose word cleared a flag (decision 105). In version 1 only the Admin
+ * clears a flag, on his own screens (decision 88), and this records who
+ * told him the words are right: the chef, the manager, or the Admin
+ * himself. When those levels can act for themselves, the field reads the
+ * same way.
+ */
+export const FlagClearedBySchema = z.enum(["admin", "manager", "chef"]);
+
 export const CheckFlagSchema = z.object({
   flagId: IdSchema,
   /** A blocker stops sharing. A review is worth a look. */
@@ -471,7 +482,7 @@ export const CheckFlagSchema = z.object({
   flaggedText: shortText(400),
   reason: shortText(300),
   status: z.enum(["open", "cleared"]).default("open"),
-  clearedBy: z.enum(["manager", "chef"]).nullable().default(null),
+  clearedBy: FlagClearedBySchema.nullable().default(null),
   clearedAt: IsoDateTimeSchema.nullable().default(null),
 });
 
@@ -561,6 +572,19 @@ function programProblems(program: ProgramShape): Problem[] {
   if (program.status === "ready" || program.status === "shared") {
     need(!hasOpenBlocker(program.checkReport), ["status"], "A program with an open blocker is not ready and is not shared.");
   }
+
+  // A flag is cleared by naming it, so each has its own name. A cleared flag carries its trail (decision 105).
+  const flagIds = new Set<string>();
+  (program.checkReport?.flags ?? []).forEach((flag, flagIndex) => {
+    const at = ["checkReport", "flags", flagIndex];
+    need(!repeated(flagIds, flag.flagId), [...at, "flagId"], "Every flag has its own identifier.");
+    const isCleared = flag.status === "cleared";
+    need(
+      (flag.clearedBy !== null) === isCleared && (flag.clearedAt !== null) === isCleared,
+      [...at, "status"],
+      "A cleared flag says whose word cleared it and when. An open flag says neither.",
+    );
+  });
   need(new Set(program.tracks).size === program.tracks.length, ["tracks"], "Each track is listed once.");
 
   /* Lessons */
@@ -721,6 +745,7 @@ export type RolePlayScenario = z.infer<typeof RolePlayScenarioSchema>;
 export type Quiz = z.infer<typeof QuizSchema>;
 export type Exam = z.infer<typeof ExamSchema>;
 export type ServiceNote = z.infer<typeof ServiceNoteSchema>;
+export type FlagClearedBy = z.infer<typeof FlagClearedBySchema>;
 export type CheckFlag = z.infer<typeof CheckFlagSchema>;
 export type CheckReport = z.infer<typeof CheckReportSchema>;
 export type ProgramStatus = z.infer<typeof ProgramStatusSchema>;

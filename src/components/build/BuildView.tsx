@@ -21,10 +21,13 @@
  *    with the way into the program itself.
  *
  * What the checker found is shown here and on the program home. Flags are
- * shown, not cleared: a program with a blocker stays that way until it is
- * built again. Style notes stay on this screen only. They are about how a
- * sentence reads, never about whether it is true, so they are not flags
- * (decisions 95 and 104).
+ * cleared on the program home (decision 105), never here. A report is the
+ * record of one build and is written once, so its lists stay as the build
+ * left them. When flags have been cleared since, the chip shows where the
+ * program stands now, and a line says the program has moved on. Style
+ * notes stay on this screen only. They are about how a sentence reads,
+ * never about whether it is true, so they are not flags (decisions 95 and
+ * 104).
  *
  * A build takes several minutes, so the screen asks for it one step at a
  * time. Each step is saved on the server before the next begins. If a step
@@ -58,6 +61,7 @@ import {
   type ReportList,
 } from "@/lib/schemas/build-record";
 import type { Track } from "@/lib/schemas/common";
+import type { ProgramStatus } from "@/lib/schemas/program";
 
 import styles from "./Build.module.css";
 
@@ -79,6 +83,12 @@ export type PlanSummary = {
   readonly menus: number;
 };
 
+/** Where the outlet's program stands now, as the index lists it. The program itself stays on the server. */
+export type ProgramSummary = {
+  readonly version: number;
+  readonly status: ProgramStatus;
+};
+
 export type BuildViewProps = {
   readonly groupSlug: string;
   readonly outletSlug: string;
@@ -89,6 +99,8 @@ export type BuildViewProps = {
   readonly programPath: string;
   /** The outlet's latest plan, or null when it has none yet. */
   readonly plan: PlanSummary | null;
+  /** The outlet's program as it stands now, or null when it has none yet. */
+  readonly program: ProgramSummary | null;
   /** The report of the newest build that finished, or null when none has. */
   readonly latestReport: BuildReport | null;
   /** A build of the latest plan that was started and did not finish, or null. */
@@ -338,8 +350,41 @@ function ReportLines({
   );
 }
 
+type Standing = { readonly chip: string; readonly chipClass: string | undefined; readonly sentence: string };
+
+/** Where a program stands, in the words the program home uses. */
+const STATUS_CHIPS: Readonly<Record<ProgramStatus, string>> = {
+  unchecked: "Not checked yet",
+  flags_open: "Flags to clear",
+  ready: "Ready to share",
+  shared: "Shared",
+  archived: "Archived",
+};
+
+/**
+ * Where a program stands once it has moved past the build this report
+ * records: flags were cleared or opened again on the program home, and
+ * each save made a new version (decision 105). The report's own lists are
+ * the build's record and are not rewritten.
+ */
+function standingNow(report: BuildReport, program: ProgramSummary): Standing {
+  const chipClass =
+    program.status === "flags_open"
+      ? styles.chipFlags
+      : program.status === "ready" || program.status === "shared"
+        ? styles.chipReady
+        : program.status === "unchecked"
+          ? styles.chipUnchecked
+          : undefined;
+  return {
+    chip: STATUS_CHIPS[program.status],
+    chipClass,
+    sentence: `This report is the record of the build that saved version ${report.programVersion}. Flags have been changed on the Program screen since, and the program is now version ${program.version}. The Program screen shows where each flag stands now.`,
+  };
+}
+
 /** Where the program stands with the checker, as the chip beside its title and the sentence under its report. */
-function standing(checker: ReportChecker | null): { readonly chip: string; readonly chipClass: string | undefined; readonly sentence: string } {
+function standing(checker: ReportChecker | null): Standing {
   if (checker === null) {
     return {
       chip: "Not checked yet",
@@ -352,7 +397,7 @@ function standing(checker: ReportChecker | null): { readonly chip: string; reado
       chip: "Flags to clear",
       chipClass: styles.chipFlags,
       sentence:
-        "No link to this program can be shared while a blocker is open. Flags cannot be cleared on screen yet. Building again writes a new version, and the checker reads that one.",
+        "No link to this program can be shared while a blocker is open. Open the program to clear each blocker whose words are right. When the words are wrong, build again: that writes a new version, and the checker reads that one.",
     };
   }
   return {
@@ -365,10 +410,19 @@ function standing(checker: ReportChecker | null): { readonly chip: string; reado
   };
 }
 
-function Report({ report, programPath }: { readonly report: BuildReport; readonly programPath: string }) {
+function Report({
+  report,
+  program,
+  programPath,
+}: {
+  readonly report: BuildReport;
+  readonly program: ProgramSummary | null;
+  readonly programPath: string;
+}) {
   const examQuestions = report.counts.exams.reduce((total, exam) => total + exam.questions, 0);
   const { checker } = report;
-  const stands = standing(checker);
+  // A newer version than the one this build saved means flags were changed after it.
+  const stands = program !== null && program.version > report.programVersion ? standingNow(report, program) : standing(checker);
   const waiting: ReportList = {
     total: report.waiting.length,
     lines: report.waiting.map((entry) => (entry.question === null ? entry.word : `${entry.word}: ${entry.question}`)),
@@ -483,7 +537,7 @@ function leadFor(state: {
 
 /* The screen */
 
-export function BuildView({ groupSlug, outletSlug, place, planPath, programPath, plan, latestReport, unfinished }: BuildViewProps) {
+export function BuildView({ groupSlug, outletSlug, place, planPath, programPath, plan, program, latestReport, unfinished }: BuildViewProps) {
   const [run, setRun] = useState<Run | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -677,7 +731,7 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, programPath,
             )}
           </div>
 
-          {report !== null && <Report report={report} programPath={programPath} />}
+          {report !== null && <Report report={report} program={program} programPath={programPath} />}
         </div>
       </div>
     </section>

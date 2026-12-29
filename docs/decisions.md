@@ -21,12 +21,14 @@
 
 **3. The student link stays locked until every checker flag is cleared.**
 *Why:* nothing unverified reaches staff.
+*Added December 29, 2026:* the flags that lock a link are the blockers (decision 104), and they are cleared on the program home (decision 105).
 
 **4. Food or beverage is tagged on each item and term, not on each upload.** One program, filtered by view (All, Food, Beverage), with one exam per track.
 *Why:* bar menus carry food and food menus carry dessert wines.
 
 **5. Edits save a new version.** Manager edits are marked "manager edited"; allergen edits are marked "chef confirmed." In version 1 the last save wins.
 *Revisit:* when more than one person can edit at the same time.
+*Added December 29, 2026:* clearing flags saves a new version too, stamped "admin" (decision 105).
 
 **6. Pre-shift notes are written and checked during the build.** "Generate" on a manager link draws from that approved pool. The note of the day rotates by date and is the same on every device.
 *Why:* no live AI on open links, so no cost exposure and nothing unchecked.
@@ -599,7 +601,7 @@ What it is: a separate AI step with its own instructions (`src/lib/ai/prompts/ch
 Derek's three calls:
 1. Counts. The checker confirms a number of items written in a lesson against the counts code worked out. A wrong count is a blocker (decision 94).
 2. Style notes stay on the Build screen only, for the Admin. They are about how a sentence reads, not whether it is true, so they are never flags (decision 95).
-3. Flags are shown in this chunk, not cleared. A program with a blocker stays that way until it is built again. The Clear button is designed after Derek has seen a real report.
+3. Flags are shown in this chunk, not cleared. A program with a blocker stays that way until it is built again. The Clear button is designed after Derek has seen a real report. *Changed December 29, 2026:* flags are now cleared on the program home (decision 105).
 
 What the checker reads: every sentence an AI wrote. The lesson stories, the item cards, the role play, the flashcards the flashcard writer wrote, and the synopsis. It does not read what code built (the practice tools, the quizzes, and the exams), a flashcard that copies a lesson's own line, or a manager's answer.
 
@@ -658,6 +660,42 @@ The trick test gained both kinds as cases that must draw no flag, and a seventh 
 
 Each is likely true, and only the kitchen can say so. That is what clearing a flag is for, and it is the next thing to build. Derek has now seen real reports, which was the condition for designing it.
 *The model:* Astra stays as the checker. A check costs about what the writing does, and a different, stronger model is the point of the step (decision 41). Derek was told, and can change it.
+
+**105. Clearing a flag.** Decided with Derek and built on December 29, 2026.
+
+What clearing is: someone who knows says the flagged words are right, and the flag closes. Clearing confirms words. It never changes them. Words that are wrong are fixed by building again, and by the card editor once it is built.
+
+Derek's two calls:
+1. This chunk is confirming only. Fixing words is the card editor (`CardEditor.tsx`), the next chunk.
+2. "Not from the menu" stays a blocker. An invented detail of the kitchen is the mistake the program is sold on not making, and a true one takes one choice to clear.
+
+What Derek sees, on the program home:
+- Under each open flag, one question: "Are these words right? Confirmed by:", with four choices: Not yet, The chef, The manager, Me.
+- One Save button. Nothing changes until it is pressed, and every choice on the screen is saved together as one new version of the program.
+- When no blocker is open, the status turns from "Flags to clear" to "Ready to share". Nothing is sent. The links come in Phase 8.
+- A Cleared list: each cleared flag with whose word cleared it and the date, and a box to open it again. A wrong choice is never permanent.
+- A review note can be cleared the same way. It stops nothing either way.
+
+Three kinds of blocker cannot be confirmed by anyone. They show their reason in place of the question, and need new words or a new build:
+- An allergen or diet claim. The program never makes one (decision 11), so there is nothing to confirm.
+- Text that reads like an instruction planted in a menu. It is never taught.
+- A piece the checker could not read. There are no checked words to confirm.
+
+Which kinds can be confirmed is set in code beside what each kind blocks (`KIND_RULES` in `src/lib/engine/check.ts`). A flag whose kind cannot be told is treated as one that cannot be confirmed.
+
+The engineering calls:
+- Only the Admin clears a flag, on his own screens (decision 88). The flag's `clearedBy` field now reads "admin", "manager", or "chef": whose word the flag was cleared on. A version's author can be "admin" too (`src/lib/schemas/common.ts`).
+- `src/lib/schemas/program.ts` holds two new rules: a cleared flag says whose word cleared it and when, and an open flag says neither. Every flag has its own identifier.
+- `src/lib/engine/flags.ts` works out the program after a set of changes. One bad change refuses the whole set, so a program is never half changed.
+- `src/app/api/program/flags/route.ts` saves. It checks the pass, that the request came from this site, the shape, the outlet, and that the page shows the newest version. It reads only a flag's identifier from the screen and looks the rest up in the saved program. The time is the server's.
+- A save is a new version and never overwrites one (decision 5). The index follows after the file is saved (decision 99). If the index update fails, pressing Save again finishes the same save and makes no extra version.
+- The page works out what each flag shows on the server, and the route checks it again. The panel (`src/components/program/FlagsPanel.tsx`) only collects choices. A flag's words are only ever shown as text.
+- The Build screen's report is the record of one build and is written once. When flags have been changed since, its chip shows where the program stands now, and one sentence says the program has moved on.
+- Clearing calls no AI and costs nothing.
+
+*Not yet:* fixing the words a flag points at (the card editor). Checking again after an edit. A cleared flag belongs to its build: building again writes new sentences, the checker reads them, and any flag it raises starts open. Flags on the command screen. Marking a flag on the lesson page itself.
+*Why:* decision 3 has said since September that nothing is shared until the flags are cleared, and nothing could clear one. The trail of whose word cleared each flag is what a director or an engineer will ask to see.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: the rules, the route with storage failing at each point, both screens in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 58 places. The tests noticed 57. The one they did not is a second guard behind a Save button the browser already switches off.
 
 ---
 

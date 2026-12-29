@@ -128,11 +128,15 @@ export const SourceRefSchema = z.object({
 
 /* History and cost */
 
-/** Who changed a program, and when. */
+/**
+ * Who changed a program, and when. "engine" is a build. "admin" is the
+ * Admin, who makes every change by hand in version 1 (decision 88).
+ * "manager" and "chef" are kept for the day those levels can edit.
+ */
 export const VersionStampSchema = z.object({
   version: z.number().int().positive(),
   createdAt: IsoDateTimeSchema,
-  author: z.enum(["engine", "manager", "chef"]),
+  author: z.enum(["engine", "admin", "manager", "chef"]),
   note: optionalText(200).default(""),
 });
 

@@ -349,7 +349,19 @@ The checker reads every build before it is saved (decision 104). It is the last 
 - [x] The two faults behind the false alarms, fixed the same day in `check.md` (decision 104): naming an ingredient is not an allergen claim, and the practical version of a fact is not a wrong fact. `scripts/check-trick.ts` tests both
 - [x] The trick test, then Build again on Test Kitchen, after those fixes: December 29, 2026. The trick test passed, seven of seven. Program version 6: the check cost $0.91, in 54 seconds, with no false alarm. 2 blockers, both real: a line for a guest adds a detail of the kitchen that the menu does not print
 - [x] The checker's model after the real runs: Astra stays (decision 104). The second run's check cost $0.41, against $0.36 for the writing. GPT-6.1 Sol remains the fallback, at a fifth of the price
-- [ ] Next, to settle with Derek before any code: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7). He has now seen four real reports. See `docs/handoff.md`
+- [x] Settled with Derek before any code, December 29, 2026: clearing a flag on screen (decision 105)
+
+### Chunk 5: clearing a flag (built December 29, 2026)
+A flag is cleared when someone confirms its words are right (decision 105). Clearing confirms words and never changes them.
+- [x] Settled with Derek before any code: this chunk is confirming only, and "not from the menu" stays a blocker
+- [x] `src/lib/schemas/program.ts` and `src/lib/schemas/common.ts`: a flag is cleared on the word of the Admin, the manager, or the chef, a cleared flag carries that trail, every flag has its own identifier, and the Admin can be a version's author
+- [x] `src/lib/engine/check.ts`: which kinds of flag a person's word can clear. An allergen or diet claim, a planted instruction, and an unread piece cannot be confirmed
+- [x] `src/lib/engine/flags.ts`: the program after a set of flags is cleared or opened again, as its next version
+- [x] `src/app/api/program/flags/route.ts`: checks every change against the saved program, saves the new version, and updates the index
+- [x] `src/components/program/FlagsPanel.tsx` and `src/components/program/Program.module.css`: the question under each flag, Save, and the Cleared list
+- [x] `src/app/admin/[group]/[outlet]/page.tsx`: the program home hands each flag to the panel
+- [x] `src/components/build/BuildView.tsx` and `src/app/admin/[group]/[outlet]/build/page.tsx`: the report's chip shows where the program stands now when flags were changed after its build
+- [ ] One real run on the live site: Derek clears the 2 blockers on Test Kitchen's program version 6, and the status turns to "Ready to share"
 
 ### Can wait until after Milestone 2
 - [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
@@ -386,8 +398,8 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [x] The format tiles, on the program home: flashcards, role play, and the exam, with the lessons listed beneath by track (chunk 3). A separate `FormatTiles.tsx` and `TrackToggle.tsx` were not needed
 - [ ] The Current Bulletin (decision 89): the editor in the workspace, with quick ideas and smart add-ons, and the read-only bulletin on the links. It replaces `PreShiftCard.tsx` and the note of the day
 - [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
-- [ ] `src/components/program/FlagsPanel.tsx`: clear checker flags. They are shown on the program home since December 29, 2026 (decision 104). The flag's `clearedBy` field is squared with decision 88 here
-- [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version
+- [x] `src/components/program/FlagsPanel.tsx`: clear checker flags (chunk 5, decision 105). The flag's `clearedBy` field now records whose word cleared it: the Admin's, the manager's, or the chef's
+- [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version. Next: it fixes the words a flag says are wrong, which clearing cannot do (decision 105)
 - [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
 - [ ] `src/components/program/TeamPanel.tsx` and `WeakSpotsPanel.tsx`: sample data, clearly labeled
 - [ ] `src/components/program/UpdateMenuButton.tsx`: full rebuild in version 1
@@ -395,10 +407,11 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [x] Format pages under `src/app/admin/[group]/[outlet]/`: `course`, `flashcards`, `role-play`, and `exam` (chunk 3). A lesson's quiz sits at the end of its lesson, so there is no `quizzes` page
 - [ ] A `foundations` page, if one is still wanted once the lessons are judged on screen
 - Removed December 10, 2026: `src/lib/engine/preshift.ts`, the note of the day by date. Nothing in version 1 is driven by the date (decision 88)
-- [ ] `src/app/api/program/` routes: save edits, clear flags
+- [x] `src/app/api/program/flags/route.ts`: clear and reopen flags (chunk 5, decision 105)
+- [ ] `src/app/api/program/` route for saving edits, with the card editor
 - [ ] `src/app/api/roleplay/score/route.ts`: GPT-6 Luna, with usage limits
 - [ ] Print styles: pre-shift card, weekly sheet, study guide, flashcard sheet, menu cheat sheet, each stamped with outlet, version, and date
-- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Waiting on Derek's click-through, and on its 2 blockers, which cannot be cleared on screen yet
+- [ ] **Milestone 2:** one complete program for one outlet (the demo). Built on December 29, 2026: Test Kitchen, program version 6, from the dinner menu and the wines by the glass, checked. Waiting on Derek's click-through, and on its 2 blockers, which can be cleared on screen since chunk 5 (decision 105)
 
 ---
 

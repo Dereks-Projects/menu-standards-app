@@ -268,8 +268,9 @@ Derek read the lessons on a real screen and found them badly written: a glossary
 - [x] `src/lib/ai/models.ts` and `src/lib/schemas/common.ts`: a model line for each job. Story at high effort, cards at low
 - [x] `src/lib/schemas/program.ts`, `lessons.ts`, `write-lessons.ts`: the card's fields, a check for each job, and two requests for each lesson
 - [x] `src/components/formats/LessonView.tsx` and `Formats.module.css`: the card on the lesson screen
-- [ ] One real build, read by Derek on the Program screen. Weak spots 2, 3, and 4 below should be gone
-- [ ] To watch on that build: how long a menu's lessons take, now that each lesson is two requests. A build step may run 800 seconds
+- [x] One real build, read by Derek on the Program screen: Test Kitchen, program version 2, built December 21, 2026. Derek's verdict on December 29: this is the working model for the courses, and it stays here (decision 103). The lesson writer is closed again
+- [x] `src/lib/ai/prompts/build-lesson-base.md`: one rule so the writing carries into Spanish (decision 103). It takes effect the next time lessons are written
+- [ ] To watch on a large menu: how long its lessons take, now that each lesson is two requests. Three lessons took 3 minutes 52 seconds for the whole build. A build step may run 800 seconds
 - [ ] To try after the cards have been read against the menus: GPT-6 Luna for the cards, to cut their cost
 
 ### Lesson writer: closed (December 17, 2026)
@@ -322,11 +323,11 @@ A built program you can click through, on the Admin side (decision 100).
 - [x] `src/components/outlet/OutletNav.tsx`: Program joins the tabs (decision 77)
 - [x] `src/components/plan/PlanView.tsx`: the wording corrected, and a Build the program button on an approved plan (decision 68)
 - [x] `src/components/build/BuildView.tsx`: Open the program, once one is built
-- [ ] Derek clicks through a real program on the live site
+- [x] Derek clicks through a real program on the live site: done on Test Kitchen, December 20 and 29, 2026
 - To settle with Derek: whether and how a lesson shows allergens (decision 100)
 
-### Chunk 4: checker
-Moved after the screens (decision 98).
+### Chunk 4: checker (next)
+Moved after the screens (decision 98). It is the last chunk before Milestone 2, and it starts in a fresh thread from `docs/handoff.md`. Settle its shape with Derek before any code (decision 90).
 - [ ] Checker model: diagnose Astra's failure on large inputs first; GPT-5.6 Sol or GPT-6.1 Sol are the alternatives (decision 54)
 - [ ] `src/lib/ai/prompts/check.md` and `src/lib/engine/check.ts`
   - To settle with Derek then: whether it confirms a count written in a lesson against the menu, which code cannot do (decision 94)
@@ -343,6 +344,7 @@ Moved after the screens (decision 98).
 - [ ] `src/lib/cost/usage.ts`: the program already carries the cost of every AI step
 - [ ] `src/app/api/check/route.ts`: only needed to check again after an edit
 - [ ] To decide with Derek: a limit of two whole-menu tools for each menu. Today all of them land in the menu's last lesson (decision 91)
+- [ ] Spanish. The program is to be translated at some point (decision 103). Not designed. The writers already keep their wording translatable
 - On hold: `build-preshift.md`, until the form of the 30-day plan is settled (decision 84)
 
 ### Closed with nothing to build

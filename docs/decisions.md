@@ -571,6 +571,27 @@ What did not change: every rule of truth and safety, the voice of decision 101, 
 *Why:* a writer asked to do two kinds of writing at once does both in the flatter one.
 *Recorded:* December 20, 2026. The checks, the two-pass writer, and the screen were tested offline. The writing itself can only be judged on a real build.
 
+**103. The lesson model is settled, and the writing stays translatable.** Decided by Derek on December 29, 2026, after reading the first program written by the two-job writer.
+
+The run: Test Kitchen, program version 2, built December 21, 2026 at 9:57 AM from plan version 3. 3 lessons, 97 flashcards, 6 role play scenarios, and an 18-question beverage exam, in 14 requests, for $0.30, in 3 minutes 52 seconds. One style note, nothing stopped, and one word left out of the flashcards.
+
+Derek's verdict: "we have our working model for the way that we build the courses." The paragraphs are far more colloquial and read like a paragraph, but to the point. The cards are a little more generic, and he wants them that way. It is not perfect, and it stays here.
+
+His reason to hold it here: the program has to be translated into Spanish at some point. The wording must stay translatable and "not too Americanized."
+
+What follows:
+- The lesson writer is closed again. No tuning runs. A change to how lessons are written needs a new decision.
+- One rule was added to the rules both writers share (`build-lesson-base.md`): write so every sentence carries cleanly into Spanish, with no idioms, slang, wordplay, or American sports or cultural references. The story writer already had a softer form of it. The cards had none. It takes effect the next time lessons are written.
+- Translation itself is not in the build plan. It is logged there as a later item and is not designed. Nothing built blocks it: a program is stored as plain text fields, so a later pass can translate it field by field.
+- The weak spots of December 17 are closed: the definitions moved onto the cards, and the "For us" material has a home in "Words to know".
+
+Logged, not fixed:
+- The Gruet card says the wine is made from Chardonnay and Pinot Noir. That comes from the menu read, not the card writer. Derek was asked to check it against the menu.
+- The title "Words to know" stands in for "On the label", unless Derek changes it (decision 102).
+
+*Why:* a writer that is good enough, plain, and translatable is worth more than one more round of tuning.
+*Recorded:* December 29, 2026.
+
 ---
 
 ## Security and access

@@ -10,7 +10,8 @@
 
   Code checks the writing against these rules where it can
   (src/lib/engine/plain.ts and src/lib/engine/lessons.ts): prices,
-  allergen and diet claims, addresses, dashes, and length.
+  allergen and diet claims, addresses, dashes, and length. The rule on
+  writing that translates (decision 103) rests on these instructions alone.
   Comments like this one are removed before sending.
 -->
 
@@ -46,6 +47,7 @@ In the brief, each item has a number in square brackets, its name, the words the
 - Write every price with a dollar sign, exactly as the brief gives it, such as $48. Never give a price the brief does not give.
 - Never count anything yourself. To say how many, use a number the brief gives. When the brief gives no number, name the items or leave the number out.
 - Write sentences the length people speak them. When a sentence needs a breath in the middle, split it in two.
+- Write so every sentence carries cleanly into Spanish, because the program will be translated. No idioms, no slang, no wordplay, and no American sports or cultural references. Say the plain thing.
 - No sound guides for how to say a name.
 - Never use dashes of any kind to join phrases. Use a comma or start a new sentence.
 - Plain American English. No exclamation points and no emoji.

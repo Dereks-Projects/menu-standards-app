@@ -10,15 +10,22 @@
  * newest saved version of the outlet's program, with its version number
  * and where it stands with the checker.
  *
+ * What the checker found is listed under the synopsis (decision 104):
+ * blockers first, then review notes, each with where it is, the exact
+ * words, and why. Flags are shown, not cleared. A program with a blocker
+ * stays that way until it is built again. A flag's words were written from
+ * an uploaded menu, so they are only ever shown as text.
+ *
  * Only the Admin sees these screens in version 1 (decision 88). The
- * read-only links for managers and staff come after the checker, since
- * nothing is shared until its blockers are cleared.
+ * read-only links for managers and staff come later, and nothing is shared
+ * while a blocker is open.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ProgramFrame, ProgramMissing } from "@/components/program/ProgramFrame";
+import { flagPlace, isUnreadFlag, openBlockers, openReviews } from "@/lib/engine/check";
 import type { Track } from "@/lib/schemas/common";
 import { currentVersion, lessonRows, type Program } from "@/lib/schemas/program";
 import { loadProgram, openOutlet, type OutletParams } from "@/lib/tenants/open-outlet";
@@ -56,6 +63,18 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
   const { program } = loaded;
   const examQuestions = program.exams.reduce((total, exam) => total + exam.questions.length, 0);
   const isSettled = program.status === "ready" || program.status === "shared";
+  const statusClass = isSettled ? styles.chipDone : program.status === "flags_open" ? styles.chipBlocked : styles.chipWaiting;
+
+  const checked = program.checkReport;
+  const blockers = checked === null ? [] : openBlockers(checked.flags);
+  const reviews = checked === null ? [] : openReviews(checked.flags);
+  const notes = plural(reviews.length, "review note", "review notes");
+  const checkerLead =
+    blockers.length > 0
+      ? `${plural(blockers.length, "blocker", "blockers")} and ${notes}. No link to this program can be shared while a blocker is open. Flags cannot be cleared on screen yet. Build again to write a new version, and the checker reads that one.`
+      : reviews.length > 0
+        ? `Nothing blocks sharing. ${notes} to look at. A review note stops nothing.`
+        : "The checker read this program and found nothing to flag.";
 
   const tiles = [
     { href: `${outlet.outletPath}/flashcards`, name: "Flashcards", detail: plural(program.flashcards.length, "card", "cards") },
@@ -67,9 +86,44 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
     <ProgramFrame outlet={outlet} title="Program">
       <p className={styles.status}>
         <span className={styles.chip}>Version {currentVersion(program)}</span>
-        <span className={`${styles.chip} ${isSettled ? styles.chipDone : styles.chipWaiting}`}>{STATUS_LABELS[program.status]}</span>
+        <span className={`${styles.chip} ${statusClass ?? ""}`}>{STATUS_LABELS[program.status]}</span>
       </p>
       <p className={styles.synopsis}>{program.synopsis}</p>
+
+      {checked !== null && (
+        <section className={styles.checker} aria-labelledby="checker-title">
+          <h2 id="checker-title" className={styles.trackTitle}>
+            Checker
+          </h2>
+          <p className={styles.checkerLead}>{checkerLead}</p>
+          {blockers.length + reviews.length > 0 && (
+            <ul className={styles.flags}>
+              {[...blockers, ...reviews].map((flag) => {
+                const place = flagPlace(program, flag);
+                const isBlocker = flag.severity === "blocker";
+                return (
+                  <li key={flag.flagId} className={`${styles.flag} ${isBlocker ? styles.flagBlocker : ""}`}>
+                    <p className={styles.flagTop}>
+                      <span className={`${styles.chip} ${(isBlocker ? styles.chipBlocked : styles.chipWaiting) ?? ""}`}>
+                        {isBlocker ? "Blocker" : "Review"}
+                      </span>
+                      {place.page === null ? (
+                        <span className={styles.flagPlace}>{place.label}</span>
+                      ) : (
+                        <Link href={`${outlet.outletPath}/${place.page}`} className={styles.flagPlace}>
+                          {place.label}
+                        </Link>
+                      )}
+                    </p>
+                    {!isUnreadFlag(flag) && <p className={styles.flagWords}>&ldquo;{flag.flaggedText}&rdquo;</p>}
+                    <p className={styles.flagReason}>{flag.reason}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <ul className={styles.tiles}>
         {tiles.map((tile) => (

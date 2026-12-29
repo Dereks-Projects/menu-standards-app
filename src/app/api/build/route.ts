@@ -12,12 +12,20 @@
  * - lessons: writes one menu's lessons and quizzes. Asked once for each
  *   menu, in teaching order.
  * - flashcards and role_play: written from the finished lessons.
- * - finish: builds the exams by code, checks the whole program against its
- *   rules, and saves it as a new version. Spends nothing.
+ * - check_lessons: the checker, a separate AI step on its own model, reads
+ *   one menu's lessons and the role play that practices them. Asked once
+ *   for each menu (decision 104).
+ * - check_cards: the checker reads the flashcards an AI wrote, and the
+ *   synopsis.
+ * - finish: builds the exams by code, puts the checker's report with the
+ *   program, checks the whole program against its rules, and saves it as a
+ *   new version. Spends nothing.
  *
  * Asking for a step that is already saved returns the saved result and
  * spends nothing, so a dropped connection or a second click never pays
- * twice, and a build that stopped can carry on where it left off.
+ * twice, and a build that stopped can carry on where it left off. The
+ * checker's steps go further: each sheet the checker answers is kept as it
+ * comes back, so a check that stops partway pays only for what is left.
  *
  * Checks, in order, before anything is saved or spent:
  * 1. This browser holds a valid pass (the second lock, decision 18a). The
@@ -29,8 +37,11 @@
  *    For every other step: the build exists for this outlet, and the steps
  *    before it are saved.
  *
- * The program is saved as "unchecked". The checker has not read it, so no
- * link to it can be shared yet (decision 99).
+ * The checker runs only after code confirms the program fits its own rules
+ * (decision 12). The program is saved with the checker's report: "ready"
+ * when no blocker is open, "flags_open" when one is. A part the checker
+ * could not read is a blocker, so nothing passes unread (decisions 99 and
+ * 104).
  *
  * What is logged when a step fails: the kind of failure and its cost.
  * Never menu text, and never what the AI wrote.
@@ -46,10 +57,13 @@ import { z } from "zod";
 
 import { isUnlocked, lockedResponse } from "@/lib/auth/guard";
 import {
+  type BuiltParts,
   buildMenus,
   BuildRuleError,
   type BuildSetup,
   BuildStepError,
+  checkMenuLessons,
+  checkProgramCards,
   finishBuild,
   idsTaken,
   lessonsOf,
@@ -58,8 +72,10 @@ import {
   writeProgramFlashcards,
   writeProgramRolePlay,
 } from "@/lib/engine/build";
+import type { CheckSheet } from "@/lib/engine/check";
+import type { SheetKeeper } from "@/lib/engine/run-check";
 import type { BuildRecord } from "@/lib/schemas/build-record";
-import type { FlashcardsStep, LessonsStep, RolePlayStep } from "@/lib/schemas/build-steps";
+import type { CheckStep, FlashcardsStep, LessonsStep, RolePlayStep } from "@/lib/schemas/build-steps";
 import { IdSchema, SCHEMA_VERSION, SlugSchema } from "@/lib/schemas/common";
 import { type Menu, MenuSchema } from "@/lib/schemas/menu";
 import { includedMenus, type Plan } from "@/lib/schemas/plan";
@@ -72,6 +88,8 @@ import {
   newBuildId,
   newProgramId,
   readBuildRecord,
+  readCheckSheet,
+  readCheckStep,
   readFlashcardsStep,
   readLessonsStep,
   readProgramVersion,
@@ -79,6 +97,8 @@ import {
   readRolePlayStep,
   recordProgram,
   saveBuildRecord,
+  saveCheckSheet,
+  saveCheckStep,
   saveFlashcardsStep,
   saveLessonsStep,
   saveProgramVersion,
@@ -86,7 +106,7 @@ import {
   saveRolePlayStep,
 } from "@/lib/storage/program-store";
 
-/** One step may write a large menu's lessons, which takes a few minutes. 800 seconds is the most Vercel's Pro plan allows. */
+/** One step may write or check a large menu's lessons, which takes a few minutes. 800 seconds is the most Vercel's Pro plan allows. */
 export const maxDuration = 800;
 
 const NO_STORE = { "cache-control": "no-store" } as const;
@@ -108,6 +128,8 @@ const RequestSchema = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("lessons"), ...buildFields, menuId: IdSchema }),
   z.strictObject({ action: z.literal("flashcards"), ...buildFields }),
   z.strictObject({ action: z.literal("role_play"), ...buildFields }),
+  z.strictObject({ action: z.literal("check_lessons"), ...buildFields, menuId: IdSchema }),
+  z.strictObject({ action: z.literal("check_cards"), ...buildFields }),
   z.strictObject({ action: z.literal("finish"), ...buildFields }),
 ]);
 
@@ -195,6 +217,29 @@ async function requireLessons(record: BuildRecord, at: BuildAddress, menus = rec
   return saved;
 }
 
+/** Everything the builders saved for a build: every menu's lessons, the flashcards, and the role play. Refuses when any is not written yet. */
+async function requireBuilt(record: BuildRecord, at: BuildAddress): Promise<BuiltParts> {
+  const [lessonSteps, cards, scenarios] = await Promise.all([requireLessons(record, at), readFlashcardsStep(at), readRolePlayStep(at)]);
+  if (cards === null || scenarios === null) {
+    throw new Refusal(409, OUT_OF_STEP);
+  }
+  return { setup: await loadSetup(record), record, lessons: lessonSteps, flashcards: cards, rolePlay: scenarios };
+}
+
+/** Keeps each sheet the checker answers, in this build's folder, so a check that is run again sends only what is left. */
+function sheetKeeper(at: BuildAddress): SheetKeeper {
+  const place = (sheet: CheckSheet) => ({ area: sheet.unread.area, targetId: sheet.unread.targetId });
+  return {
+    find: async (sheet) => {
+      const { area, targetId } = place(sheet);
+      return readCheckSheet(at, area, targetId);
+    },
+    keep: async (sheet, kept) => {
+      await saveCheckSheet(at, { ...place(sheet), state: kept.state, flags: [...kept.flags], why: kept.why, usage: [...kept.usage] });
+    },
+  };
+}
+
 /* What each step tells the screen */
 
 function lessonsLine(step: LessonsStep): string {
@@ -210,6 +255,23 @@ function flashcardsLine(step: FlashcardsStep): string {
 function rolePlayLine(step: RolePlayStep): string {
   const written = `${plural(step.rolePlay.length, "role play scenario", "role play scenarios")} written.`;
   return step.leftOut.length > 0 ? `${written} ${step.leftOut.length} left out.` : written;
+}
+
+/** What the checker found in one step, as one line: "2 blockers, 1 to review." */
+function foundLine(step: CheckStep): string {
+  const blockers = step.flags.filter((flag) => flag.severity === "blocker").length;
+  const reviews = step.flags.length - blockers;
+  const found = step.flags.length === 0 ? "Nothing flagged." : `${plural(blockers, "blocker", "blockers")}, ${reviews} to review.`;
+  return step.unread.length > 0 ? `${found} ${step.unread.length} could not be read.` : found;
+}
+
+function checkLessonsLine(step: CheckStep): string {
+  const scenarios = step.read.rolePlay > 0 ? ` and ${plural(step.read.rolePlay, "role play scenario", "role play scenarios")}` : "";
+  return `${plural(step.read.lessons, "lesson", "lessons")}${scenarios} read. ${foundLine(step)}`;
+}
+
+function checkCardsLine(step: CheckStep): string {
+  return `${plural(step.read.flashcards, "flashcard", "flashcards")} and the synopsis read. ${foundLine(step)}`;
 }
 
 /** Whole seconds since a step began. */
@@ -299,6 +361,36 @@ async function rolePlay(at: BuildAddress): Promise<NextResponse> {
   return reply({ line: rolePlayLine(step) });
 }
 
+async function checkLessons(at: BuildAddress, menuId: string): Promise<NextResponse> {
+  const record = await requireRecord(at);
+  if (!record.menus.some((menu) => menu.menuId === menuId)) {
+    throw new Refusal(400, "That menu is not part of this build.");
+  }
+  const saved = await readCheckStep(at, menuId);
+  if (saved !== null) {
+    return reply({ line: checkLessonsLine(saved) });
+  }
+  // The checker reads a finished program: every lesson, card, and scenario is written before it starts.
+  const built = await requireBuilt(record, at);
+  const startedAt = Date.now();
+  const checked = await checkMenuLessons(built, menuId, sheetKeeper(at));
+  const step = await saveCheckStep(at, { ...checked, seconds: secondsSince(startedAt) });
+  return reply({ line: checkLessonsLine(step) });
+}
+
+async function checkCards(at: BuildAddress): Promise<NextResponse> {
+  const record = await requireRecord(at);
+  const saved = await readCheckStep(at, null);
+  if (saved !== null) {
+    return reply({ line: checkCardsLine(saved) });
+  }
+  const built = await requireBuilt(record, at);
+  const startedAt = Date.now();
+  const checked = await checkProgramCards(built, sheetKeeper(at));
+  const step = await saveCheckStep(at, { ...checked, seconds: secondsSince(startedAt) });
+  return reply({ line: checkCardsLine(step) });
+}
+
 async function finish(at: BuildAddress, index: StoreIndex): Promise<NextResponse> {
   const record = await requireRecord(at);
   const done = await readReport(at);
@@ -306,8 +398,11 @@ async function finish(at: BuildAddress, index: StoreIndex): Promise<NextResponse
     return reply({ report: done });
   }
 
-  const [lessonSteps, cards, scenarios] = await Promise.all([requireLessons(record, at), readFlashcardsStep(at), readRolePlayStep(at)]);
-  if (cards === null || scenarios === null) {
+  const built = await requireBuilt(record, at);
+  // Nothing is saved until the checker has read every part (decision 104).
+  const checkSteps = await Promise.all([...record.menus.map((menu) => readCheckStep(at, menu.menuId)), readCheckStep(at, null)]);
+  const checks = checkSteps.flatMap((step) => (step === null ? [] : [step]));
+  if (checks.length !== checkSteps.length) {
     throw new Refusal(409, OUT_OF_STEP);
   }
 
@@ -326,16 +421,7 @@ async function finish(at: BuildAddress, index: StoreIndex): Promise<NextResponse
     throw new BuildRuleError("The program's earlier version could not be found, so this build was not saved. Start a new build.");
   }
 
-  const setup = await loadSetup(record);
-  const { program, report } = finishBuild({
-    setup,
-    record,
-    lessons: lessonSteps,
-    flashcards: cards,
-    rolePlay: scenarios,
-    previous,
-    now: new Date(claim.at),
-  });
+  const { program, report } = finishBuild({ ...built, checks, previous, now: new Date(claim.at) });
   if (report.programVersion !== claim.programVersion) {
     throw new Error(`The finish claimed version ${claim.programVersion} and built version ${report.programVersion}.`);
   }
@@ -403,6 +489,10 @@ export async function POST(request: Request): Promise<NextResponse> {
         return await flashcards(body);
       case "role_play":
         return await rolePlay(body);
+      case "check_lessons":
+        return await checkLessons(body, body.menuId);
+      case "check_cards":
+        return await checkCards(body);
       case "finish":
         return await finish(body, index);
     }
@@ -416,7 +506,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     if (error instanceof BuildStepError) {
       const costUsd = error.usage.reduce((total, entry) => total + entry.costUsd, 0);
       console.error("A build step could not reach the AI.", { action: body.action, requests: error.usage.length, costUsd });
-      return refuse(502, `${error.message} Nothing was saved for this step. Try again.`);
+      const isCheck = body.action === "check_lessons" || body.action === "check_cards";
+      const kept = isCheck ? "What the checker already read is kept." : "Nothing was saved for this step.";
+      return refuse(502, `${error.message} ${kept} Try again.`);
     }
     console.error("A build step failed unexpectedly.", { action: body.action }, error);
     return refuse(500, "The build stopped at this step. Nothing was lost. Try again.");

@@ -244,7 +244,7 @@ Changed December 17, 2026 (decision 98): the work now runs in four chunks to Mil
 - [x] `src/lib/ai/prompts/build-course.md`: a name counts as one word, and one long name to a sentence
 - [x] `scripts/preview-lessons.ts` and `scripts/preview-lessons.html`: style notes show in the terminal and at the top of the lesson
 - [x] Run again on the real reads. Run December 15, 2026: 15 lessons written, none stopped, no style notes, $0.50
-- [ ] To settle with Derek when the checker and review screens are reached: where style notes show in the finished app
+- [x] Where style notes show in the finished app: on the Build screen only, settled with Derek on December 29, 2026 (decision 104)
 
 ### Lesson writer: theory and practice (built December 15, 2026)
 - [x] `src/lib/ai/prompts/build-course.md`: theory is taught as ours, and every part with items ends with what to say to a guest. Everyday words are skipped, and brands, producers, and places get their proper capitals (decision 96)
@@ -326,12 +326,24 @@ A built program you can click through, on the Admin side (decision 100).
 - [x] Derek clicks through a real program on the live site: done on Test Kitchen, December 20 and 29, 2026
 - To settle with Derek: whether and how a lesson shows allergens (decision 100)
 
-### Chunk 4: checker (next)
-Moved after the screens (decision 98). It is the last chunk before Milestone 2, and it starts in a fresh thread from `docs/handoff.md`. Settle its shape with Derek before any code (decision 90).
-- [ ] Checker model: diagnose Astra's failure on large inputs first; GPT-5.6 Sol or GPT-6.1 Sol are the alternatives (decision 54)
-- [ ] `src/lib/ai/prompts/check.md` and `src/lib/engine/check.ts`
-  - To settle with Derek then: whether it confirms a count written in a lesson against the menu, which code cannot do (decision 94)
-  - To settle with Derek then: where style notes show in the finished app (decision 95)
+### Chunk 4: checker (built December 29, 2026)
+The checker reads every build before it is saved (decision 104). It is the last chunk before Milestone 2.
+- [x] Settled with Derek before any code: a wrong count is a blocker, style notes stay on the Build screen, and flags are shown, not cleared
+- [x] `src/lib/ai/prompts/check.md`: the checker's instructions, with the name added in `src/lib/ai/prompts.ts`
+- [x] `src/lib/engine/check.ts`: builds each sheet the checker reads, judges every flag, decides what each kind of problem blocks, and says where a flag sits
+- [x] `src/lib/engine/run-check.ts`: sends the sheets to the checker's model, keeps each answer as it comes back, and reports why a request failed
+- [x] `src/lib/engine/lessons.ts`: one function that gives the checker the facts the writers were given. How lessons are written did not change (decision 103)
+- [x] `src/lib/engine/build.ts`: the checker's two steps, the fit check before them (decision 12), and the program saved as "ready" or "flags_open"
+- [x] `src/lib/schemas/build-steps.ts`, `src/lib/schemas/build-record.ts`, and `src/lib/storage/program-store.ts`: the checker's saved steps, and its section of the build's report
+- [x] `src/app/api/build/route.ts`: the steps `check_lessons` and `check_cards`, and a finish that waits for both
+- [x] `src/components/build/BuildView.tsx` and `Build.module.css`: the checker's rows, and what it found, in the report
+- [x] `src/app/admin/[group]/[outlet]/page.tsx` and `src/components/program/Program.module.css`: the status and every open flag on the program home
+- [x] `scripts/check-trick.ts`: the checker's trick test, six planted faults in a made-up lesson
+- [x] Checker model: Astra stays (decision 41). Its failure on a large PDF was not diagnosed on its own. The checker's requests are small, and a failed request now shows the reason OpenAI gave (decisions 54 and 104)
+- [ ] One real run: Build again on Test Kitchen, on the live site. Read the flags, and note the checker's cost and time from the report
+- [ ] The trick test with the real model: `pnpm exec tsx scripts/check-trick.ts`. Run it again whenever `check.md` or the checker's model changes
+- [ ] To decide with Derek after the real run: whether Astra's cost is right for the check, or GPT-6.1 Sol takes it, at a fifth of the price
+- [ ] To design with Derek after he has seen a real report: clearing a flag on screen (`FlagsPanel.tsx`, Phase 7)
 
 ### Can wait until after Milestone 2
 - [ ] Writing one menu's lessons again without a whole new build. Today a stopped lesson means building again
@@ -368,7 +380,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [x] The format tiles, on the program home: flashcards, role play, and the exam, with the lessons listed beneath by track (chunk 3). A separate `FormatTiles.tsx` and `TrackToggle.tsx` were not needed
 - [ ] The Current Bulletin (decision 89): the editor in the workspace, with quick ideas and smart add-ons, and the read-only bulletin on the links. It replaces `PreShiftCard.tsx` and the note of the day
 - [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
-- [ ] `src/components/program/FlagsPanel.tsx`: review and clear checker flags
+- [ ] `src/components/program/FlagsPanel.tsx`: clear checker flags. They are shown on the program home since December 29, 2026 (decision 104). The flag's `clearedBy` field is squared with decision 88 here
 - [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version
 - [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
 - [ ] `src/components/program/TeamPanel.tsx` and `WeakSpotsPanel.tsx`: sample data, clearly labeled

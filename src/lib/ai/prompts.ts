@@ -16,8 +16,10 @@
  * read route, the plan route, and the build route. The builders' prompts
  * (build-lesson-list, build-cards, build-course, build-flashcards, and
  * build-roleplay) are used by the build route, and by the test commands
- * (scripts/preview-lessons.ts and scripts/preview-program.ts). A new route
- * that loads a prompt must be added to that list.
+ * (scripts/preview-lessons.ts and scripts/preview-program.ts). The
+ * checker's prompt (check) is used by the build route, and by its own test
+ * command (scripts/check-trick.ts). A new route that loads a prompt must
+ * be added to that list.
  *
  * A lesson is written as two jobs, the item cards and the story, each with
  * its own file. Both end with the same rules on truth and wording, kept
@@ -46,6 +48,7 @@ export const PROMPT_NAMES = [
   "build-course",
   "build-flashcards",
   "build-roleplay",
+  "check",
 ] as const;
 
 export type PromptName = (typeof PROMPT_NAMES)[number];

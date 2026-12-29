@@ -7,6 +7,10 @@
  * - one lessons step for each menu, in teaching order,
  * - one flashcards step,
  * - one role play step,
+ * - the checker's steps (decision 104): one for each menu's lessons and
+ *   role play, and one for the flashcards and the synopsis. Each sheet the
+ *   checker answers is also kept on its own as it comes back, so a step
+ *   that is run again never pays for an answered sheet twice,
  * - the finish's claim: the version and the time it will save under.
  * The last step reads them all, builds the exams by code, and saves the
  * program (src/lib/engine/build.ts).
@@ -27,6 +31,7 @@ import { z } from "zod";
 import { REPORT_LINE_MAX, ReportWordSchema } from "./build-record";
 import { AiUsageSchema, IdSchema, IsoDateTimeSchema, shortText } from "./common";
 import {
+  CheckFlagSchema,
   FlashcardSchema,
   FLASHCARDS_MAX,
   LessonSchema,
@@ -85,6 +90,45 @@ export const RolePlayStepSchema = z.object({
   seconds: count,
 });
 
+/* The checker */
+
+const flags = z.array(CheckFlagSchema).max(STEP_LINES_MAX);
+
+/**
+ * One sheet the checker answered, kept as soon as it came back
+ * (src/lib/engine/run-check.ts). A sheet is one request: a lesson with its
+ * role play, a group of flashcards, or the synopsis.
+ */
+export const CheckSheetRecordSchema = z.object({
+  /** What the sheet covers, so a kept answer is only ever used for its own sheet. */
+  area: CheckFlagSchema.shape.area,
+  targetId: IdSchema,
+  /** "read": the flags stand. "unread": the answer could not be used, and the one flag says the sheet was not checked. */
+  state: z.enum(["read", "unread"]),
+  flags,
+  /** Why the sheet is unread. Null when it was read. */
+  why: shortText(REPORT_LINE_MAX).nullable(),
+  usage,
+});
+
+/**
+ * What the checker found in one part of the program: one menu's lessons
+ * and the role play that practices them, or the flashcards and the
+ * synopsis.
+ */
+export const CheckStepSchema = z.object({
+  /** The menu whose lessons were read. Null for the step that reads the flashcards and the synopsis. */
+  menuId: IdSchema.nullable(),
+  /** Every flag, blockers first. A sheet the checker could not read has one blocker here saying so. */
+  flags,
+  /** How much the checker read. */
+  read: z.object({ lessons: count, flashcards: count, rolePlay: count }),
+  /** Sheets the checker could not read, each with its reason. */
+  unread: lines,
+  usage,
+  seconds: count,
+});
+
 /**
  * What a build's finish claims before it saves anything: the program
  * version it will save, and the time it stamps on it. Saved once, so a
@@ -99,4 +143,6 @@ export const FinishClaimSchema = z.object({
 export type LessonsStep = z.infer<typeof LessonsStepSchema>;
 export type FlashcardsStep = z.infer<typeof FlashcardsStepSchema>;
 export type RolePlayStep = z.infer<typeof RolePlayStepSchema>;
+export type CheckSheetRecord = z.infer<typeof CheckSheetRecordSchema>;
+export type CheckStep = z.infer<typeof CheckStepSchema>;
 export type FinishClaim = z.infer<typeof FinishClaimSchema>;

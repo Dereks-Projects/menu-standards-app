@@ -120,11 +120,88 @@
   border-color: var(--color-success-border);
 }
 
+.chipBlocked {
+  color: var(--color-danger-text);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
 .synopsis {
   max-width: var(--measure);
   margin-top: var(--space-4);
   font-size: var(--text-md);
   line-height: var(--leading-body);
+}
+
+/* What the checker found (decision 104) */
+
+.checker {
+  max-width: var(--measure);
+  margin-top: var(--space-5);
+}
+
+.checkerLead {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.flags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+.flag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-wrap: anywhere;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.flagBlocker {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.flagTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.flagPlace {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+/* A flag's place is a link to its page. Tall enough to tap on a phone. */
+a.flagPlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.flagWords {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.flagReason {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
 }
 
 .tiles {

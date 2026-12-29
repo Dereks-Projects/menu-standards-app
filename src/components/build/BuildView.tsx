@@ -12,11 +12,19 @@
  * 2. The Build button. It is the primary button until a program is built.
  *    After that, Open the program is, and Build again steps back.
  * 3. While a build runs: each step with its status, in order. Lessons are
- *    written one menu at a time, then flashcards and role play together,
- *    then the exams are built and the program is saved.
+ *    written one menu at a time, then flashcards and role play together.
+ *    Then the checker reads what was written, one menu at a time, then the
+ *    flashcards and the synopsis (decision 104). Then the exams are built
+ *    and the program is saved.
  * 4. The report of the newest finished build: what was made, what it cost,
- *    and everything that needs a person's eye, with the way into the
- *    program itself.
+ *    what the checker found, and everything that needs a person's eye,
+ *    with the way into the program itself.
+ *
+ * What the checker found is shown here and on the program home. Flags are
+ * shown, not cleared: a program with a blocker stays that way until it is
+ * built again. Style notes stay on this screen only. They are about how a
+ * sentence reads, never about whether it is true, so they are not flags
+ * (decisions 95 and 104).
  *
  * A build takes several minutes, so the screen asks for it one step at a
  * time. Each step is saved on the server before the next begins. If a step
@@ -46,6 +54,7 @@ import {
   type BuildReport,
   BuildStartReplySchema,
   BuildStepReplySchema,
+  type ReportChecker,
   type ReportList,
 } from "@/lib/schemas/build-record";
 import type { Track } from "@/lib/schemas/common";
@@ -164,10 +173,15 @@ type Run = {
 
 const FLASHCARDS_KEY = "flashcards";
 const ROLE_PLAY_KEY = "role_play";
+const CHECK_CARDS_KEY = "check_cards";
 const FINISH_KEY = "finish";
 
 function lessonsKey(menuId: string): string {
   return `lessons:${menuId}`;
+}
+
+function checkLessonsKey(menuId: string): string {
+  return `check_lessons:${menuId}`;
 }
 
 function stepsFor(build: BuildRecord): Step[] {
@@ -176,6 +190,8 @@ function stepsFor(build: BuildRecord): Step[] {
     ...build.menus.map((menu) => ({ key: lessonsKey(menu.menuId), label: `Lessons and quizzes: ${menu.fileName}`, ...waiting })),
     { key: FLASHCARDS_KEY, label: "Flashcards", ...waiting },
     { key: ROLE_PLAY_KEY, label: "Role play", ...waiting },
+    ...build.menus.map((menu) => ({ key: checkLessonsKey(menu.menuId), label: `Checker: lessons and role play, ${menu.fileName}`, ...waiting })),
+    { key: CHECK_CARDS_KEY, label: "Checker: flashcards and synopsis", ...waiting },
     { key: FINISH_KEY, label: "Exams, then save the program", ...waiting },
   ];
 }
@@ -322,8 +338,37 @@ function ReportLines({
   );
 }
 
+/** Where the program stands with the checker, as the chip beside its title and the sentence under its report. */
+function standing(checker: ReportChecker | null): { readonly chip: string; readonly chipClass: string | undefined; readonly sentence: string } {
+  if (checker === null) {
+    return {
+      chip: "Not checked yet",
+      chipClass: styles.chipUnchecked,
+      sentence: "The checker has not read this program. No link to it can be shared until it has, and until its blockers are cleared.",
+    };
+  }
+  if (checker.blockers.total > 0) {
+    return {
+      chip: "Flags to clear",
+      chipClass: styles.chipFlags,
+      sentence:
+        "No link to this program can be shared while a blocker is open. Flags cannot be cleared on screen yet. Building again writes a new version, and the checker reads that one.",
+    };
+  }
+  return {
+    chip: "Ready to share",
+    chipClass: styles.chipReady,
+    sentence:
+      checker.reviews.total > 0
+        ? "The checker found nothing that blocks sharing. The review notes are worth a look, and they stop nothing."
+        : "The checker found nothing to flag.",
+  };
+}
+
 function Report({ report, programPath }: { readonly report: BuildReport; readonly programPath: string }) {
   const examQuestions = report.counts.exams.reduce((total, exam) => total + exam.questions, 0);
+  const { checker } = report;
+  const stands = standing(checker);
   const waiting: ReportList = {
     total: report.waiting.length,
     lines: report.waiting.map((entry) => (entry.question === null ? entry.word : `${entry.word}: ${entry.question}`)),
@@ -332,7 +377,7 @@ function Report({ report, programPath }: { readonly report: BuildReport; readonl
     <section className={styles.section} aria-label="The program">
       <div className={styles.top}>
         <h2 className={styles.sectionTitle}>Program, version {report.programVersion}</h2>
-        <span className={`${styles.chip} ${styles.chipUnchecked}`}>Not checked yet</span>
+        <span className={`${styles.chip} ${stands.chipClass ?? ""}`}>{stands.chip}</span>
       </div>
       <p className={styles.stamp}>
         Built <When iso={report.finishedAt} />, from plan version {report.planVersion}.
@@ -377,17 +422,28 @@ function Report({ report, programPath }: { readonly report: BuildReport; readonl
           This build cost {dollars(report.costUsd)} for {plural(report.requests, "request", "requests")}, in{" "}
           {duration(report.workSeconds)}.
         </li>
+        {checker !== null && (
+          <li>
+            The checker read {plural(checker.lessons, "lesson", "lessons")}, {plural(checker.flashcards, "flashcard", "flashcards")}, and{" "}
+            {plural(checker.rolePlay, "role play scenario", "role play scenarios")}. Of the build&apos;s cost, the check was{" "}
+            {dollars(checker.costUsd)} for {plural(checker.requests, "request", "requests")}, in {duration(checker.seconds)}.
+          </li>
+        )}
       </ul>
 
+      {checker !== null && (
+        <>
+          <ReportLines title="Blockers: these stop sharing" list={checker.blockers} urgent />
+          <ReportLines title="To review: worth a look, and they stop nothing" list={checker.reviews} />
+        </>
+      )}
       <ReportLines title="Lessons that were stopped" list={report.stopped} urgent />
       <ReportLines title="House words with no answer, so no flashcard" list={waiting} />
       <ReportLines title="Left out, with the reason" list={report.leftOut} />
       <ReportLines title="House words left out on the plan" list={report.managerLeftOut} />
       <ReportLines title="Style notes" list={report.styleNotes} />
 
-      <p className={styles.sectionLead}>
-        The checker has not read this program. No link to it can be shared until it has, and until its blockers are cleared.
-      </p>
+      <p className={styles.sectionLead}>{stands.sentence}</p>
     </section>
   );
 }
@@ -422,7 +478,7 @@ function leadFor(state: {
     return `The program below was built from this plan, version ${plan.version}. Building again saves a new version of it.`;
   }
   const menus = plural(plan.menus, "menu", "menus");
-  return `Build the program from plan version ${plan.version}: lessons and quizzes for ${menus}, then flashcards, role play, and the exams.`;
+  return `Build the program from plan version ${plan.version}: lessons and quizzes for ${menus}, then flashcards, role play, and the exams. The checker reads it before it is saved.`;
 }
 
 /* The screen */
@@ -484,6 +540,16 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, programPath,
       runStep(ROLE_PLAY_KEY, { action: "role_play", buildId }),
     ]);
     if (!cards || !scenarios) {
+      return;
+    }
+
+    // The checker reads a finished program, one menu at a time, then the flashcards and the synopsis.
+    for (const menu of build.menus) {
+      if (!(await runStep(checkLessonsKey(menu.menuId), { action: "check_lessons", buildId, menuId: menu.menuId }))) {
+        return;
+      }
+    }
+    if (!(await runStep(CHECK_CARDS_KEY, { action: "check_cards", buildId }))) {
       return;
     }
 
@@ -578,7 +644,7 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, programPath,
           {fresh && !busy && failure === null && (
             <p className={`${styles.notice} ${styles.noticeDone}`} role="status">
               <CircleCheck aria-hidden="true" size={16} className={styles.icon} />
-              <span>The program is built and saved.</span>
+              <span>The program is built, checked, and saved.</span>
             </p>
           )}
 

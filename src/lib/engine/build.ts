@@ -12,9 +12,15 @@
  *    (write-lessons.ts).
  * 2. Flashcards (write-flashcards.ts) and role play (write-role-play.ts),
  *    both written from the finished lessons.
- * 3. The finish: exams built by code (exam.ts), everything put together as
- *    one program, checked against the program's own rules
- *    (src/lib/schemas/program.ts), and stamped as a new version
+ * 3. The checker (check.ts and run-check.ts, decision 104): a separate AI
+ *    step on its own model reads what the writers wrote, one menu's
+ *    lessons and role play at a time, then the flashcards and the
+ *    synopsis. It runs only after code has confirmed the program fits its
+ *    own rules (decision 12), so nothing is spent checking a program that
+ *    could not be saved.
+ * 4. The finish: exams built by code (exam.ts), everything put together as
+ *    one program with the checker's report, checked against the program's
+ *    own rules (src/lib/schemas/program.ts), and stamped as a new version
  *    (versions.ts).
  *
  * What the plan decides, and this file carries into every step:
@@ -31,16 +37,23 @@
  * stands, and each piece is reported with its reason. One bad lesson, card,
  * or scenario never costs the others.
  *
- * A finished program is saved as "unchecked". The checker has not read it,
- * so it can never count as ready to share (decision 99).
+ * A finished program carries the checker's report. It is saved as "ready"
+ * when the checker left no blocker, and as "flags_open" when it left one,
+ * so a program with a blocker can never count as ready to share
+ * (decisions 99 and 104). A review note stops nothing. Code decides which
+ * is which (KIND_RULES in check.ts), and a part the checker could not read
+ * is a blocker, so nothing passes unread.
  *
  * Like the rest of the engine, this file never touches storage. It is
  * given the plan, the menus, and the saved steps, and it returns what to
  * save.
  */
 
+import { STEP_SETTINGS } from "@/lib/ai/models";
+import { flagLine, flashcardSheets, gatherFlags, lessonSheet, openBlockers, openReviews, synopsisSheet } from "@/lib/engine/check";
 import { buildExams } from "@/lib/engine/exam";
 import { gatherMaterial, type HouseWord, houseWordsOf } from "@/lib/engine/lessons";
+import { type CheckResult, checkSheets, type SheetKeeper } from "@/lib/engine/run-check";
 import { nextVersion } from "@/lib/engine/versions";
 import { writeFlashcards } from "@/lib/engine/write-flashcards";
 import { writeLessons } from "@/lib/engine/write-lessons";
@@ -54,11 +67,11 @@ import {
   REPORT_LINES_MAX,
   reportList,
 } from "@/lib/schemas/build-record";
-import type { FlashcardsStep, LessonsStep, RolePlayStep } from "@/lib/schemas/build-steps";
+import { type CheckStep, type FlashcardsStep, type LessonsStep, type RolePlayStep, STEP_LINES_MAX } from "@/lib/schemas/build-steps";
 import { type AiUsage, SCHEMA_VERSION, type Track } from "@/lib/schemas/common";
 import { itemCount, type Menu, type MenuType } from "@/lib/schemas/menu";
 import { includedMenus, type Plan, repeatedMenuFile } from "@/lib/schemas/plan";
-import { type Lesson, lessonRows, type Program, PROGRAM_USAGE_MAX, ProgramSchema } from "@/lib/schemas/program";
+import { type CheckReport, type Lesson, lessonRows, type Program, PROGRAM_USAGE_MAX, ProgramSchema } from "@/lib/schemas/program";
 
 /* Errors */
 
@@ -300,23 +313,16 @@ export async function writeProgramRolePlay(setup: BuildSetup, lessons: readonly 
   };
 }
 
-/* The finish */
+/* Putting a program together */
 
-export type FinishInput = {
+/** What the builders made for one build, before the checker reads it. */
+export type BuiltParts = {
   readonly setup: BuildSetup;
   readonly record: BuildRecord;
   /** One saved step for each menu on the record, in the record's order. */
   readonly lessons: readonly LessonsStep[];
   readonly flashcards: FlashcardsStep;
   readonly rolePlay: RolePlayStep;
-  /** The program's newest saved version, or null for a first build. */
-  readonly previous: Program | null;
-  readonly now: Date;
-};
-
-export type FinishedBuild = {
-  readonly program: Program;
-  readonly report: BuildReport;
 };
 
 /** The total of a list of costs, in US dollars. */
@@ -324,19 +330,32 @@ function costOf(usage: readonly AiUsage[]): number {
   return usage.reduce((total, entry) => total + entry.costUsd, 0);
 }
 
+type Assembled = {
+  readonly program: Program;
+  readonly lessons: readonly Lesson[];
+  /** Exams that could not be built, each with its reason. */
+  readonly examsLeftOut: readonly string[];
+  readonly version: number;
+};
+
 /**
- * Puts the saved steps together as one program and writes the build's
- * report. The exams are built here, by code. The program is checked
- * against every rule in program.ts before it is returned, so a program that
- * breaks one is never saved. Throws BuildRuleError when there is nothing
- * to save or the program does not fit its shape.
+ * Puts the saved steps together as one program and checks it against every
+ * rule in program.ts. The exams are built here, by code. "checked" is the
+ * checker's report and the usage of its requests, or null for a program the
+ * checker has not read. Throws BuildRuleError when there is nothing to
+ * save or the program does not fit its shape.
  */
-export function finishBuild(input: FinishInput): FinishedBuild {
-  const { setup, record, previous, now } = input;
+function assemble(
+  parts: BuiltParts,
+  checked: { readonly report: CheckReport; readonly usage: readonly AiUsage[] } | null,
+  previous: Program | null,
+  now: Date,
+): Assembled {
+  const { setup, record } = parts;
   const { plan } = setup;
 
   const expected = record.menus.map((menu) => menu.menuId);
-  const given = input.lessons.map((step) => step.menuId);
+  const given = parts.lessons.map((step) => step.menuId);
   if (expected.length !== given.length || expected.some((menuId, index) => menuId !== given[index])) {
     throw new BuildRuleError("The lessons are not all written yet.");
   }
@@ -344,17 +363,23 @@ export function finishBuild(input: FinishInput): FinishedBuild {
     throw new BuildRuleError("This build belongs to another program.");
   }
 
-  const lessons = lessonsOf(input.lessons);
+  const lessons = lessonsOf(parts.lessons);
   if (lessons.length === 0) {
     throw new BuildRuleError("No lesson could be written from these menus, so there is no program to save.");
   }
-  const quizzes = input.lessons.flatMap((step) => step.quizzes);
+  const quizzes = parts.lessons.flatMap((step) => step.quizzes);
   const questions = setup.menus.flatMap((menu) => gatherMaterial(menu).questions);
   const exams = buildExams(lessons, questions, plan.examPassThreshold, setup.examTargets);
 
-  const buildUsage = [...input.lessons.flatMap((step) => step.usage), ...input.flashcards.usage, ...input.rolePlay.usage];
-  // The whole cost of the program: reading each menu, writing the plan, then this build.
-  const usage = [...setup.menus.flatMap((menu) => menu.usage), ...plan.usage, ...buildUsage];
+  // The whole cost of the program: reading each menu, writing the plan, this build's writing, then its check.
+  const usage = [
+    ...setup.menus.flatMap((menu) => menu.usage),
+    ...plan.usage,
+    ...parts.lessons.flatMap((step) => step.usage),
+    ...parts.flashcards.usage,
+    ...parts.rolePlay.usage,
+    ...(checked?.usage ?? []),
+  ];
   if (usage.length > PROGRAM_USAGE_MAX) {
     throw new BuildRuleError(`This build made more AI requests than one program records (${PROGRAM_USAGE_MAX}).`);
   }
@@ -367,16 +392,17 @@ export function finishBuild(input: FinishInput): FinishedBuild {
     groupSlug: plan.groupSlug,
     outletSlug: plan.outletSlug,
     menuIds: setup.menus.map((menu) => menu.menuId),
-    status: "unchecked",
+    // A blocker the checker left open keeps the program from counting as ready (decision 99).
+    status: checked === null ? "unchecked" : openBlockers(checked.report.flags).length > 0 ? "flags_open" : "ready",
     synopsis: plan.synopsis,
     tracks: TRACKS.filter((track) => taughtTracks.has(track)),
     lessons,
-    flashcards: input.flashcards.flashcards,
-    rolePlay: input.rolePlay.rolePlay,
+    flashcards: parts.flashcards.flashcards,
+    rolePlay: parts.rolePlay.rolePlay,
     quizzes,
     exams: exams.exams,
     serviceNotes: [],
-    checkReport: null,
+    checkReport: checked?.report ?? null,
     versions: stamp.versions,
     usage,
     createdAt: stamp.createdAt,
@@ -390,11 +416,117 @@ export function finishBuild(input: FinishInput): FinishedBuild {
       .join(" ");
     throw new BuildRuleError(clipLine(`The program does not fit together, so it was not saved. ${first}`));
   }
-  const program = parsed.data;
+  return { program: parsed.data, lessons, examsLeftOut: exams.leftOut, version: stamp.version };
+}
+
+/* The checker's steps (decision 104) */
+
+/**
+ * Confirms that what the builders made fits together as one program,
+ * before the checker is paid to read any of it: every card, question, and
+ * scenario points at a real menu item a lesson teaches (decision 12).
+ * Throws BuildRuleError, in words for the screen, when it does not.
+ */
+function confirmFits(parts: BuiltParts): void {
+  assemble(parts, null, null, new Date(parts.record.startedAt));
+}
+
+/** Turns what the checker returned for a set of sheets into a step to save. Fails the step when a sheet could not be reached. */
+function checkStepFrom(menuId: string | null, result: CheckResult): Omit<CheckStep, "seconds"> {
+  const unreached = result.outcomes.find((outcome) => outcome.state === "unreached");
+  if (unreached !== undefined) {
+    throw new BuildStepError(`The checker could not be reached for ${unreached.sheet.title}. ${unreached.why ?? ""}`.trim(), result.usage);
+  }
+  const read = result.outcomes.filter((outcome) => outcome.state === "read").map((outcome) => outcome.sheet.holds);
+  const total = (pick: (holds: (typeof read)[number]) => number) => read.reduce((sum, holds) => sum + pick(holds), 0);
+  const flags = result.outcomes.flatMap((outcome) => outcome.flags);
+  return {
+    menuId,
+    flags: [...flags.filter((flag) => flag.severity === "blocker"), ...flags.filter((flag) => flag.severity !== "blocker")].slice(0, STEP_LINES_MAX),
+    read: { lessons: total((holds) => holds.lessons), flashcards: total((holds) => holds.flashcards), rolePlay: total((holds) => holds.rolePlay) },
+    unread: result.outcomes
+      .filter((outcome) => outcome.state === "unread")
+      .map((outcome) => clipLine(`${outcome.sheet.title}: ${outcome.why ?? "The checker could not read it."}`)),
+    usage: [...result.usage],
+  };
+}
+
+/**
+ * The checker reads one menu's lessons, each with the role play that
+ * practices it. "keeper" holds the sheets already answered in an earlier
+ * try of this step, so none is paid for twice.
+ */
+export async function checkMenuLessons(parts: BuiltParts, menuId: string, keeper?: SheetKeeper): Promise<Omit<CheckStep, "seconds">> {
+  const menu = parts.setup.menus.find((entry) => entry.menuId === menuId);
+  const step = parts.lessons.find((entry) => entry.menuId === menuId);
+  if (menu === undefined || step === undefined) {
+    throw new BuildRuleError("That menu is not part of this build.");
+  }
+  confirmFits(parts);
+  const sheets = step.lessons.map((lesson) => lessonSheet(menu, lesson, parts.rolePlay.rolePlay, parts.setup.houseWords));
+  return checkStepFrom(menuId, await checkSheets(sheets, keeper));
+}
+
+/** The checker reads the flashcards an AI wrote, and the synopsis. */
+export async function checkProgramCards(parts: BuiltParts, keeper?: SheetKeeper): Promise<Omit<CheckStep, "seconds">> {
+  confirmFits(parts);
+  const lessons = lessonsOf(parts.lessons);
+  const sheets = [
+    ...flashcardSheets(parts.flashcards.flashcards, lessons),
+    synopsisSheet(parts.record.programId, parts.setup.plan.synopsis, parts.setup.menus),
+  ];
+  return checkStepFrom(null, await checkSheets(sheets, keeper));
+}
+
+/* The finish */
+
+export type FinishInput = BuiltParts & {
+  /** The checker's saved steps: one for each menu on the record, in the record's order, then the one for the flashcards and the synopsis. */
+  readonly checks: readonly CheckStep[];
+  /** The program's newest saved version, or null for a first build. */
+  readonly previous: Program | null;
+  readonly now: Date;
+};
+
+export type FinishedBuild = {
+  readonly program: Program;
+  readonly report: BuildReport;
+};
+
+/**
+ * Puts the saved steps together as one program, with the checker's
+ * report, and writes the build's report. The program is checked against
+ * every rule in program.ts before it is returned, so a program that breaks
+ * one is never saved. Throws BuildRuleError when there is nothing to save,
+ * the checker has not read every part, or the program does not fit its
+ * shape.
+ */
+export function finishBuild(input: FinishInput): FinishedBuild {
+  const { setup, record, previous, now } = input;
+  const { plan } = setup;
+
+  const expectedChecks: (string | null)[] = [...record.menus.map((menu) => menu.menuId), null];
+  if (input.checks.length !== expectedChecks.length || expectedChecks.some((menuId, index) => input.checks[index]?.menuId !== menuId)) {
+    throw new BuildRuleError("The checker has not read the whole program yet.");
+  }
+
+  const checkUsage = input.checks.flatMap((step) => step.usage);
+  const gathered = gatherFlags(input.checks.map((step) => step.flags));
+  const checkerModel = checkUsage.find((entry) => entry.step === "checker")?.model ?? STEP_SETTINGS.checker.model;
+  const checkReport: CheckReport = { ranAt: now.toISOString(), model: checkerModel, flags: gathered.flags };
+
+  const { program, lessons, examsLeftOut, version } = assemble(input, { report: checkReport, usage: checkUsage }, previous, now);
+
+  const buildUsage = [...input.lessons.flatMap((step) => step.usage), ...input.flashcards.usage, ...input.rolePlay.usage, ...checkUsage];
 
   // A house word the manager left out is not "waiting": the manager has decided.
   const decided = new Set(setup.managerLeftOut.map(wordKey));
   const waiting = input.flashcards.waiting.filter((entry) => !decided.has(wordKey(entry.word)));
+
+  const content = { lessons, flashcards: program.flashcards, rolePlay: program.rolePlay };
+  const readTotal = (pick: (read: CheckStep["read"]) => number) => input.checks.reduce((total, step) => total + pick(step.read), 0);
+  const tooMany =
+    gathered.dropped > 0 ? [`The checker raised ${gathered.dropped} more review notes than one program records. They were left out.`] : [];
 
   const report = BuildReportSchema.parse({
     schemaVersion: SCHEMA_VERSION,
@@ -402,11 +534,11 @@ export function finishBuild(input: FinishInput): FinishedBuild {
     groupSlug: record.groupSlug,
     outletSlug: record.outletSlug,
     programId: program.programId,
-    programVersion: stamp.version,
+    programVersion: version,
     planVersion: plan.version,
     startedAt: record.startedAt,
     finishedAt: now.toISOString(),
-    workSeconds: [...input.lessons, input.flashcards, input.rolePlay].reduce((total, step) => total + step.seconds, 0),
+    workSeconds: [...input.lessons, input.flashcards, input.rolePlay, ...input.checks].reduce((total, step) => total + step.seconds, 0),
     counts: {
       menus: setup.menus.length,
       items: lessons.reduce((total, lesson) => total + lessonRows(lesson).length, 0),
@@ -423,11 +555,24 @@ export function finishBuild(input: FinishInput): FinishedBuild {
       ...input.lessons.flatMap((step) => step.leftOut),
       ...input.flashcards.leftOut,
       ...input.rolePlay.leftOut,
-      ...exams.leftOut,
+      ...examsLeftOut,
+      ...tooMany,
     ]),
     waiting: waiting.slice(0, REPORT_LINES_MAX),
     managerLeftOut: reportList(setup.managerLeftOut),
     styleNotes: reportList([...input.lessons.flatMap((step) => step.styleNotes), ...input.flashcards.styleNotes, ...input.rolePlay.styleNotes]),
+    checker: {
+      model: checkerModel,
+      lessons: readTotal((read) => read.lessons),
+      flashcards: readTotal((read) => read.flashcards),
+      rolePlay: readTotal((read) => read.rolePlay),
+      blockers: reportList(openBlockers(gathered.flags).map((flag) => flagLine(content, flag))),
+      reviews: reportList(openReviews(gathered.flags).map((flag) => flagLine(content, flag))),
+      unread: reportList(input.checks.flatMap((step) => step.unread)),
+      costUsd: costOf(checkUsage),
+      requests: checkUsage.length,
+      seconds: input.checks.reduce((total, step) => total + step.seconds, 0),
+    },
   });
 
   return { program, report };

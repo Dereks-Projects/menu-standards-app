@@ -70,6 +70,20 @@
   border-color: var(--color-warning-border);
 }
 
+/* Where the program stands with the checker. Each color pairs with words, never color alone. */
+
+.chipFlags {
+  color: var(--color-danger-text);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.chipReady {
+  color: var(--color-success-text);
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+
 /* Sections */
 
 .sections {

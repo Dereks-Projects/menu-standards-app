@@ -8,9 +8,9 @@
  * - The build record is written once, when the build starts. It names the
  *   plan version, the program, and the menus in the order they are taught.
  * - The build report is written once, when the build finishes. It is what
- *   the build screen shows: the counts, the cost, and everything that
- *   needs a person's eye, such as a lesson that stopped or a word that got
- *   no flashcard.
+ *   the build screen shows: the counts, the cost, what the checker found
+ *   (decision 104), and everything that needs a person's eye, such as a
+ *   lesson that stopped or a word that got no flashcard.
  *
  * The replies the build route sends to the build screen are here too, so
  * the screen checks every reply against the same shapes the route sends.
@@ -107,6 +107,29 @@ export const ReportWordSchema = z.object({
   question: shortText(300).nullable(),
 });
 
+/**
+ * What the checker found, as the report shows it. The flags themselves
+ * travel with the program (CheckReportSchema in program.ts). These are the
+ * same flags as lines of text, so the build screen never loads a program.
+ */
+export const ReportCheckerSchema = z.object({
+  model: shortText(60),
+  /** How much the checker read. */
+  lessons: count,
+  flashcards: count,
+  rolePlay: count,
+  /** Flags that stop sharing, each as one line: where, the words, and why. */
+  blockers: ReportListSchema,
+  /** Flags worth a look that stop nothing. */
+  reviews: ReportListSchema,
+  /** Sheets the checker could not read. Each one is also a blocker. */
+  unread: ReportListSchema,
+  /** The checker's own share of the build's cost, requests, and time. */
+  costUsd: z.number().nonnegative(),
+  requests: count,
+  seconds: count,
+});
+
 /** Written once, when a build finishes. Everything the build screen shows. */
 export const BuildReportSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -144,6 +167,8 @@ export const BuildReportSchema = z.object({
   managerLeftOut: ReportListSchema,
   /** Style misses kept in the writing (decision 95), each as one line. */
   styleNotes: ReportListSchema,
+  /** What the checker found. Null in the report of a build made before the checker (decision 104). */
+  checker: ReportCheckerSchema.nullable().default(null),
 });
 
 /* What the build route sends back */
@@ -165,4 +190,5 @@ export type BuildMenu = z.infer<typeof BuildMenuSchema>;
 export type BuildRecord = z.infer<typeof BuildRecordSchema>;
 export type ReportExam = z.infer<typeof ReportExamSchema>;
 export type ReportWord = z.infer<typeof ReportWordSchema>;
+export type ReportChecker = z.infer<typeof ReportCheckerSchema>;
 export type BuildReport = z.infer<typeof BuildReportSchema>;

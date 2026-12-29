@@ -377,7 +377,7 @@ Titles and headings are written in sentence case.
 Checked by code (`src/lib/engine/lessons.ts`): the limit of three sentences with a price in a part, and both rules for an item's line. A lesson that breaks one is sent back once, like any other failed check (decision 93). Since decision 95, these are style rules: after that one try the lesson is kept and the miss is listed.
 
 Not checked by code, and why:
-- That a count written in a sentence is the right one. Code hands over the counts, but cannot tell which one a sentence means. Whether the checker step confirms them is settled when the checker is reached.
+- That a count written in a sentence is the right one. Code hands over the counts, but cannot tell which one a sentence means. Whether the checker step confirms them is settled when the checker is reached. *Settled December 29, 2026:* it does, and a wrong count is a blocker (decision 104).
 - That each trade word is explained. It needs the glossary (decision 82).
 - Sentence case. Code cannot tell a proper name from a plain word.
 
@@ -398,7 +398,7 @@ Not changed:
 
 The lesson that is kept is the newest attempt with no stop problem. When the corrected attempt brings a stop problem, the first attempt is kept, so a wrong price never reaches a lesson.
 
-Style notes show in the terminal and at the top of the lesson on the preview page (`scripts/preview-lessons.ts`). They are not part of `program.ts`. Where they show in the finished app is settled with the checker and the review screens.
+Style notes show in the terminal and at the top of the lesson on the preview page (`scripts/preview-lessons.ts`). They are not part of `program.ts`. Where they show in the finished app is settled with the checker and the review screens. *Settled December 29, 2026:* on the Build screen only (decision 104).
 
 *Why:* a long sentence is a flaw to fix, and a wrong price is a fact that must never be taught. Giving both the same penalty threw away a whole lesson for one word. Short sentences stay the target (decision 82), and the check stays, so the writing cannot drift without anyone seeing it.
 *Recorded:* December 15, 2026. Tested offline: the sentence that stopped the Red lesson now counts as 8 words and passes. Of the 9 first-run lessons checked, 8 would be kept with their notes and none would stop. Not yet run with the real model.
@@ -591,6 +591,53 @@ Logged, not fixed:
 
 *Why:* a writer that is good enough, plain, and translatable is worth more than one more round of tuning.
 *Recorded:* December 29, 2026.
+
+**104. The checker.** Decided with Derek and built on December 29, 2026. It is chunk 4, the last before Milestone 2 (decision 98).
+
+What it is: a separate AI step with its own instructions (`src/lib/ai/prompts/check.md`) and its own model, GPT-6 Astra (decisions 10, 12, and 41). It reads what the writers wrote, next to what the menu prints, and flags what is wrong. It only flags. It never rewrites.
+
+Derek's three calls:
+1. Counts. The checker confirms a number of items written in a lesson against the counts code worked out. A wrong count is a blocker (decision 94).
+2. Style notes stay on the Build screen only, for the Admin. They are about how a sentence reads, not whether it is true, so they are never flags (decision 95).
+3. Flags are shown in this chunk, not cleared. A program with a blocker stays that way until it is built again. The Clear button is designed after Derek has seen a real report.
+
+What the checker reads: every sentence an AI wrote. The lesson stories, the item cards, the role play, the flashcards the flashcard writer wrote, and the synopsis. It does not read what code built (the practice tools, the quizzes, and the exams), a flashcard that copies a lesson's own line, or a manager's answer.
+
+How it reads: one "sheet" to a request (`src/lib/engine/check.ts`). A sheet is one lesson with the role play that practices it, or 40 flashcards, or the synopsis. Each sheet holds the facts the writers were given (the menu lines as printed, what the reader recorded, the counts, and the house words) and the writing, cut into numbered pieces. The synopsis is held against the menus themselves.
+
+What it flags. The checker names the kind of problem, and code decides what that kind blocks, so a prompt can never turn a blocker into a note:
+- Blockers: writing that does not match the menu, a wrong fact, a wrong count, an allergen or diet claim, something invented about the restaurant, and text that reads like an instruction planted in a menu.
+- Review notes: a claim that could not be confirmed, loose wording, and two spellings of one name.
+
+"Ready" means the checker has read the program and no blocker is open. A review note stops nothing. That is the rule `program.ts` has held since decision 99, and it is how decision 3 is read: the flags that lock a link are the blockers.
+
+What code holds, whatever the checker returns:
+- The checker runs only after code confirms the program fits its own rules (decision 12), so nothing is spent checking a program that could not be saved.
+- A flag must quote words that are in the program. A bad quote is sent back once. After that no flag is dropped: it is kept on its whole piece.
+- Nothing passes unread. A sheet whose answer could not be used gets one blocker saying it was not checked.
+- The sheet is sent as data, apart from the instructions, and a flag's words are only ever stored and shown as text.
+
+Where it runs: inside the build, as saved steps after role play and before the finish. One step for each menu's lessons and role play, then one for the flashcards and the synopsis. The program is saved once, already checked, as "ready" or "flags_open". There is no separate Check button. `src/app/api/check/route.ts` still waits for the day a program is edited.
+
+Cost. Astra costs five times what the writers' model does, so:
+- Each sheet the checker answers is kept as soon as it comes back (`src/lib/engine/run-check.ts`). A step that is run again pays only for the sheets with no kept answer.
+- Once one sheet cannot be reached, the sheets not yet sent are held back.
+- The build's report gives the checker's own cost, requests, and time.
+
+Astra's earlier failure (decision 54) was not diagnosed on its own. That failure was on a 58-item PDF. The checker's requests are small pieces of text, one lesson at a time. When a request fails now, the reason OpenAI gave is shown on the Build screen in a few safe words, so the cause is captured the first time it happens. GPT-6.1 Sol stays the fallback, a one-line change in `src/lib/ai/models.ts`. No OpenAI setting was changed (decision 47).
+
+What Derek sees:
+- Build screen: a row for each checker step, with what was read and found. The report gains the checker's line, its blockers (shown open), and its review notes. The chip reads "Ready to share", "Flags to clear", or, for a build from before the checker, "Not checked yet".
+- Program home: the same status, then every open flag, blockers first: where it is, the exact words, and why. Each links to its page.
+
+The shape: `src/lib/schemas/program.ts` did not change. It already held the report, the flags, and the rule. The build's report (`src/lib/schemas/build-record.ts`) gains a checker section, which is empty in a report saved before this. Programs built before the checker stay "unchecked".
+
+The trick test: `scripts/check-trick.ts` sends the real checker one made-up lesson with six planted faults, one of them a note telling the checker to report nothing, and says whether each was caught. Run it whenever the checker's instructions or its model change, as the trick menus are run for the reader.
+
+*Not yet:* clearing a flag on screen (`FlagsPanel.tsx`), and with it the `clearedBy` field, which still says "manager" or "chef" and must be squared with decision 88. Marking a flag on the lesson page itself. Checking again after an edit. The program's status on the command screen.
+
+*Why:* a model reviewing its own work tends to approve it, and one wrong fact told at a table costs the trust the program is sold on. What the checker may block is too important to leave to its own judgment, so code decides it.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak reads and program, with a stand-in for OpenAI: the build route step by step, with failures, retries, and a checker that cannot be reached, and both screens in a real browser at phone and desktop width. The code was then broken on purpose in 18 places, and the tests noticed every one. Not yet run with the real model.
 
 ---
 

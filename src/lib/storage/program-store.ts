@@ -18,6 +18,9 @@
  *   builds/{buildId}/lessons-{menuId}.json  one menu's lessons and quizzes
  *   builds/{buildId}/flashcards.json        the flashcards
  *   builds/{buildId}/role-play.json         the role play scenarios
+ *   builds/{buildId}/check-sheet-{key}.json one sheet the checker answered, kept as it came back
+ *   builds/{buildId}/check-lessons-{menuId}.json  what the checker found in one menu's lessons and role play
+ *   builds/{buildId}/check-cards.json       what the checker found in the flashcards and the synopsis
  *   builds/{buildId}/finish.json            the version and time the finish claimed
  *   builds/{buildId}/report.json            the build's report, written last
  *
@@ -42,6 +45,10 @@ import type { z } from "zod";
 
 import { type BuildRecord, BuildRecordSchema, type BuildReport, BuildReportSchema } from "@/lib/schemas/build-record";
 import {
+  type CheckSheetRecord,
+  CheckSheetRecordSchema,
+  type CheckStep,
+  CheckStepSchema,
   type FinishClaim,
   FinishClaimSchema,
   type FlashcardsStep,
@@ -173,6 +180,46 @@ export async function readRolePlayStep(at: BuildAddress): Promise<RolePlayStep |
   return readOne(buildFile(at.groupSlug, at.outletSlug, at.buildId, "role-play"), RolePlayStepSchema);
 }
 
+/* The checker's steps (decision 104) */
+
+/** The file for one part of the check: a menu's lessons and role play, or, with no menu, the flashcards and the synopsis. */
+function checkFile(at: BuildAddress, menuId: string | null): string {
+  return buildFile(at.groupSlug, at.outletSlug, at.buildId, menuId === null ? "check-cards" : `check-lessons-${requireId(menuId, "menu")}`);
+}
+
+export async function saveCheckStep(at: BuildAddress, step: CheckStep): Promise<CheckStep> {
+  return saveOnce(checkFile(at, step.menuId), CheckStepSchema, step);
+}
+
+export async function readCheckStep(at: BuildAddress, menuId: string | null): Promise<CheckStep | null> {
+  return readOne(checkFile(at, menuId), CheckStepSchema);
+}
+
+/**
+ * The file for one sheet the checker answered. The name is a short code
+ * worked out from what the sheet covers, since a lesson's or a card's own
+ * identifier is too long to carry a prefix. The record inside names its
+ * sheet in full, and readCheckSheet goes by that.
+ */
+function checkSheetFile(at: BuildAddress, area: string, targetId: string): string {
+  let code = 2166136261;
+  for (const letter of `${area}|${targetId}`) {
+    code = Math.imul(code ^ (letter.codePointAt(0) ?? 0), 16777619) >>> 0;
+  }
+  return buildFile(at.groupSlug, at.outletSlug, at.buildId, `check-sheet-${code.toString(16).padStart(8, "0")}`);
+}
+
+/** Keeps one answered sheet. The first answer kept for a sheet stands. */
+export async function saveCheckSheet(at: BuildAddress, sheet: CheckSheetRecord): Promise<CheckSheetRecord> {
+  return saveOnce(checkSheetFile(at, sheet.area, sheet.targetId), CheckSheetRecordSchema, sheet);
+}
+
+/** The kept answer for one sheet, or null when it has none. A record that names another sheet is treated as missing. */
+export async function readCheckSheet(at: BuildAddress, area: string, targetId: string): Promise<CheckSheetRecord | null> {
+  const record = await readOne(checkSheetFile(at, area, targetId), CheckSheetRecordSchema);
+  return record !== null && record.area === area && record.targetId === targetId ? record : null;
+}
+
 /**
  * Records what a build's finish is about to save. The first claim stands:
  * running the finish again returns that claim, not a new one.
@@ -269,7 +316,11 @@ export async function recordProgram(program: Program): Promise<void> {
 /** The most files one listing page returns, which is also storage's limit. */
 const LIST_PAGE_SIZE = 1000;
 
-/** Stops a runaway listing. One build is at most 17 files, so 20 pages is more than 1,000 builds for one outlet. */
+/**
+ * Stops a runaway listing. A build of two menus is about 25 files. The
+ * largest program a build can make, with a kept sheet for each of 60
+ * lessons, is about 110, so 20 pages is at least 180 builds for one outlet.
+ */
 const MAX_LIST_PAGES = 20;
 
 const BUILD_FILE_PATTERN = /\/builds\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(build|report)\.json$/;

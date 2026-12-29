@@ -148,7 +148,8 @@ const PARAGRAPH_SENTENCES_TARGET = 8;
 
 const TRACKS: readonly Track[] = ["food", "beverage"];
 
-const MENU_TYPE_LABELS: Readonly<Record<MenuType, string>> = {
+/** How each kind of menu reads in a brief. */
+export const MENU_TYPE_LABELS: Readonly<Record<MenuType, string>> = {
   food: "Food menu",
   cocktail: "Cocktail menu",
   by_the_glass: "Wines by the glass",
@@ -656,7 +657,7 @@ function toolBrief(tool: PracticeTool): string[] {
  * country, spirit, and serve, the wineries that appear more than once, and
  * how many carry the star (*). An item is counted once under a value.
  */
-function countLines(rows: readonly RowLayout[]): string[] {
+function countLines(rows: readonly Pick<RowLayout, "groups" | "consumerAdvisory">[]): string[] {
   const lines = [`- Items in this lesson: ${rows.length}`];
   for (const count of COUNTS) {
     // Spellings that differ only by capitals or accents are one value, shown as first met.
@@ -690,7 +691,7 @@ function countLines(rows: readonly RowLayout[]): string[] {
 /* The briefs */
 
 /** The house words printed on this lesson's own items, as lines for a brief. Empty when the lesson has none. */
-function houseWordLines(layout: LessonLayout, houseWords: readonly HouseWord[]): string[] {
+function houseWordLines(layout: Pick<LessonLayout, "menu" | "parts">, houseWords: readonly HouseWord[]): string[] {
   const taught = new Set(layout.parts.flatMap((part) => part.rows.map((row) => row.itemId)));
   const termIds = new Set(allItems(layout.menu).flatMap((item) => (taught.has(item.itemId) ? item.termIds : [])));
   const words = houseWords.filter((word) => word.menuId === layout.menu.menuId && termIds.has(word.termId));
@@ -803,6 +804,66 @@ export function storyBrief(layout: LessonLayout, houseWords: readonly HouseWord[
 
   lines.push(...houseWordLines(layout, houseWords));
   return lines.join("\n");
+}
+
+/**
+ * What the writers were told about a finished lesson, as lines for the
+ * checker's brief (check.ts): each part's menu heading and items, with what
+ * the menu prints and the facts the application recorded, the practice the
+ * page shows after a part, the counts, and the house words. The same words
+ * the briefs above use, so the checker holds the writing against exactly
+ * what the writers were given, and code still does the counting
+ * (decision 94).
+ *
+ * "menu" is the menu the lesson was written from. An item that is no
+ * longer on it is listed from its row alone, with no facts.
+ */
+export function factsBehind(menu: Menu, lesson: Lesson, houseWords: readonly HouseWord[]): string[] {
+  const items = new Map(allItems(menu).map((item) => [item.itemId, item]));
+  const views = new Map(menuViews(menu).flatMap((entry) => entry.views.map((view) => [view.item.itemId, view] as const)));
+  const headings = new Map(menu.sections.map((section) => [section.sectionId, tidy(section.name)]));
+
+  let rowNumber = 0;
+  const parts: PartLayout[] = lesson.parts.map((part) => ({
+    partId: part.partId,
+    sectionName: headings.get(part.rows[0]?.sectionId ?? "") ?? null,
+    rows: part.rows.map((row): RowLayout => {
+      rowNumber += 1;
+      const item = items.get(row.itemId);
+      return {
+        number: rowNumber,
+        menuId: row.menuId,
+        sectionId: row.sectionId,
+        itemId: row.itemId,
+        track: row.track,
+        name: row.name,
+        price: row.price,
+        printed: row.printed,
+        allergens: row.allergens,
+        consumerAdvisory: row.consumerAdvisory,
+        ...(item === undefined ? { facts: [], groups: [] } : factsOf(item, views.get(row.itemId) ?? null)),
+      };
+    }),
+    tool: part.tool,
+  }));
+  const rows = parts.flatMap((part) => part.rows);
+
+  const lines = [`Menu: ${MENU_TYPE_LABELS[menu.menuType]}`, `Track: ${lesson.track}`, `Parts: ${parts.length}. Items in the lesson: ${rows.length}.`];
+  parts.forEach((part, index) => {
+    lines.push("", `PART ${index + 1}`);
+    if (part.sectionName !== null) {
+      lines.push(`Menu heading, as printed: ${part.sectionName}`);
+    }
+    lines.push(part.rows.length === 0 ? "This part has no items of its own." : `Items in this part: ${part.rows.length}`);
+    part.rows.forEach((row) => lines.push(...itemLines(row)));
+    if (part.tool !== null) {
+      const [head, ...details] = toolBrief(part.tool);
+      lines.push(`Practice the page shows after this part: ${head ?? ""}`, ...details.map((detail) => `    ${tidy(detail)}`));
+    }
+  });
+  lines.push("", "COUNTS, worked out by the application:", ...countLines(rows));
+  lines.push(...houseWordLines({ menu, parts }, houseWords));
+  return lines;
 }
 
 /* What the writers return, and the checks on it */

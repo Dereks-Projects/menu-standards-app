@@ -1,11 +1,11 @@
 # Menu Standards: handoff note
 
-Written December 29, 2026, in the thread that built chunk 7, the share links (decision 107).
-The next thread finishes chunk 7's live test if it is still open, then settles what comes next in Phase 8. This file is replaced at each handoff.
+Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
+The next thread builds chunk 8: the admin's Program screen, laid out like the team's view (decision 109). This file is replaced at each handoff.
 
 ## Read first, in this order
 
-1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decision 107 is this thread's work.
+1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decisions 107 to 110 are this thread's work. Read 109 and 110 before anything else: they say what to build next and how Derek wants to be shown it.
 2. This note.
 3. `private/test-kit/README.md` in Derek's folder: the offline test bench and how to set it up.
 
@@ -27,8 +27,8 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 4 | The checker (decision 104) | Done, live, December 29 |
 | 5 | Clearing a flag on screen (decision 105) | Done, live, tested by Derek December 29 |
 | 6 | Fixing flagged words (decision 106) | Done, live, tested by Derek December 29 |
-| 7 | The share links: employee and manager (decision 107) | Written to the folder December 29. **Check whether Derek has run lint and build, pushed, and tested live** |
-| Next | The rest of Phase 8 | **Not settled** |
+| 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
+| 8 | The admin's Program screen as tabs (decision 109) | **Agreed from a drawing. Not built. Ask Derek for "go" if he has not given it** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 
@@ -123,9 +123,22 @@ Decision 107 has the whole record. In short:
 
 - One Vercel Firewall rule for `/learn` and `/share`, in the Menu Standards project only: a flood control, set high because a whole staff on a restaurant's Wi-Fi shares one address. It is a dashboard step for Derek. Ask for a screenshot of the Firewall screen before giving clicks, and say first that it is a project setting, not a team one (decision 47).
 
-## Next: the rest of Phase 8
+## Next: chunk 8, the admin's Program screen
 
-Nothing here is settled with Derek. Put a short plan to him and wait for "go" (decision 90). The candidates, from the build plan:
+Decision 109 has the seven points, and the build plan has the list. The drawing Derek agreed is at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu. If it cannot be opened, decision 109 describes it fully.
+
+- **What happened on December 30.** The first link worked on Derek's phone on the first try. He called the server-facing product "about 80% to 90% of what we need" and "awesome". He also called the admin's Program screen cluttered and confusing, and he called the way the link was handed to him, as a checklist, a major miss. Decision 110 is the fix: draw a screen before building it, and walk him through a finished one, one screen at a time, saying what it is for.
+- **This chunk is screens only.** Today the program home at `src/app/admin/[group]/[outlet]/page.tsx` stacks status, synopsis, the checker (`FlagsPanel.tsx`), the links (`LinksPanel.tsx`), the format tiles, and every lesson. They move onto tabs. `ProgramFrame.tsx` and `OutletNav.tsx` are where the tabs and the line of steps go. The lesson, flashcards, role play, and exam pages already exist under that folder.
+- **Two small changes to how Share works**, both in the drawing and agreed: one "Make the link" button after choosing who it is for, and "Shut it off" in place of "Cancel this link". The route does not change.
+- **Colors.** One accent. Status is a word with a small mark beside it, never a colored chip alone.
+- **Still to try live, during the walk through:** shutting a link off, a blocker pausing a link, and the manager link.
+- **Derek's own list for the link pages is open.** He said the tabs across the top look a little odd. Ask what else as he uses it. Do not go looking for more.
+- **The landing page's words are settled** (decision 108). The page itself is Phase 11.
+- **Uncommitted in his folder as this note was written:** `docs/decisions.md`, `docs/build-plan.md`, and this file. They go up with the next push.
+
+## After chunk 8: the rest of Phase 8
+
+Nothing here is settled with Derek. Draw it, put a short plan to him, and wait for "go" (decisions 90 and 110). The candidates, from the build plan:
 
 1. The director link and the group page: every outlet of one group, read only.
 2. The command screen: each outlet's program status, open flags, links, and demo days left.

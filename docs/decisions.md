@@ -268,7 +268,33 @@ The engineering calls:
 *Not yet:* the director link. The command screen's list of every link and its demo days. One Vercel Firewall rule for `/learn` and `/share`, in the Menu Standards project only (decisions 18b and 47): a flood control, set high because a whole staff on a restaurant's Wi-Fi shares one address. It is Derek's to set, with a screenshot first. A code cannot be guessed either way. Scoring role play by AI (decision 15). An email button, and reissue as one press: today it is Cancel, then Make. A page for an expired demo that invites the visitor to get in touch.
 *To revisit with the database (Phase 10):* a link page reads the index and the program from storage on every visit. That is right for a restaurant's staff and is the first thing to cache when links are many.
 *Why:* a program could reach "Ready to share" and nothing could share it. A link is the first time a manager or a server sees the product, and the first time anything is open to someone without the password, so what a link can hold is decided by code and not by care.
-*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: the codes, the rules, the reader's copy, the route with storage failing and with a save that loses a race, every way a link can fail to open, all eleven link pages, and the Links section in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 84 places, and the tests noticed every one. Not yet run through `pnpm lint` and `pnpm build`, and not yet tested on the live site.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: the codes, the rules, the reader's copy, the route with storage failing and with a save that loses a race, every way a link can fail to open, all eleven link pages, and the Links section in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 84 places, and the tests noticed every one.
+*Live, December 30, 2026:* `pnpm lint` and `pnpm build` passed on the first run, and every link page is listed as built fresh on each visit. Commit `133bb57`. Derek made an employee link on Test Kitchen, opened it on his phone, and went through the program. His read: the server-facing product is "about 80% to 90% of what we need", with cleanup to follow, and the tabs across the top look a little odd. Not yet tried live: canceling a link, a blocker pausing a link, and the manager link.
+*Also from that test:* the Program screen in the admin is long and hard to follow, and Derek called it confusing. It grew one section at a time: status, synopsis, checker, links, formats, lessons. It needs a plan of its own before any code (decision 90). A buyer's director must be able to read it without help.
+
+**108. The landing page says what the product does, in five plain lines.** Decided by Derek on December 30, 2026, on first seeing a link work on his phone. The words came from Claude's summary of what exists, and he chose them as they stand:
+1. You walk into a restaurant with nothing but their menus. A PDF, a photo, a specials board.
+2. The app reads them, proposes a plan, and after a yes builds a full program: lessons, flashcards, role play, quizzes, and an exam for each track.
+3. A second AI checks every word against the menu, and nothing reaches staff until a person settles what it flags.
+4. You press one button and a server has the whole program on their phone. No account, no password, no app to install.
+5. The manager gets the same program with an overview, and you can shut any link off in one press.
+The summary also gave two figures from Test Kitchen: 311 flashcards, and a build that cost under two dollars. On a public page those are an example from one restaurant, not a promise, and are worded that way or left out.
+*Not built:* the landing page is Phase 11. This records the words so they are not lost.
+*Why:* it is the first description of the product that is simply true, start to finish, on a real menu.
+*Recorded:* December 30, 2026.
+
+**109. The admin's Program screen is laid out like the team's view.** Decided by Derek on December 30, 2026, from a drawing, after he called the built screen cluttered and confusing (decision 107). Not built yet. It is chunk 8.
+The drawing: https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu (three screens: Overview, Review, Share).
+1. The Program screen stops being one long page. It gets tabs, the same way a link does: Overview, Review, Share, then Lessons, Flashcards, Role play, and Exam. The last four are exactly what the team sees. Review and Share are the Admin's alone, and the screen says so.
+2. Overview is what the Admin sees first. One line says where the program stands, with one next step. Under it are three boxes: Review, Share, and What your team gets. The synopsis follows.
+3. Review holds the checker's flags and nothing else. It opens with one sentence on what a blocker is, then three counts: to settle, worth a look, and settled.
+4. Share holds the links and nothing else. Making a link is three numbered steps and one button: who it is for, how long it lasts, and a note for yourself. Today it is two buttons. The list says "Shut it off" where it now says "Cancel this link".
+5. A line of steps across the top of every outlet screen shows where the outlet is: Menus, Plan, Build, Program.
+6. One accent color. Maroon marks where you are. Other colors appear only as a small mark beside a status word.
+7. Every screen opens with one sentence that says what it is for. A buyer's director must be able to read it without help.
+The rules do not change: what can be cleared, what a link can hold, and when a link can be made stay as decisions 105 to 107 set them. This chunk is screens only.
+*Why:* Derek built the product and still found its main screen hard to read. He wants the admin "congruent" with the employee and manager views, and plain enough to sell to a company whose directors will use it.
+*Recorded:* December 30, 2026.
 
 ---
 
@@ -963,3 +989,11 @@ The prototype lives outside the repository, and none of it ships. Its course wor
 Decisions 88 and 90 hold.
 *Why:* six batches went into one builder, about half of them fixing the checks, with both documents rewritten each time.
 *Recorded:* December 17, 2026.
+
+**110. A screen is drawn before it is built, and a finished screen is walked through together.** Decided by Derek on December 30, 2026.
+1. Before a screen is built or reworked, Derek sees a drawing of it and reacts to that. He is visual, and a description in words is not enough.
+2. When something Derek can see goes live, the assistant says what it is and what it is for, and walks him through it one screen at a time. It does not hand him a list of things to verify.
+3. When a milestone is real, say so plainly. On December 30 the first working link was presented as a test step, and Derek called that a major miss.
+Decisions 88, 90, and 98 hold.
+*Why:* the first share link worked on the first try and was handed over as a checklist. Derek had to stop the test to find out he was looking at the finished product.
+*Recorded:* December 30, 2026.

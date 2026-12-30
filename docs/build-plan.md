@@ -445,8 +445,9 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 - [x] `src/app/admin/[group]/[outlet]/page.tsx`: the Links section, and "Shared" worked out from the links
 - [x] Secret pages send no-referrer and no-index headers (`next.config.ts`, in place since Phase 1), and are built fresh on every visit
 - [x] A link stays locked until every blocker is settled, and locks again when one is opened or a new build raises one
-- [ ] `pnpm lint` and `pnpm build` pass, then push
-- [ ] One real run on the live site: Derek makes both links on Test Kitchen, opens each on a phone, cancels one, and opens a blocker to see the links pause
+- [x] `pnpm lint` and `pnpm build` passed on the first run, December 30, 2026. Commit `133bb57`
+- [x] Live, December 30, 2026: Derek made an employee link on Test Kitchen and went through the program on his phone
+- [ ] Still to try on the live site: the manager link, canceling a link, and a blocker pausing a link. The plan was: Derek makes both links on Test Kitchen, opens each on a phone, cancels one, and opens a blocker to see the links pause
 - [ ] **Setting** Vercel Firewall, Menu Standards project only: one rule for `/learn` and `/share`, as a flood control. Set high, because a whole staff on a restaurant's Wi-Fi shares one address. Derek sets it, with a screenshot first (decisions 18b, 47, and 107)
 
 ### Still to build in Phase 8
@@ -459,6 +460,24 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 - [ ] `src/app/admin/[group]/page.tsx`: director page, the group view (decision 88), with sample completion data, clearly labeled
 - [ ] The director link: the group view under `/share/[token]/` (decisions 2 and 107)
 - [ ] An email button for a new link, and reissue as one press (decision 107)
+
+### Chunk 8: the admin's Program screen, laid out like the team's view (decision 109, not built)
+Screens only. No rule in `flags.ts` or `src/lib/links/` changes.
+- [ ] Derek says go
+- [ ] The Program screen becomes tabs: Overview, Review, Share, Lessons, Flashcards, Role play, Exam
+- [ ] Overview: where the program stands, one next step, and three boxes
+- [ ] Review: the flags alone, with the three counts
+- [ ] Share: the links alone, as three numbered steps and one "Make the link" button. "Shut it off" in the list
+- [ ] The line of steps across every outlet screen: Menus, Plan, Build, Program, in place of today's tabs
+- [ ] One accent color, and one opening sentence on every screen
+- [ ] The link pages' tabs take the same look
+- [ ] Offline tests, then `pnpm lint`, `pnpm build`, push
+- [ ] Walk through it live with Derek, one screen at a time (decision 110), and try the two checks left from chunk 7: shutting a link off, and a blocker pausing a link
+
+### Raised by Derek on the live test, December 30, 2026 (decision 107)
+- [x] A drawing of the new Program screen was put to Derek and agreed, December 30, 2026 (decision 109). Chunk 8 builds it
+- [ ] The Program screen in the admin is long and confusing. Plan it with Derek before any code: clearer sections, fewer colors, and plain enough for a buyer's director to read without help
+- [ ] Cleanup of the link pages: the tabs across the top, and whatever else Derek lists
 
 ### Logged with chunk 7, not fixed
 - A link page reads the index and the program from storage on every visit. Right for a restaurant's staff. The first thing to cache when links are many, with the database in Phase 10
@@ -490,7 +509,7 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 ## Phase 11: Landing page and launch
 
 - [ ] Move `src/app/page.tsx` into `src/app/(marketing)/`
-- [ ] `src/app/(marketing)/page.tsx`: the landing page
+- [ ] `src/app/(marketing)/page.tsx`: the landing page. Its words are settled: the five lines in decision 108
 - [ ] `src/app/(marketing)/how-it-works/page.tsx`
 - [ ] `/restaurants`: a public showcase of the outlets Menu Standards serves, listing only clients who agree (decision 64)
 - [ ] Legal pages under `src/app/legal/`, with the standard language each requires, in place before client data arrives:

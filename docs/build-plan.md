@@ -475,8 +475,23 @@ Screens only. No rule in `flags.ts` or `src/lib/links/` changed.
 - [x] The link pages' tabs take the same look: one set of tab rules in `Program.module.css`
 - [x] `src/components/ui/LocalDate.tsx`: the one date piece, in place of two copies
 - [x] Offline tests: every suite, both type checks, 97 browser scenes, and 106 of 107 breaks on purpose noticed
-- [ ] `pnpm lint`, `pnpm build`, commit, push. Derek's five commands
-- [ ] Walk through it live with Derek, one screen at a time (decision 110), and try the two checks left from chunk 7: shutting a link off, and a blocker pausing a link
+- [x] `pnpm lint`, `pnpm build`, commit, push. Passed and pushed December 30, 2026, commit `61c1009`
+- [x] Live. Derek opened the Share tab and it matched the drawing
+- [ ] Walk through it live with Derek, one screen at a time (decision 110), and try the two checks left from chunk 7: shutting a link off, and a blocker pausing a link. Started December 30: he saw the Share tab, then the saving fault stopped the walk. Overview, Review, and the four team tabs are still to walk
+
+### The saving fix (decision 112, built December 30, 2026)
+Found on the live site during the walk through of chunk 8: no link could be made, because storage refused every save of the index.
+- [x] The reason read from Vercel's log, through the Vercel connector Derek added that day. It was used to read only
+- [x] `readVersionTag` in `src/lib/storage/blob.ts`, and `loadIndexForSave` in `src/lib/storage/index-store.ts`
+- [x] `index.test.ts`: reproduces the live failure on the old code, and passes on the new
+- [ ] `pnpm lint`, `pnpm build`, commit, push
+- [ ] Derek presses "Make the link" on the live site. Then read the log for "two version tags differ": it says whether the cause was the one suspected
+- [ ] If the save still fails, the log now holds both tags. Start from there, and change nothing else first
+
+### Chunk 9: the "All groups" screen (decision 111, agreed from a drawing, not built)
+- [ ] `src/app/admin/page.tsx` and `Admin.module.css`, to the drawing's fourth frame
+- [ ] Where each outlet stands, worked out from the index alone
+- [ ] Offline tests, then `pnpm lint`, `pnpm build`, push, and a walk through
 
 ### Logged with chunk 8, not fixed
 - Menus, Plan, and Build got the line of steps and nothing else. Their insides were not drawn, so their colored chips and their opening sentences are as they were. Draw them before changing them (decision 110)

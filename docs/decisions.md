@@ -1009,3 +1009,22 @@ Decisions 88 and 90 hold.
 Decisions 88, 90, and 98 hold.
 *Why:* the first share link worked on the first try and was handed over as a checklist. Derek had to stop the test to find out he was looking at the finished product.
 *Recorded:* December 30, 2026.
+
+**111. The first screen after unlocking is "All groups", and it guides.** Agreed by Derek on December 30, 2026, from a drawing, after he said the Admin page made him feel despair. Not built yet. It is chunk 9. The drawing is the fourth frame at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu#artboard-Admin.
+1. The page is titled "All groups", the words every outlet screen already uses for the way back to it.
+2. One line at the top says how many outlets need the Admin, and which ones.
+3. Each outlet says where it stands in a few words, with a small mark, and has one dark button: its one next step. For a built program that is "Open the program". The old page had no way into a built program.
+4. The line of steps from the outlet screens sits under each outlet and holds what the old gray box held: menus read, plan, build, program. Each step is a link.
+5. A group with several outlets is one card with its outlets inside. The web address in code type is gone.
+All of it comes from what the page already reads, so it adds no cost and no wait. It can say "Flags to settle" but not how many: the count lives in the program file, and one more read for each outlet is held back for now.
+*Why:* the page reported three bare facts and offered "Upload menus" and "Open plan" for an outlet whose program was built and shared. It no longer matched the screens around it.
+*Recorded:* December 30, 2026.
+
+**112. A save takes the index's version tag from storage's own answer.** Decided December 30, 2026, after the live site could not make a link.
+*What happened:* Derek pressed "Make the link" twice, five minutes apart, and both failed with "The link could not be saved." Vercel's log held the reason both times: "The index kept changing during this update. Try again." Storage had refused the save three tries in a row, each time saying the version tag was not current. Nobody else was writing. The last save that worked was the first link, that morning. Chunk 8 did not touch the saving code.
+*What is proven:* storage refuses the tag that arrives with the index file. *What is not proven:* why. The code took the tag from the file download (`get`). Vercel documents a safe replace with the tag from a separate question to storage (`head`).
+*The change:* a save now asks storage for the tag first (`readVersionTag` in `src/lib/storage/blob.ts`), then reads the file, then saves with that tag (`loadIndexForSave` in `src/lib/storage/index-store.ts`). When the two tags differ, both are written to the log, so the first save on the live site shows whether this was the cause. The tag is asked for before the file is read, never after: if a change lands between the two, the save is refused and starts over, and nothing is overwritten. A page that only reads still asks storage one question.
+*Why it matters beyond links:* saving a flag and finishing a build update the index the same way. Until this is live, Derek was told not to save flags, build, or shut off a link.
+*Tested offline:* a new suite, `index.test.ts`, with the bench's stand-in for storage made to hand back a wrong tag with the file. The code that was live fails it with the exact message from Vercel's log. The changed code passes all eight checks, including a change that lands between the tag and the file. Every other suite, both type checks, and the three server tests still pass. The browser scenes were not run again: they draw screens and never reach storage.
+*Not yet:* the real storage library cannot run in the bench, so `pnpm build` is the first check of the two new names taken from it (`head` and `BlobNotFoundError`), and the first save on the live site is the first proof.
+*Recorded:* December 30, 2026.

@@ -34,7 +34,7 @@
  * Server only. Browser code never imports this file.
  */
 
-import { BlobPreconditionFailedError, get, list, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, list, put } from "@vercel/blob";
 import type { z } from "zod";
 
 import { IdSchema, SlugSchema } from "@/lib/schemas/common";
@@ -214,9 +214,34 @@ export function parseMenuUploadPathname(pathname: string): UploadLocation | null
 
 export type StoredJson<T> = {
   readonly data: T;
-  /** The file's version tag. Pass it back to replace the file safely. */
+  /**
+   * The version tag that arrived with the file. It is not the tag to
+   * replace the file with: use readVersionTag for that (decision 112).
+   */
   readonly etag: string;
 };
+
+/**
+ * The version tag storage holds for a file right now, asked of storage
+ * itself. This is the tag to hand back when replacing the file, the way
+ * Vercel documents a safe replace. Returns null when the file does not
+ * exist.
+ *
+ * It is a separate question from reading the file, because the tag that
+ * arrives with a file's content was refused by storage on December 30,
+ * 2026, three tries in a row, with no other writer (decision 112).
+ */
+export async function readVersionTag(pathname: string): Promise<string | null> {
+  try {
+    const found = await head(pathname);
+    return found.etag;
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) {
+      return null;
+    }
+    throw error;
+  }
+}
 
 /**
  * Reads a stored record and checks it against its schema. Always reads the

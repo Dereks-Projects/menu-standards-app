@@ -1,7 +1,11 @@
 # Menu Standards: handoff note
 
 Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
-Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is in Derek's folder and tested offline. It has not been through `pnpm lint` or `pnpm build`, and it is not live. This file is replaced at each handoff.
+Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is live: it passed lint and build and was pushed as commit `61c1009`.
+
+**Read this first.** During the walk through, the live site could not make a link: storage refused every save of the index (decision 112). A fix is in Derek's folder and tested offline. Until Derek has pushed it and made a link on the live site, nothing that saves is trusted: no saving flags, no build, no shutting off a link. If the save still fails after the push, the log now holds both version tags. Read it with the Vercel connector (read only) and start from there.
+
+Then, in order: finish the walk through of chunk 8 (Overview, Review, the four team tabs, and the two checks left from chunk 7), and build chunk 9, the "All groups" screen Derek agreed from a drawing (decision 111). This thread is long. Start a fresh one for chunk 9. This file is replaced at each handoff.
 
 ## Read first, in this order
 
@@ -28,7 +32,9 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 5 | Clearing a flag on screen (decision 105) | Done, live, tested by Derek December 29 |
 | 6 | Fixing flagged words (decision 106) | Done, live, tested by Derek December 29 |
 | 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
-| 8 | The admin's Program screen as tabs (decision 109) | **Built December 30 and written to the folder. Tested offline. Waiting on Derek's lint, build, commit, and push, then the walk through (decision 110)** |
+| 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
+| fix | Saving the index (decision 112) | **In the folder, tested offline. Waiting on Derek's push and one press of "Make the link"** |
+| 9 | The "All groups" screen (decision 111) | **Agreed from a drawing. Not built** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 

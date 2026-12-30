@@ -7,14 +7,24 @@
  * Postgres and this file is retired. The records already use the schemas
  * the database will use, so that move is a copy, not a rewrite.
  *
- * Safe updates. Every change follows the same four steps:
- * 1. Read the latest copy straight from storage, skipping any cache.
- * 2. Apply the change to a copy.
- * 3. Check the whole index against its shape and its rules (below).
- * 4. Save it only if the stored copy is still the one read in step 1.
- *    Storage enforces this with the file's version tag.
+ * Safe updates. Every change follows the same five steps:
+ * 1. Ask storage for the file's version tag.
+ * 2. Read the latest copy straight from storage, skipping any cache.
+ * 3. Apply the change to a copy.
+ * 4. Check the whole index against its shape and its rules (below).
+ * 5. Save it only if the stored copy still carries the tag from step 1.
+ *    Storage enforces this.
  * If another change landed in between, the steps start over, up to three
  * times. Two saves racing each other can never lose either change.
+ *
+ * The tag is asked for before the file is read, never after. If a change
+ * lands between the two, the copy is newer than the tag, storage refuses
+ * the save, and the steps start over. Asked for the other way around, a
+ * newer tag could ride with an older copy and overwrite that change.
+ *
+ * The tag comes from storage's own answer, not from the one that arrives
+ * with the file (decision 112). When the two differ, both are written to
+ * the log, so the difference can be seen.
  *
  * Rules, checked on every read and every save:
  * - Group slugs, outlet slugs within a group, and all identifiers are unique.
@@ -34,7 +44,7 @@ import { ProgramStatusSchema } from "@/lib/schemas/program";
 import { type Group, GroupSchema, type Outlet, OutletSchema } from "@/lib/schemas/tenant";
 import { isReservedSlug } from "@/lib/slugs/reserved";
 
-import { INDEX_PATHNAME, isWriteConflict, readJson, writeJson } from "./blob";
+import { INDEX_PATHNAME, isWriteConflict, readJson, readVersionTag, writeJson } from "./blob";
 
 const MAX_UPDATE_ATTEMPTS = 3;
 
@@ -187,6 +197,28 @@ async function loadIndex(): Promise<LoadedIndex> {
   return { index: stored.data, etag: stored.etag };
 }
 
+/**
+ * The index as a save needs it: the version tag first, then the latest
+ * copy (see the steps at the top of this file). A page that only reads
+ * uses readIndex, which asks storage one question, not two.
+ */
+async function loadIndexForSave(): Promise<LoadedIndex> {
+  const reported = await readVersionTag(INDEX_PATHNAME);
+  const loaded = await loadIndex();
+  if (reported === null || loaded.etag === null) {
+    // The first save, or a file that appeared between the two questions. Storage settles either one.
+    return loaded;
+  }
+  if (reported !== loaded.etag) {
+    // Version tags are not secrets. They say nothing about what the file holds.
+    console.warn("The index's two version tags differ. The save uses the one storage reports.", {
+      reported,
+      withTheFile: loaded.etag,
+    });
+  }
+  return { index: loaded.index, etag: reported };
+}
+
 /** The latest index. Empty until the first group is saved. */
 export async function readIndex(): Promise<StoreIndex> {
   const { index } = await loadIndex();
@@ -220,7 +252,7 @@ async function lostRace(error: unknown, etag: string | null): Promise<boolean> {
  */
 export async function updateIndex(change: (current: StoreIndex) => StoreIndex): Promise<StoreIndex> {
   for (let attempt = 1; attempt <= MAX_UPDATE_ATTEMPTS; attempt += 1) {
-    const { index, etag } = await loadIndex();
+    const { index, etag } = await loadIndexForSave();
     const changed = change(structuredClone(index));
     const next = IndexSchema.parse({ ...changed, updatedAt: new Date().toISOString() });
     assertSound(next);

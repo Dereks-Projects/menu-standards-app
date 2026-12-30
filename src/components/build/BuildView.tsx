@@ -6,7 +6,8 @@
  * every step is run and saved by src/app/api/build/route.ts.
  *
  * What the screen shows, top to bottom:
- * 0. The outlet's navigation bar (src/components/outlet/OutletNav.tsx).
+ * 0. Above the card, the outlet's bar and its line of steps
+ *    (src/components/outlet/OutletNav.tsx, decision 109).
  * 1. Where things stand: no plan yet, a plan still in draft, ready to
  *    build, or a build that did not finish and can be continued.
  * 2. The Build button. It is the primary button until a program is built.
@@ -48,7 +49,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
 
-import { OutletNav } from "@/components/outlet/OutletNav";
+import { OutletNav, stepsDone } from "@/components/outlet/OutletNav";
 import { UNLOCK_PATH } from "@/lib/auth/access";
 import {
   BuildErrorReplySchema,
@@ -661,7 +662,16 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, programPath,
     });
   }
 
-  const nav = <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="build" />;
+  // The line of steps above the card (decision 109). This screen read the plan, so it knows whether the latest one is approved.
+  const nav = (
+    <OutletNav
+      groupSlug={groupSlug}
+      outletSlug={outletSlug}
+      place={place}
+      current="build"
+      done={stepsDone({ menusRead: plan !== null, planApproved: plan !== null && plan.approved, programBuilt: program !== null })}
+    />
+  );
   const canBuild = plan !== null && plan.approved;
   const builtFromThisPlan = report !== null && plan !== null && report.planVersion === plan.version;
 
@@ -669,8 +679,8 @@ export function BuildView({ groupSlug, outletSlug, place, planPath, programPath,
 
   return (
     <section className={styles.page}>
+      {nav}
       <div className={styles.card}>
-        {nav}
         <h1 className={styles.title}>Build</h1>
         <p className={styles.place}>{place}</p>
         <p className={styles.lead}>{lead}</p>

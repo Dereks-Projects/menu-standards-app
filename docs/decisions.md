@@ -283,7 +283,7 @@ The summary also gave two figures from Test Kitchen: 311 flashcards, and a build
 *Why:* it is the first description of the product that is simply true, start to finish, on a real menu.
 *Recorded:* December 30, 2026.
 
-**109. The admin's Program screen is laid out like the team's view.** Decided by Derek on December 30, 2026, from a drawing, after he called the built screen cluttered and confusing (decision 107). Not built yet. It is chunk 8.
+**109. The admin's Program screen is laid out like the team's view.** Decided by Derek on December 30, 2026, from a drawing, after he called the built screen cluttered and confusing (decision 107). Built the same day, as chunk 8.
 The drawing: https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu (three screens: Overview, Review, Share).
 1. The Program screen stops being one long page. It gets tabs, the same way a link does: Overview, Review, Share, then Lessons, Flashcards, Role play, and Exam. The last four are exactly what the team sees. Review and Share are the Admin's alone, and the screen says so.
 2. Overview is what the Admin sees first. One line says where the program stands, with one next step. Under it are three boxes: Review, Share, and What your team gets. The synopsis follows.
@@ -295,6 +295,18 @@ The drawing: https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu (three screens: O
 The rules do not change: what can be cleared, what a link can hold, and when a link can be made stay as decisions 105 to 107 set them. This chunk is screens only.
 *Why:* Derek built the product and still found its main screen hard to read. He wants the admin "congruent" with the employee and manager views, and plain enough to sell to a company whose directors will use it.
 *Recorded:* December 30, 2026.
+*Built:* December 30, 2026, to the drawing. The calls made while building it, one line each:
+- The three new tabs have their own addresses under the outlet: `/review`, `/share`, and `/lessons`. Overview keeps the outlet's own address. `/admin/{group}/{outlet}/share` is locked like every outlet screen. It is not `/share/{code}`, a manager's link, and the open list in `src/lib/auth/access.ts` does not reach it.
+- One file works out where a program stands for Overview, Review, and Share: `src/lib/tenants/standing.ts`. The three tabs cannot disagree, and it adds no rule.
+- A step says "done" from what its own screen has already read, so no screen reads storage a second time for it. A built program stands for the three steps before it. The Build screen reads the plan, so it shows Plan as not done when the plan was changed after a build. On an outlet with no program yet, Menus and Plan mark only what they know.
+- On Review, "The words are right" opens the same question as before: Not yet, The chef, The manager, Me. Pressing it a second time takes the answer back. A flag worth a look is one line until it is opened. Settled flags are folded behind "Show the settled flags".
+- On Share, step 1 starts on "Your team". A canceled link reads "Shut off". The saved record and the route still say cancel, so nothing saved changed.
+- The Program screen's card is 1080 pixels wide, as drawn. Menus, Plan, and Build keep their own layout at 760. Only the bar above them is new, and it sits above the card on all four screens.
+- The link pages use the same tab rules as the Admin's tabs (`Program.module.css`). Their tabs stay at the top of the page, where a phone wants them. Nothing else on a link page changed.
+- The small date piece is one shared file now, `src/components/ui/LocalDate.tsx` (logged with chunk 7). The three boxes' icons are drawn in the page, so they depend on no icon set.
+- Colors: the red, amber, and green chips and grounds are gone from the Program screen. A status is a word with an 8 pixel mark beside it. The Build screen's own chips were not drawn and were left alone.
+*Tested offline:* on the real Bourbon Steak program, with stand-ins for storage and the lock. Every earlier suite still passes. The server tests draw all seven tabs in each state a program can be in. 97 browser scenes cover the tabs, settling flags, making and shutting off links, the Build screen, and the link pages, at phone and desktop width and from the keyboard. The code was then broken on purpose in 107 places that touch these screens, and the tests noticed 106. The 133 breaks in the engine and the routes were not run again, because no file they touch changed.
+*Not yet:* `pnpm lint` and `pnpm build` are Derek's, and are the first real check of screen code. Not seen on the live site.
 
 ---
 

@@ -27,7 +27,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BuildView } from "@/components/build/BuildView";
-import { OutletNav } from "@/components/outlet/OutletNav";
+import { OutletNav, stepsDone } from "@/components/outlet/OutletNav";
 import { requireUnlocked } from "@/lib/auth/guard";
 import { SlugSchema } from "@/lib/schemas/common";
 import { includedMenus, type Plan } from "@/lib/schemas/plan";
@@ -72,8 +72,14 @@ export default async function BuildPage({ params }: BuildPageProps) {
     console.error("Loading the build screen failed.", error);
     return (
       <section className={styles.page}>
+        <OutletNav
+          groupSlug={groupSlug}
+          outletSlug={outletSlug}
+          place={place}
+          current="build"
+          done={stepsDone({ programBuilt: outlet.currentProgramId !== null })}
+        />
         <div className={styles.card}>
-          <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="build" />
           <h1 className={styles.title}>Build</h1>
           <p className={styles.place}>{place}</p>
           <p className={styles.lead}>The build screen could not be loaded right now. Refresh the page to try again.</p>

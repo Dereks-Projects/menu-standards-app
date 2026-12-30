@@ -1,55 +1,45 @@
 /*
  * Location: menu-standards-app/src/app/admin/[group]/[outlet]/page.tsx
  *
- * The program home for one outlet, at /admin/{group}/{outlet}. It is the
- * way into everything the build made: the lessons, by track, and the
- * flashcards, role play, and exam.
+ * The Overview tab of the Program screen for one outlet, at
+ * /admin/{group}/{outlet} (decision 109). It is what the Admin sees
+ * first, and it answers one question: where does this program stand, and
+ * what is the one next step.
+ *
+ * Top to bottom:
+ * 1. Where the program stands, in a few words, with one button for the
+ *    next step: settle the blockers, make a link, or nothing at all.
+ * 2. Three boxes: Review (the checker's flags), Share (the links), and
+ *    What your team gets (the lessons, flashcards, role play, and exams).
+ *    Each opens its tab.
+ * 3. The synopsis: the same words a manager sees on a manager link.
+ *
+ * This page only reads and only counts. The flags are settled on the
+ * Review tab (review/page.tsx) and the links are made on the Share tab
+ * (share/page.tsx). All three read where the program stands from one
+ * place, src/lib/tenants/standing.ts, so they cannot disagree. Code does
+ * the counting, never the AI.
+ *
+ * "Shared" is worked out each time the page is drawn (decision 107): the
+ * program can be shown, and at least one link to it is working. It is not
+ * saved in the program.
  *
  * Locked, like every outlet screen: the checks are in
- * src/lib/tenants/open-outlet.ts. This page only reads. It shows the
- * newest saved version of the outlet's program, with its version number
- * and where it stands with the checker.
- *
- * What the checker found is listed under the synopsis (decision 104):
- * blockers first, then review notes, each with where it is, the exact
- * words, and why. A flag's words were written from an uploaded menu, so
- * they are only ever shown as text.
- *
- * Flags are settled here, in src/components/program/FlagsPanel.tsx:
- * cleared when their words are right (decision 105), and fixed when they
- * are wrong (decision 106). This page works out everything the panel
- * shows: where each flag is, whether a person's word can clear it, and
- * the words a fix would replace. The panel only collects the choices, and
- * src/app/api/program/flags/route.ts checks them again and saves.
- *
- * Links are made and canceled here too, in
- * src/components/program/LinksPanel.tsx (decision 107): the secret,
- * read-only links for an outlet's employees and its managers. A link can
- * be made only while nothing blocks sharing, and the links already out
- * are paused while a blocker is open (decision 3). This page works out
- * where each link stands. It hands the panel no code and no fingerprint:
- * a link's address is shown once, when it is made, and never again.
- *
- * "Shared" is worked out here, each time the page is drawn: the program
- * can be shared, and at least one link to it is working. It is not saved
- * in the program, so making or canceling a link never makes a new
- * version.
- *
- * Only the Admin sees these screens in version 1 (decision 88).
+ * src/lib/tenants/open-outlet.ts. Only the Admin sees these screens in
+ * version 1 (decision 88). The password gate is a door and a cost
+ * control, not user accounts.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { type FlagRow, FlagsPanel } from "@/components/program/FlagsPanel";
-import { LinksPanel } from "@/components/program/LinksPanel";
 import { ProgramFrame, ProgramMissing } from "@/components/program/ProgramFrame";
-import { canConfirm, flagPiece, flagPlace, isUnreadFlag, openBlockers, openReviews } from "@/lib/engine/check";
-import { fixLimit, isPointList } from "@/lib/engine/flags";
-import { linkRows, outletLinks } from "@/lib/links/links";
+import { LocalDate } from "@/components/ui/LocalDate";
 import type { Track } from "@/lib/schemas/common";
-import { type CheckFlag, currentVersion, isShareable, lessonRows, type Program } from "@/lib/schemas/program";
+import { currentVersion, type Program } from "@/lib/schemas/program";
 import { loadProgram, openOutlet, type OutletParams } from "@/lib/tenants/open-outlet";
+import { plural, type ProgramStanding, programStanding } from "@/lib/tenants/standing";
 
 import styles from "@/components/program/Program.module.css";
 
@@ -57,172 +47,221 @@ export const metadata: Metadata = {
   title: "Program",
 };
 
-const TRACK_LABELS: Readonly<Record<Track, string>> = {
-  food: "Food",
-  beverage: "Beverage",
+const TRACK_NAMES: Readonly<Record<Track, string>> = {
+  food: "food",
+  beverage: "beverage",
 };
 
-/** Where a program stands, in words. Each pairs with a color, never color alone. */
-const STATUS_LABELS: Readonly<Record<Program["status"], string>> = {
-  unchecked: "Not checked yet",
-  flags_open: "Flags to clear",
-  ready: "Ready to share",
-  shared: "Shared",
-  archived: "Archived",
+/** Where the program stands, in a few words, a sentence, and the one next step. */
+type Stand = {
+  readonly title: string;
+  readonly line: string;
+  readonly action: { readonly href: string; readonly label: string };
 };
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
+/** What the checker left, as the start of a sentence. */
+function flagsSettled(standing: ProgramStanding): string {
+  if (standing.reviews.length > 0) {
+    return "Nothing blocks sharing";
+  }
+  return standing.settled.length > 0 ? "Every flag is settled" : "The checker found nothing to flag";
 }
 
-export default async function ProgramHomePage({ params }: { params: OutletParams }) {
+function whereItStands(outletPath: string, program: Program, standing: ProgramStanding): Stand {
+  const build = { href: `${outletPath}/build`, label: "Go to Build" };
+  if (program.status === "archived") {
+    return { title: "Archived", line: "This program is archived, so no link opens it.", action: build };
+  }
+  if (!standing.checked) {
+    return {
+      title: "Not checked yet",
+      line: "The checker has not read this program, so it cannot be shared. Build again to check it.",
+      action: build,
+    };
+  }
+  const blockers = standing.blockers.length;
+  if (blockers > 0) {
+    const paused = standing.paused > 0 ? ` ${plural(standing.paused, "link is", "links are")} paused until then.` : "";
+    return {
+      title: `${plural(blockers, "blocker", "blockers")} to settle`,
+      line: `Nothing can be shared until ${blockers === 1 ? "it is" : "they are"} settled.${paused}`,
+      action: { href: `${outletPath}/review`, label: blockers === 1 ? "Settle the blocker" : "Settle the blockers" },
+    };
+  }
+  const look = standing.reviews.length;
+  if (standing.working === 0) {
+    return {
+      title: "Ready to share",
+      line: `${flagsSettled(standing)}. ${standing.links.length === 0 ? "No link has been made yet." : "No link is working now."}`,
+      action: { href: `${outletPath}/share`, label: "Make a link" },
+    };
+  }
+  return {
+    title: standing.teamHasLink ? "Shared with your team" : "Shared with a manager",
+    line: `${flagsSettled(standing)} and ${plural(standing.working, "link is", "links are")} working. ${
+      look > 0 ? `${plural(look, "flag is", "flags are")} worth a look when you have time.` : "There is nothing you need to do."
+    }`,
+    action: { href: `${outletPath}/share`, label: "Make another link" },
+  };
+}
+
+/** The Review box's last line: what is waiting there. */
+function reviewLine(standing: ProgramStanding): string {
+  if (!standing.checked) {
+    return "Not checked yet";
+  }
+  if (standing.blockers.length > 0) {
+    return `${plural(standing.blockers.length, "blocker", "blockers")} to settle`;
+  }
+  if (standing.reviews.length > 0) {
+    return `${standing.reviews.length} worth a look`;
+  }
+  return standing.settled.length > 0 ? "Every flag settled" : "Nothing flagged";
+}
+
+/** The Share box's last line: where the links stand. */
+function shareLine(standing: ProgramStanding): string {
+  if (standing.working > 0) {
+    return `${plural(standing.working, "link", "links")} working`;
+  }
+  if (standing.paused > 0) {
+    return `${plural(standing.paused, "link", "links")} paused`;
+  }
+  if (standing.shareable) {
+    return "No link yet";
+  }
+  return standing.checked ? "Locked until the blockers are settled" : "Locked until the program is checked";
+}
+
+/** "an exam for food and for beverage", "a food exam", or "no exam". */
+function examWords(program: Program): string {
+  const tracks = program.exams.map((exam) => TRACK_NAMES[exam.track]);
+  if (tracks.length === 0) {
+    return "no exam";
+  }
+  return tracks.length === 1 ? `a ${tracks[0] ?? ""} exam` : `an exam for ${tracks.join(" and for ")}`;
+}
+
+/* The three boxes' icons, drawn here so they depend on no icon set. Each is decoration: the box's name says what it is. */
+
+function BoxIcon({ children }: { readonly children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.boxIcon}
+      width="28"
+      height="28"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const REVIEW_ICON = (
+  <BoxIcon>
+    <path d="M9 11l3 3L22 4" />
+    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+  </BoxIcon>
+);
+
+const SHARE_ICON = (
+  <BoxIcon>
+    <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+    <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+  </BoxIcon>
+);
+
+const TEAM_ICON = (
+  <BoxIcon>
+    <path d="M2 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2z" />
+    <path d="M22 4h-7a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22z" />
+  </BoxIcon>
+);
+
+export default async function ProgramOverviewPage({ params }: { params: OutletParams }) {
   const outlet = await openOutlet(params, "");
   const loaded = await loadProgram(outlet);
   if (loaded.state !== "ready") {
     return <ProgramMissing outlet={outlet} title="Program" state={loaded.state} />;
   }
   const { program } = loaded;
-  const examQuestions = program.exams.reduce((total, exam) => total + exam.questions.length, 0);
-  const isSettled = program.status === "ready" || program.status === "shared";
-  const statusClass = isSettled ? styles.chipDone : program.status === "flags_open" ? styles.chipBlocked : styles.chipWaiting;
+  const standing = programStanding(outlet, program);
+  const stand = whereItStands(outlet.outletPath, program, standing);
 
-  // The links to this outlet's program, and where each one stands right now (decision 107).
-  const shareable = program.status !== "archived" && isShareable(program);
-  const links = linkRows(outletLinks(outlet.index, outlet.groupSlug, outlet.outletSlug), shareable);
-  const linksInUse = links.filter((link) => link.standing === "working" || link.standing === "paused").length;
-  // A program is shared while it can be shown and a link to it is working. Worked out here, never saved.
-  const statusLabel = isSettled && shareable && linksInUse > 0 ? STATUS_LABELS.shared : STATUS_LABELS[program.status];
-  const linksLead = shareable
-    ? linksInUse > 0
-      ? `${plural(linksInUse, "link is", "links are")} working. Every link is read only and shows the newest version of this program. Building again, or opening a blocker again, pauses every link until the blockers are settled.`
-      : "No link is working yet. Every link is read only and shows the newest version of this program."
-    : linksInUse > 0
-      ? `${plural(linksInUse, "link is", "links are")} paused. Anyone who opens one is told the program is being updated, until every blocker is settled.`
-      : program.checkReport === null
-        ? "A link can be made once the checker has read this program. Build again to check it."
-        : "A link can be made once every blocker is settled.";
+  const teamGets = `${plural(program.lessons.length, "lesson", "lessons")}, ${plural(program.flashcards.length, "flashcard", "flashcards")}, ${plural(
+    program.rolePlay.length,
+    "role play",
+    "role plays",
+  )}, and ${examWords(program)}.`;
 
-  const checked = program.checkReport;
-  const blockers = checked === null ? [] : openBlockers(checked.flags);
-  const reviews = checked === null ? [] : openReviews(checked.flags);
-  // Flags a person has settled: cleared as right, or fixed with new words.
-  const cleared = checked === null ? [] : checked.flags.filter((flag) => flag.status !== "open");
-  const notes = plural(reviews.length, "review note", "review notes");
-  const checkerLead =
-    blockers.length > 0
-      ? `${plural(blockers.length, "blocker", "blockers")} and ${notes}. No link to this program can be shared while a blocker is open. When the words in a flag are right, choose who confirmed them. When they are wrong, fix them. Then press Save.`
-      : reviews.length > 0
-        ? `Nothing blocks sharing. ${notes} to look at. A review note stops nothing.`
-        : cleared.length > 0
-          ? "Nothing blocks sharing. Every flag the checker raised has been cleared or fixed."
-          : "The checker read this program and found nothing to flag.";
-
-  /**
-   * One flag as the panel shows it. Whether it can be confirmed, and the
-   * words a fix would replace, are worked out here, on the server, and
-   * again by the route.
-   */
-  const toRow = (flag: CheckFlag): FlagRow => {
-    const place = flagPlace(program, flag);
-    // A flag that was cleared as right keeps its words. It is opened again before they can be changed.
-    const piece = flag.status === "cleared" ? null : flagPiece(program, flag);
-    return {
-      flagId: flag.flagId,
-      severity: flag.severity,
-      place: place.label,
-      href: place.page === null ? null : `${outlet.outletPath}/${place.page}`,
-      words: isUnreadFlag(flag) ? null : flag.flaggedText,
-      reason: flag.reason,
-      canConfirm: canConfirm(flag),
-      fix: piece === null ? null : { text: piece.text, max: fixLimit(piece.slot), points: isPointList(piece.slot), piece: piece.key },
-      cleared:
-        flag.status !== "open" && flag.clearedBy !== null && flag.clearedAt !== null
-          ? { by: flag.clearedBy, at: flag.clearedAt, fixed: flag.status === "fixed" }
-          : null,
-    };
-  };
-
-  const tiles = [
-    { href: `${outlet.outletPath}/flashcards`, name: "Flashcards", detail: plural(program.flashcards.length, "card", "cards") },
-    { href: `${outlet.outletPath}/role-play`, name: "Role play", detail: plural(program.rolePlay.length, "scenario", "scenarios") },
-    { href: `${outlet.outletPath}/exam`, name: "Exam", detail: plural(examQuestions, "question", "questions") },
+  const boxes = [
+    {
+      href: `${outlet.outletPath}/review`,
+      icon: REVIEW_ICON,
+      name: "Review",
+      text: "A second AI checked every word against the menu. You settle what it flags.",
+      foot: reviewLine(standing),
+    },
+    {
+      href: `${outlet.outletPath}/share`,
+      icon: SHARE_ICON,
+      name: "Share",
+      text: "One link puts the program on a phone. No account, no password.",
+      foot: shareLine(standing),
+    },
+    { href: `${outlet.outletPath}/lessons`, icon: TEAM_ICON, name: "What your team gets", text: teamGets, foot: "Open the lessons" },
   ];
 
   return (
-    <ProgramFrame outlet={outlet} title="Program">
-      <p className={styles.status}>
-        <span className={styles.chip}>Version {currentVersion(program)}</span>
-        <span className={`${styles.chip} ${statusClass ?? ""}`}>{statusLabel}</span>
-      </p>
-      <p className={styles.synopsis}>{program.synopsis}</p>
-
-      {checked !== null && (
-        <section className={styles.checker} aria-labelledby="checker-title">
-          <h2 id="checker-title" className={styles.trackTitle}>
-            Checker
+    <ProgramFrame
+      outlet={outlet}
+      current="overview"
+      title="Program"
+      aside={
+        <>
+          Version {currentVersion(program)}
+          <LocalDate iso={program.updatedAt} before=", saved " />
+        </>
+      }
+    >
+      <section className={styles.stand} aria-labelledby="stand-title">
+        <div className={styles.standText}>
+          <p className={styles.standLabel}>Where this program stands</p>
+          <h2 id="stand-title" className={styles.standTitle}>
+            {stand.title}
           </h2>
-          <p className={styles.checkerLead}>{checkerLead}</p>
-          {blockers.length + reviews.length + cleared.length > 0 && (
-            <FlagsPanel
-              groupSlug={outlet.groupSlug}
-              outletSlug={outlet.outletSlug}
-              version={currentVersion(program)}
-              open={[...blockers, ...reviews].map(toRow)}
-              cleared={cleared.map(toRow)}
-            />
-          )}
-        </section>
-      )}
-
-      <section className={styles.checker} aria-labelledby="links-title">
-        <h2 id="links-title" className={styles.trackTitle}>
-          Links
-        </h2>
-        <p className={styles.checkerLead}>{linksLead}</p>
-        {(shareable || links.length > 0) && (
-          <LinksPanel groupSlug={outlet.groupSlug} outletSlug={outlet.outletSlug} version={currentVersion(program)} shareable={shareable} links={links} />
-        )}
+          <p className={styles.standLine}>{stand.line}</p>
+        </div>
+        <Link href={stand.action.href} className={styles.primaryButton}>
+          {stand.action.label}
+        </Link>
       </section>
 
-      <ul className={styles.tiles}>
-        {tiles.map((tile) => (
-          <li key={tile.name}>
-            <Link href={tile.href} className={styles.tile}>
-              <span className={styles.tileName}>{tile.name}</span>
-              <span className={styles.tileDetail}>{tile.detail}</span>
+      <ul className={styles.boxes}>
+        {boxes.map((box) => (
+          <li key={box.name} className={styles.boxItem}>
+            <Link href={box.href} className={styles.box}>
+              {box.icon}
+              <span className={styles.boxName}>{box.name}</span>
+              <span className={styles.boxText}>{box.text}</span>
+              <span className={styles.boxFoot}>{box.foot}</span>
             </Link>
           </li>
         ))}
       </ul>
 
-      {program.tracks.map((track) => {
-        const lessons = program.lessons.filter((lesson) => lesson.track === track);
-        return (
-          <section key={track} className={styles.track} aria-labelledby={`track-${track}`}>
-            <h2 id={`track-${track}`} className={styles.trackTitle}>
-              {TRACK_LABELS[track]} lessons
-            </h2>
-            <ol className={styles.lessons}>
-              {lessons.map((lesson, index) => {
-                const tools = lesson.parts.filter((part) => part.tool !== null).length;
-                return (
-                  <li key={lesson.lessonId}>
-                    <Link href={`${outlet.outletPath}/course/${lesson.lessonId}`} className={styles.lesson}>
-                      <span className={styles.lessonNumber}>{index + 1}</span>
-                      <span className={styles.lessonText}>
-                        <span className={styles.lessonTitle}>{lesson.title}</span>
-                        <span className={styles.lessonFacts}>
-                          {plural(lessonRows(lesson).length, "menu item", "menu items")}, {plural(tools, "practice tool", "practice tools")}, and a quiz
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        );
-      })}
+      <section className={styles.about} aria-labelledby="about-title">
+        <h2 id="about-title" className={styles.sectionTitle}>
+          About this program
+        </h2>
+        <p className={styles.synopsis}>{program.synopsis}</p>
+      </section>
     </ProgramFrame>
   );
 }

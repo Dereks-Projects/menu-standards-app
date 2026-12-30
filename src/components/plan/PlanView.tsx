@@ -7,7 +7,8 @@
  * by src/app/api/plan/route.ts as a new version.
  *
  * What the screen shows, top to bottom:
- * 0. The outlet's navigation bar (src/components/outlet/OutletNav.tsx).
+ * 0. Above the card, the outlet's bar and its line of steps
+ *    (src/components/outlet/OutletNav.tsx, decision 109).
  * 1. Four numbers: menu items, key terms, house terms to confirm, and study
  *    time per person.
  * 2. The synopsis: three sentences, the way a chef would describe the menu.
@@ -44,7 +45,7 @@ import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 
-import { OutletNav } from "@/components/outlet/OutletNav";
+import { OutletNav, stepsDone } from "@/components/outlet/OutletNav";
 import { UNLOCK_PATH } from "@/lib/auth/access";
 import type { PlanChanges } from "@/lib/engine/plan";
 import type { Track } from "@/lib/schemas/common";
@@ -101,6 +102,8 @@ export type PlanViewProps = {
   /** The outlet's name, as the upload screen shows it. */
   readonly place: string;
   readonly uploadPath: string;
+  /** True when the outlet has a built program, for the line of steps above the card. */
+  readonly programBuilt: boolean;
   /** Every menu read for this outlet, newest first. */
   readonly menus: readonly MenuChoice[];
   /** The menus a first plan includes unless changed (defaultMenuSelection in the engine). */
@@ -420,7 +423,7 @@ function TrackFigures({ track, passMark }: { readonly track: PlanTrack; readonly
 type Action = "create" | "save" | "approve";
 type Mode = "view" | "adjust" | "choose";
 
-export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defaultMenuIds, initialPlan }: PlanViewProps) {
+export function PlanView({ groupSlug, outletSlug, place, uploadPath, programBuilt, menus, defaultMenuIds, initialPlan }: PlanViewProps) {
   const fieldId = useId();
   const [plan, setPlan] = useState<Plan | null>(initialPlan);
   const [edits, setEdits] = useState<Edits | null>(initialPlan === null ? null : editsFrom(initialPlan));
@@ -625,7 +628,16 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
         : repeatedChoice !== null
           ? `Choose one read of ${repeatedChoice.fileName}.`
           : null;
-  const nav = <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="plan" />;
+  // The line of steps above the card (decision 109). A plan is made only from menus that were read.
+  const nav = (
+    <OutletNav
+      groupSlug={groupSlug}
+      outletSlug={outletSlug}
+      place={place}
+      current="plan"
+      done={stepsDone({ menusRead: menus.length > 0 || plan !== null, programBuilt })}
+    />
+  );
 
   /* No plan yet, or starting a new one from an approved plan */
 
@@ -633,8 +645,8 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
     const isNew = plan === null;
     return (
       <section className={styles.page}>
+        {nav}
         <div className={styles.card}>
-          {nav}
           <h1 className={styles.title}>{isNew ? "Make the plan" : "Start a new plan"}</h1>
           <p className={styles.place}>{place}</p>
           <p className={styles.lead}>
@@ -709,8 +721,8 @@ export function PlanView({ groupSlug, outletSlug, place, uploadPath, menus, defa
 
   return (
     <section className={styles.page}>
+      {nav}
       <div className={styles.card}>
-        {nav}
         <div className={styles.top}>
           <div>
             <h1 className={styles.title}>Plan</h1>

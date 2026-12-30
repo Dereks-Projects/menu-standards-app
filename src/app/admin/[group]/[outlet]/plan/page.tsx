@@ -16,9 +16,10 @@
  * from. An outlet with no menus read yet is pointed to its upload screen.
  * If storage cannot be read, the page says so instead of failing.
  *
- * Every version of the screen opens with the outlet's navigation bar
- * (src/components/outlet/OutletNav.tsx): a way back to Admin, and tabs
- * between Upload menus and Plan.
+ * Above every version of the screen's card is the outlet's bar
+ * (src/components/outlet/OutletNav.tsx): a way back to All groups, and the
+ * line of steps, Menus, Plan, Build, Program (decision 109). This screen
+ * is the Plan step.
  */
 
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { OutletNav } from "@/components/outlet/OutletNav";
+import { OutletNav, type OutletScreen, stepsDone } from "@/components/outlet/OutletNav";
 import { type MenuChoice, PlanView } from "@/components/plan/PlanView";
 import { requireUnlocked } from "@/lib/auth/guard";
 import { defaultMenuSelection } from "@/lib/engine/plan";
@@ -61,16 +62,18 @@ type PlanMessageProps = {
   readonly groupSlug: string;
   readonly outletSlug: string;
   readonly place: string;
+  /** The steps the outlet has passed, for the bar above the card. */
+  readonly done: readonly OutletScreen[];
   readonly text: string;
   readonly children?: ReactNode;
 };
 
 /** A short message in place of the plan, for an outlet with nothing to plan or a failed load. */
-function PlanMessage({ groupSlug, outletSlug, place, text, children }: PlanMessageProps) {
+function PlanMessage({ groupSlug, outletSlug, place, done, text, children }: PlanMessageProps) {
   return (
     <section className={styles.page}>
+      <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="plan" done={done} />
       <div className={styles.card}>
-        <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="plan" />
         <h1 className={styles.title}>Plan</h1>
         <p className={styles.place}>{place}</p>
         <p className={styles.lead}>{text}</p>
@@ -99,6 +102,8 @@ export default async function PlanPage({ params }: PlanPageProps) {
 
   const place = group.kind === "single" ? outlet.name : `${outlet.name}, ${group.name}`;
   const uploadPath = `/admin/${groupSlug}/${outletSlug}/upload`;
+  // The index says whether the outlet has a built program. The plan and the menus are read below.
+  const programBuilt = outlet.currentProgramId !== null;
 
   let menus: Menu[];
   let plan: Plan | null;
@@ -111,6 +116,7 @@ export default async function PlanPage({ params }: PlanPageProps) {
         groupSlug={groupSlug}
         outletSlug={outletSlug}
         place={place}
+        done={stepsDone({ programBuilt })}
         text="The plan could not be loaded right now. Refresh the page to try again."
       />
     );
@@ -122,6 +128,7 @@ export default async function PlanPage({ params }: PlanPageProps) {
         groupSlug={groupSlug}
         outletSlug={outletSlug}
         place={place}
+        done={[]}
         text="No menus have been read for this outlet yet. Upload its menus first."
       >
         <div className={styles.actions}>
@@ -139,6 +146,7 @@ export default async function PlanPage({ params }: PlanPageProps) {
       outletSlug={outletSlug}
       place={place}
       uploadPath={uploadPath}
+      programBuilt={programBuilt}
       menus={menuChoices(menus)}
       defaultMenuIds={defaultMenuSelection(menus)}
       initialPlan={plan}

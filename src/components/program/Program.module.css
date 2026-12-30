@@ -1,11 +1,17 @@
 /*
  * Location: menu-standards-app/src/components/program/Program.module.css
  *
- * Styles for the frame every program screen sits in, and for the program
- * home: its status, synopsis, the checker's flags and the way to clear
- * them (FlagsPanel.tsx), tiles, and lesson lists. Colors, sizes, and
- * spacing come from the design tokens in src/app/globals.css. Every status
- * pairs its color with words.
+ * Styles for the Program screen (decision 109): the frame and its tabs
+ * (ProgramFrame.tsx), the Overview, Review, and Share tabs, the checker's
+ * flags (FlagsPanel.tsx), and the lesson lists. The pages a secret link
+ * opens share the frame, the tabs, the tiles, and the lesson lists
+ * (src/components/reader/), so a link looks like the program the Admin
+ * approved. Colors, sizes, and spacing come from the design tokens in
+ * src/app/globals.css.
+ *
+ * Color: one accent. Maroon marks where you are and what can be pressed.
+ * Any other color appears only as a small mark beside a status word, and
+ * the word carries the meaning, so color is never the only signal.
  */
 
 /* Page frame */
@@ -25,14 +31,117 @@
   box-shadow: var(--shadow-sm);
 }
 
-.back {
+/* The Admin's Program screen is wider than a link page, which is read on a phone first. */
+.cardWide {
+  max-width: var(--content-max);
+}
+
+/* The edition and the title, with a short line beside them, such as the version. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.headText {
+  min-width: 0;
+}
+
+.edition {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.detail {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.aside {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/*
+ * The tabs. The Program screen and the link pages use this one set of
+ * rules, so they look the same. The row wraps onto a second line on a
+ * narrow screen, so no tab is ever hidden off the edge. The current tab is
+ * marked by its aria-current attribute, so the look always matches what
+ * screen readers announce, and it pairs the accent color with an
+ * underline, so color is never the only signal.
+ */
+
+.tabsNav {
+  margin-top: var(--space-5);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
   min-height: 44px;
-  margin-top: calc(-1 * var(--space-3));
+  padding: 0 var(--space-2);
+  margin-bottom: -1px;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+  border-bottom-color: var(--color-border-strong);
+}
+
+.tab[aria-current="page"],
+.tab[aria-current="page"]:hover {
+  color: var(--color-accent);
+  background-color: transparent;
+  border-bottom-color: var(--color-accent);
+}
+
+/* A thin line between the Admin's own tabs and the four the team sees. */
+.tabsDivider {
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-2);
+  background-color: var(--color-border);
+}
+
+.tabsNote {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* Every tab but Overview keeps its content to a comfortable reading width. */
+.body {
+  max-width: 760px;
 }
 
 .eyebrow {
@@ -89,44 +198,145 @@
   background-color: var(--color-ink-hover);
 }
 
-/* The program home */
-
-.status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+/* One opening sentence on a tab: what the tab is for. */
+.intro {
+  max-width: var(--measure);
+  margin-top: var(--space-5);
 }
 
-.chip {
-  padding: 2px var(--space-3);
-  font-size: var(--text-xs);
+/* A section's title inside a tab. */
+.sectionTitle {
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
-  color: var(--color-text-muted);
+}
+
+/* A status: a word, with a small mark beside it. The mark only repeats the word. */
+.mark {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
-  background-color: var(--color-page);
-  border: 1px solid var(--color-border);
+}
+
+.markDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-border-strong);
   border-radius: var(--radius-pill);
 }
 
-.chipWaiting {
-  color: var(--color-warning-text);
-  background-color: var(--color-warning-bg);
-  border-color: var(--color-warning-border);
+.markDone {
+  background-color: var(--color-success-text);
 }
 
-.chipDone {
-  color: var(--color-success-text);
-  background-color: var(--color-success-bg);
-  border-color: var(--color-success-border);
+.markWaiting {
+  background-color: var(--color-warning-text);
 }
 
-.chipBlocked {
-  color: var(--color-danger-text);
-  background-color: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
+/* Overview: where the program stands, and the one next step */
+
+.stand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
 }
 
+.standText {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.standLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.standTitle {
+  margin-top: var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+}
+
+.standLine {
+  margin-top: var(--space-2);
+}
+
+/* Overview: the three boxes */
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+.boxItem {
+  display: flex;
+  min-width: 0;
+}
+
+.box {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.boxIcon {
+  color: var(--color-accent);
+}
+
+.boxName {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.boxText {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.boxFoot {
+  padding-top: var(--space-2);
+  margin-top: auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Overview: the synopsis */
+
+.about {
+  max-width: var(--measure);
+  padding-top: var(--space-5);
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+/* The synopsis, as a manager's link shows it. */
 .synopsis {
   max-width: var(--measure);
   margin-top: var(--space-4);
@@ -134,19 +344,74 @@
   line-height: var(--leading-body);
 }
 
-/* What the checker found (decision 104) */
-
-.checker {
-  max-width: var(--measure);
-  margin-top: var(--space-5);
+/* On the Overview it sits under its own title, at the size of the text around it. */
+.about .synopsis {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
 }
 
-.checkerLead {
-  margin-top: var(--space-2);
+/* Review: the three counts */
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  margin-top: var(--space-4);
+  list-style: none;
+}
+
+.count {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* The count that needs something done has the dark border. Its words say so too. */
+.countFirst {
+  border-color: var(--color-ink);
+}
+
+.countNumber {
+  font-size: 1.875rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countName {
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  font-weight: var(--weight-semibold);
+}
+
+.countNote {
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+
+/* Share: why no link can be made right now, and the one step that changes it */
+
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+}
+
+.locked p {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* Review: the checker's flags (decision 104) */
 
 .flags {
   display: flex;
@@ -162,29 +427,24 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   overflow-wrap: anywhere;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.flagBlocker {
-  background-color: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
+  border-radius: var(--radius-md);
 }
 
 .flagTop {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 0 var(--space-3);
   align-items: center;
 }
 
 .flagPlace {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
 /* A flag's place is a link to its page. Tall enough to tap on a phone. */
@@ -192,11 +452,19 @@ a.flagPlace {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  color: var(--color-accent);
 }
 
+a.flagPlace:hover {
+  color: var(--color-accent-hover);
+}
+
+/* The flagged words, exactly as written, set apart on a soft ground. */
 .flagWords {
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  padding: var(--space-3) var(--space-4);
+  line-height: var(--leading-body);
+  background-color: var(--color-page);
+  border-radius: var(--radius-sm);
 }
 
 .flagReason {
@@ -210,8 +478,15 @@ a.flagPlace {
 .flagsPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+/* One group of flags: its title, then its list. */
+.flagGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* The lists sit inside the panel, which sets the gaps between them. */
@@ -219,10 +494,89 @@ a.flagPlace {
   margin-top: 0;
 }
 
-.flagsPanel .clearedGroup {
+/* Worth a look: one line for each flag until it is opened. */
+.looks {
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.look {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-4);
+}
+
+.look + .look {
+  border-top: 1px solid var(--color-border);
+}
+
+.lookTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lookPlace {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An opened flag is the same card as a blocker, inside its line. */
+.look .flag {
+  margin-bottom: var(--space-3);
+}
+
+/* The question under a flag's words, and its two buttons. */
+.flagAsk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding-top: var(--space-3);
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.flagAskButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* A plain button with a border. Tall enough to tap on a phone. */
+.choiceButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.choiceButton:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+}
+
+/* The button whose question is showing stands out, the way a chosen answer does. */
+.choiceButton[aria-expanded="true"] {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.choiceButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* The question under an open flag: are these words right, and on whose word. */
@@ -284,11 +638,17 @@ a.flagPlace {
 
 /* A flag no one may confirm says so in place of the question. */
 .flagLocked {
-  padding-top: var(--space-2);
+  padding-top: var(--space-3);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
-  border-top: 1px solid var(--color-danger-border);
+  border-top: 1px solid var(--color-border);
+}
+
+/* When the note is followed by the question, one line between them is enough. */
+.flagLocked + .flagAsk {
+  padding-top: 0;
+  border-top: none;
 }
 
 /* A fixed flag shows two sets of words. Each says which it is. */
@@ -377,24 +737,30 @@ a.flagPlace {
   color: var(--color-text-muted);
 }
 
-.clearedTitle {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-muted);
-}
-
 .clearedBy {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
-  color: var(--color-success-text);
 }
 
+/* The bar under the flags: the settled flags on one side, Save on the other. */
 .saveBar {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.saveSide {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+  justify-content: flex-end;
 }
 
 .saveButton {
@@ -430,6 +796,7 @@ a.flagPlace {
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--color-text-muted);
+  text-align: right;
 }
 
 .notice {
@@ -507,6 +874,7 @@ a.flagPlace {
 }
 
 .tile:hover,
+.box:hover,
 .lesson:hover {
   color: var(--color-text);
   background-color: var(--color-accent-soft);
@@ -598,6 +966,18 @@ a.flagPlace {
 
   .card {
     padding: var(--space-6);
+  }
+
+  .titleLarge {
+    font-size: var(--text-2xl);
+  }
+
+  .tab {
+    padding: 0 var(--space-3);
+  }
+
+  .stand {
+    padding: var(--space-5);
   }
 
   .tiles {

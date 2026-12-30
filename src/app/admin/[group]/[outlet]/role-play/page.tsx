@@ -1,9 +1,9 @@
 /*
  * Location: menu-standards-app/src/app/admin/[group]/[outlet]/role-play/page.tsx
  *
- * The role play of an outlet's program, at
- * /admin/{group}/{outlet}/role-play. The list itself is
- * src/components/formats/RolePlayList.tsx.
+ * The Role play tab of the Program screen (decision 109), at
+ * /admin/{group}/{outlet}/role-play: the scenarios a link shows the team.
+ * The list itself is src/components/formats/RolePlayList.tsx.
  *
  * Locked, like every outlet screen: the checks are in
  * src/lib/tenants/open-outlet.ts. This page only reads. Scenarios are
@@ -50,7 +50,7 @@ export default async function RolePlayPage({ params }: { params: OutletParams })
   });
 
   return (
-    <ProgramFrame outlet={outlet} title="Role play" back>
+    <ProgramFrame outlet={outlet} current="role-play" title="Role play">
       <p className={styles.lead}>A guest asks a question. Say your answer out loud, then open a good answer and compare.</p>
       {groups.length === 0 ? <p className={styles.lead}>This program has no role play.</p> : <RolePlayList groups={groups} />}
     </ProgramFrame>

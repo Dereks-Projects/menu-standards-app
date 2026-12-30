@@ -1,24 +1,25 @@
 /*
  * Location: menu-standards-app/src/components/program/LinksPanel.tsx
  *
- * The Links section of the program home (decision 107): where the Admin
- * makes the secret links to an outlet's program, and cancels them. The
- * page that shows it is src/app/admin/[group]/[outlet]/page.tsx, and
- * every press is saved by src/app/api/links/route.ts.
+ * The links on the Share tab of the Program screen (decisions 107 and
+ * 109): where the Admin makes the secret links to an outlet's program,
+ * and shuts them off. The page that shows it is
+ * src/app/admin/[group]/[outlet]/share/page.tsx, and every press is saved
+ * by src/app/api/links/route.ts.
  *
  * What the panel shows, top to bottom:
- * 1. Making a link, while the program can be shared: a label for the
- *    Admin's own list, a choice of Client (never expires) or Demo (30
- *    days), and two buttons, one for an employee link and one for a
- *    manager link.
- * 2. A link that was just made, with a Copy button, in place of the form
+ * 1. Making a link, while the program can be shared, as three numbered
+ *    steps and one button: who it is for (your team, or a manager), how
+ *    long it lasts (a client link never expires, a demo link ends in 30
+ *    days), and a note for the Admin's own list. Then "Make the link".
+ * 2. A link that was just made, with a Copy button, in place of the steps
  *    until the Admin presses Done. This is the only time its address is
  *    shown. The server keeps a fingerprint of the code and not the code,
- *    so the address cannot be shown again. A lost link is canceled and a
+ *    so the address cannot be shown again. A lost link is shut off and a
  *    new one is made.
  * 3. Every link the outlet has: who it is for, whether it is working, and
- *    a way to cancel it. Canceling asks once more first, because it
- *    cannot be undone.
+ *    a way to shut it off. Shutting a link off asks once more first,
+ *    because it cannot be undone.
  *
  * Every link is read only (decision 2). While a blocker is open no link
  * can be made, and the links already out are paused: a visitor is told
@@ -29,21 +30,25 @@
  *
  * This screen decides nothing by itself. The page works out where each
  * link stands on the server, and the route checks every request again.
- * The checks made here only save a round trip. A label is shown as text.
+ * The checks made here only save a round trip. A note is shown as text.
+ *
+ * Color (decision 109): nothing here is colored but the accent. Where a
+ * link stands is a word, with a small mark beside the word.
  *
  * A new link's address lives only in this screen's memory. It is never
  * put in the page's own address, in storage on this device, or in a log.
- * After a link is canceled, or when the Admin presses Done, the page is
+ * After a link is shut off, or when the Admin presses Done, the page is
  * loaded again, so the list always comes from what was saved.
  */
 
 "use client";
 
-import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { type ChangeEvent, type FocusEvent, useState, useSyncExternalStore } from "react";
+import { type ChangeEvent, type FocusEvent, useState } from "react";
 import { z } from "zod";
 
+import { LocalDate } from "@/components/ui/LocalDate";
 import { UNLOCK_PATH } from "@/lib/auth/access";
 import type { LinkRow, LinkStanding, OutletAudience } from "@/lib/links/links";
 import type { LinkKind } from "@/lib/schemas/links";
@@ -71,18 +76,33 @@ type LinksPanelProps = {
   readonly links: readonly LinkRow[];
 };
 
+/** Who a link is for, as the list says it. */
 const AUDIENCE_NAMES: Readonly<Record<LinkRow["audience"], string>> = {
-  student: "Employee link",
-  manager: "Manager link",
-  director: "Director link",
+  student: "For your team",
+  manager: "For a manager",
+  director: "For a director",
 };
+
+/** The two links this panel makes, in the order shown, with what each opens on. */
+const AUDIENCE_CHOICES: readonly { readonly audience: OutletAudience; readonly name: string; readonly opens: string }[] = [
+  { audience: "student", name: "Your team", opens: "Opens on a welcome, then the lessons." },
+  { audience: "manager", name: "A manager", opens: "Opens on an overview with the counts." },
+];
 
 const STANDING_NAMES: Readonly<Record<LinkStanding, string>> = {
   working: "Working",
   paused: "Paused",
   expired: "Expired",
-  canceled: "Canceled",
+  canceled: "Shut off",
 };
+
+/** The small mark beside each standing's word. The word carries the meaning. The mark only repeats it. */
+function standingMark(standing: LinkStanding): string {
+  if (standing === "working") {
+    return programStyles.markDone ?? "";
+  }
+  return standing === "paused" ? (programStyles.markWaiting ?? "") : "";
+}
 
 const CreatedReplySchema = z.object({ linkId: z.string().min(1), path: z.string().regex(/^\/(?:learn|share)\/[A-Za-z0-9_-]{32,64}$/) });
 const ErrorReplySchema = z.object({ error: z.string().trim().min(1) });
@@ -105,33 +125,6 @@ function spaced(text: string): string {
 }
 
 /* Small pieces */
-
-const noSubscription = () => () => {};
-
-/** False on the server and during hydration, true afterward, so dates show in this device's time zone. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
-
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
-
-/** " Made Dec 29, 2026.", once the browser can say the date in its own time zone. Nothing before that, so the line still reads. */
-function Dated({ word, iso }: { readonly word: string; readonly iso: string }) {
-  const hydrated = useHydrated();
-  if (!hydrated) {
-    return null;
-  }
-  return (
-    <>
-      {" "}
-      {word} <time dateTime={iso}>{DATE_FORMAT.format(Date.parse(iso))}</time>.
-    </>
-  );
-}
 
 function NoticeLine({ notice }: { readonly notice: Notice }) {
   return (
@@ -160,27 +153,22 @@ function NoticeLine({ notice }: { readonly notice: Notice }) {
   );
 }
 
-/** How long a link lasts, in words: "Client, never expires", "Demo, 12 days left", or "Demo". */
+/** How long a link lasts, in words: "Never expires", "Ends in 12 days", or "A demo link". */
 function lasts(link: LinkRow): string {
   if (link.kind === "client") {
-    return "Client, never expires";
+    return "Never expires";
   }
   if (link.daysLeft === null) {
-    return "Demo";
+    return "A demo link";
   }
-  return `Demo, ${link.daysLeft} ${link.daysLeft === 1 ? "day" : "days"} left`;
-}
-
-function standingClass(standing: LinkStanding): string {
-  if (standing === "working") {
-    return programStyles.chipDone ?? "";
-  }
-  return standing === "paused" ? (programStyles.chipWaiting ?? "") : "";
+  return `Ends in ${link.daysLeft} ${link.daysLeft === 1 ? "day" : "days"}`;
 }
 
 /* The panel */
 
 export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }: LinksPanelProps) {
+  /** Who the next link is for. Your team, until the Admin chooses a manager. */
+  const [audience, setAudience] = useState<OutletAudience>("student");
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<LinkKind>("client");
   /** The request on its way, or null. Every control stays off until it is answered. */
@@ -235,8 +223,8 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
     return null;
   }
 
-  /** Makes one link and shows its address, this once. */
-  async function make(audience: OutletAudience) {
+  /** Makes one link for the audience chosen in step 1, and shows its address, this once. */
+  async function make() {
     if (!canMake) {
       return;
     }
@@ -249,7 +237,7 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
       }
       const created = CreatedReplySchema.safeParse(reply);
       if (!created.success) {
-        fail("The link was made, but its address did not come back. Reload the page, cancel that link, and make a new one.", { stale: true });
+        fail("The link was made, but its address did not come back. Reload the page, shut that link off, and make a new one.", { stale: true });
         return;
       }
       setFresh({ audience, url: `${window.location.origin}${created.data.path}` });
@@ -272,7 +260,7 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
     }
   }
 
-  /** Cancels one link, then loads the page again. The controls stay off through the reload. */
+  /** Shuts one link off, then loads the page again. The controls stay off through the reload. */
   async function cancel(linkId: string) {
     if (isBusy) {
       return;
@@ -281,7 +269,7 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
     setNotice(null);
     let saved = false;
     try {
-      saved = (await send({ action: "cancel", linkId }, "The link could not be canceled")) !== null;
+      saved = (await send({ action: "cancel", linkId }, "The link could not be shut off")) !== null;
     } finally {
       if (!saved) {
         setBusy(null);
@@ -293,68 +281,105 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
     }
   }
 
-  const makeButton = (audience: OutletAudience, text: string) => {
-    const making = busy !== null && busy.action === "make" && busy.audience === audience;
-    return (
-      <button type="button" className={programStyles.saveButton} disabled={!canMake} onClick={() => make(audience)}>
-        {making && <LoaderCircle aria-hidden="true" size={16} className={programStyles.spin} />}
-        {making ? "Making the link" : text}
-      </button>
-    );
-  };
+  const making = busy !== null && busy.action === "make";
 
   return (
     <div className={styles.panel}>
       {shareable && fresh === null && (
-        <div className={styles.make}>
-          <div className={styles.field}>
-            <label htmlFor="link-label" className={programStyles.confirmLegend}>
-              Label, for your own list
-            </label>
-            <input
-              id="link-label"
-              type="text"
-              className={styles.labelInput}
-              value={label}
-              disabled={isBusy}
-              autoComplete="off"
-              placeholder="Lido, GM"
-              aria-describedby="link-label-help"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setLabel(event.currentTarget.value)}
-            />
-            <p id="link-label-help" className={`${programStyles.fixHelp} ${labelTooLong ? (programStyles.fixHelpOver ?? "") : ""}`}>
-              {labelTooLong ? `${labelLength} of ${LABEL_MAX} characters. Shorten the label.` : "Optional. Only you see it. It says who you gave the link to."}
-            </p>
-          </div>
+        <section className={styles.make} aria-labelledby="make-title">
+          <h2 id="make-title" className={programStyles.sectionTitle}>
+            Make a link
+          </h2>
+          <ol className={styles.steps}>
+            <li className={styles.step}>
+              <span aria-hidden="true" className={styles.stepNumber}>
+                1
+              </span>
+              <fieldset className={styles.stepBody} disabled={isBusy}>
+                <legend className={styles.stepTitle}>Who is it for?</legend>
+                <div className={styles.audiences}>
+                  {AUDIENCE_CHOICES.map((choice) => (
+                    <label key={choice.audience} className={styles.audience}>
+                      <input
+                        type="radio"
+                        className={programStyles.choiceInput}
+                        name="link-audience"
+                        autoComplete="off"
+                        checked={audience === choice.audience}
+                        onChange={() => setAudience(choice.audience)}
+                      />
+                      <span className={styles.audienceText}>
+                        <span className={styles.audienceName}>{choice.name}</span>
+                        <span className={styles.audienceOpens}>{choice.opens}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </li>
 
-          <fieldset className={programStyles.confirm} disabled={isBusy}>
-            <legend className={programStyles.confirmLegend}>How long does it last?</legend>
-            <div className={programStyles.choices}>
-              <label className={`${programStyles.choice} ${programStyles.choiceActs ?? ""}`}>
-                <input type="radio" className={programStyles.choiceInput} name="link-kind" autoComplete="off" checked={kind === "client"} onChange={() => setKind("client")} />
-                <span>Client, never expires</span>
-              </label>
-              <label className={`${programStyles.choice} ${programStyles.choiceActs ?? ""}`}>
-                <input type="radio" className={programStyles.choiceInput} name="link-kind" autoComplete="off" checked={kind === "demo"} onChange={() => setKind("demo")} />
-                <span>Demo, 30 days</span>
-              </label>
-            </div>
-          </fieldset>
+            <li className={styles.step}>
+              <span aria-hidden="true" className={styles.stepNumber}>
+                2
+              </span>
+              <fieldset className={styles.stepBody} disabled={isBusy}>
+                <legend className={styles.stepTitle}>How long should it last?</legend>
+                <div className={programStyles.choices}>
+                  <label className={`${programStyles.choice} ${programStyles.choiceActs ?? ""}`}>
+                    <input type="radio" className={programStyles.choiceInput} name="link-kind" autoComplete="off" checked={kind === "client"} onChange={() => setKind("client")} />
+                    <span>A client. It never expires</span>
+                  </label>
+                  <label className={`${programStyles.choice} ${programStyles.choiceActs ?? ""}`}>
+                    <input type="radio" className={programStyles.choiceInput} name="link-kind" autoComplete="off" checked={kind === "demo"} onChange={() => setKind("demo")} />
+                    <span>A demo. It ends in 30 days</span>
+                  </label>
+                </div>
+              </fieldset>
+            </li>
 
-          <div className={styles.buttons}>
-            {makeButton("student", "Make an employee link")}
-            {makeButton("manager", "Make a manager link")}
+            <li className={styles.step}>
+              <span aria-hidden="true" className={styles.stepNumber}>
+                3
+              </span>
+              <div className={styles.stepBody}>
+                <label htmlFor="link-label" className={styles.stepTitle}>
+                  A note for yourself
+                </label>
+                <p id="link-label-help" className={`${programStyles.fixHelp} ${labelTooLong ? (programStyles.fixHelpOver ?? "") : ""}`}>
+                  {labelTooLong ? `${labelLength} of ${LABEL_MAX} characters. Shorten the note.` : "Optional. Only you see it. It reminds you who has this link."}
+                </p>
+                <input
+                  id="link-label"
+                  type="text"
+                  className={styles.labelInput}
+                  value={label}
+                  disabled={isBusy}
+                  autoComplete="off"
+                  placeholder="Lido, GM"
+                  aria-describedby="link-label-help"
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => setLabel(event.currentTarget.value)}
+                />
+              </div>
+            </li>
+          </ol>
+
+          <div className={styles.makeAction}>
+            <button type="button" className={programStyles.saveButton} disabled={!canMake} onClick={() => make()}>
+              {making && <LoaderCircle aria-hidden="true" size={16} className={programStyles.spin} />}
+              {making ? "Making the link" : "Make the link"}
+            </button>
+            <p className={programStyles.fixHelp}>The link is shown once, with a Copy button. Send it by text or email.</p>
           </div>
-        </div>
+        </section>
       )}
 
       {fresh !== null && (
         <div className={styles.fresh} role="status">
           <p className={styles.freshTitle}>
-            <CircleCheck aria-hidden="true" size={16} className={styles.freshIcon} />
-            <span>{AUDIENCE_NAMES[fresh.audience]} made. Copy it now.</span>
+            <span aria-hidden="true" className={`${programStyles.markDot} ${programStyles.markDone ?? ""}`} />
+            <span>{fresh.audience === "student" ? "Your team's link is made. Copy it now." : "The manager's link is made. Copy it now."}</span>
           </p>
-          <p className={styles.freshNote}>This is the only time the link is shown. If it is lost, cancel it below and make a new one.</p>
+          <p className={styles.freshNote}>This is the only time the link is shown. If it is lost, shut it off below and make a new one.</p>
           <div className={styles.freshRow}>
             <input
               type="text"
@@ -379,55 +404,64 @@ export function LinksPanel({ groupSlug, outletSlug, version, shareable, links }:
       {notice !== null && <NoticeLine notice={notice} />}
 
       {links.length > 0 && (
-        <ul className={programStyles.flags}>
-          {links.map((link) => {
-            const inUse = link.standing === "working" || link.standing === "paused";
-            const cancelingThis = busy !== null && busy.action === "cancel" && busy.linkId === link.linkId;
-            return (
-              <li key={link.linkId} className={programStyles.flag}>
-                <p className={programStyles.flagTop}>
-                  <span className={`${programStyles.chip} ${standingClass(link.standing)}`}>{STANDING_NAMES[link.standing]}</span>
-                  <span className={programStyles.flagPlace}>{AUDIENCE_NAMES[link.audience]}</span>
-                </p>
-                <p className={programStyles.flagWords}>{link.label === "" ? "No label" : link.label}</p>
-                <p className={programStyles.flagReason}>
-                  {lasts(link)}.
-                  <Dated word="Made" iso={link.createdAt} />
-                  {link.canceledAt !== null && <Dated word="Canceled" iso={link.canceledAt} />}
-                  {link.standing === "expired" && link.expiresAt !== null && <Dated word="Expired" iso={link.expiresAt} />}
-                </p>
-                {link.standing === "paused" && <p className={programStyles.flagReason}>Paused while a blocker is open. A visitor is told the program is being updated.</p>}
-                {inUse &&
-                  (canceling === link.linkId ? (
+        <section className={styles.made} aria-labelledby="made-title">
+          <h2 id="made-title" className={programStyles.sectionTitle}>
+            Links you have made
+          </h2>
+          <ul className={styles.rows}>
+            {links.map((link) => {
+              const inUse = link.standing === "working" || link.standing === "paused";
+              const cancelingThis = busy !== null && busy.action === "cancel" && busy.linkId === link.linkId;
+              return (
+                <li key={link.linkId} className={styles.row}>
+                  <div className={styles.rowTop}>
+                    <div className={styles.rowText}>
+                      <p className={styles.rowName}>{link.label === "" ? "No note" : link.label}</p>
+                      <p className={styles.rowFacts}>
+                        {AUDIENCE_NAMES[link.audience]}. {lasts(link)}.
+                        <LocalDate iso={link.createdAt} before=" Made " after="." />
+                        {link.canceledAt !== null && <LocalDate iso={link.canceledAt} before=" Shut off " after="." />}
+                        {link.standing === "expired" && link.expiresAt !== null && <LocalDate iso={link.expiresAt} before=" Expired " after="." />}
+                      </p>
+                    </div>
+                    <span className={programStyles.mark}>
+                      <span aria-hidden="true" className={`${programStyles.markDot} ${standingMark(link.standing)}`} />
+                      {STANDING_NAMES[link.standing]}
+                    </span>
+                    {inUse && canceling !== link.linkId && (
+                      <button
+                        type="button"
+                        className={programStyles.textButton}
+                        disabled={isBusy}
+                        onClick={() => {
+                          setNotice(null);
+                          setCanceling(link.linkId);
+                        }}
+                      >
+                        Shut it off
+                      </button>
+                    )}
+                  </div>
+                  {link.standing === "paused" && <p className={styles.rowFacts}>Paused while a blocker is open. A visitor is told the program is being updated.</p>}
+                  {inUse && canceling === link.linkId && (
                     <div className={styles.cancelAsk}>
-                      <p className={programStyles.confirmLegend}>Cancel this link? It stops working at once, and it cannot be turned back on.</p>
+                      <p className={programStyles.confirmLegend}>Shut this link off? It stops working at once, and it cannot be turned back on.</p>
                       <div className={styles.buttons}>
                         <button type="button" className={programStyles.saveButton} disabled={isBusy} onClick={() => cancel(link.linkId)}>
                           {cancelingThis && <LoaderCircle aria-hidden="true" size={16} className={programStyles.spin} />}
-                          {cancelingThis ? "Canceling" : "Yes, cancel it"}
+                          {cancelingThis ? "Shutting it off" : "Yes, shut it off"}
                         </button>
                         <button type="button" className={programStyles.textButton} disabled={isBusy} onClick={() => setCanceling(null)}>
                           Keep it
                         </button>
                       </div>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className={programStyles.textButton}
-                      disabled={isBusy}
-                      onClick={() => {
-                        setNotice(null);
-                        setCanceling(link.linkId);
-                      }}
-                    >
-                      Cancel this link
-                    </button>
-                  ))}
-              </li>
-            );
-          })}
-        </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </div>
   );

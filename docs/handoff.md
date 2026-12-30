@@ -1,7 +1,7 @@
 # Menu Standards: handoff note
 
 Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
-The next thread builds chunk 8: the admin's Program screen, laid out like the team's view (decision 109). This file is replaced at each handoff.
+Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is in Derek's folder and tested offline. It has not been through `pnpm lint` or `pnpm build`, and it is not live. This file is replaced at each handoff.
 
 ## Read first, in this order
 
@@ -28,7 +28,7 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 5 | Clearing a flag on screen (decision 105) | Done, live, tested by Derek December 29 |
 | 6 | Fixing flagged words (decision 106) | Done, live, tested by Derek December 29 |
 | 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
-| 8 | The admin's Program screen as tabs (decision 109) | **Agreed from a drawing. Not built. Ask Derek for "go" if he has not given it** |
+| 8 | The admin's Program screen as tabs (decision 109) | **Built December 30 and written to the folder. Tested offline. Waiting on Derek's lint, build, commit, and push, then the walk through (decision 110)** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 
@@ -123,9 +123,17 @@ Decision 107 has the whole record. In short:
 
 - One Vercel Firewall rule for `/learn` and `/share`, in the Menu Standards project only: a flood control, set high because a whole staff on a restaurant's Wi-Fi shares one address. It is a dashboard step for Derek. Ask for a screenshot of the Firewall screen before giving clicks, and say first that it is a project setting, not a team one (decision 47).
 
-## Next: chunk 8, the admin's Program screen
+## Chunk 8, the admin's Program screen: built, not yet live
 
-Decision 109 has the seven points, and the build plan has the list. The drawing Derek agreed is at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu. If it cannot be opened, decision 109 describes it fully.
+Decision 109 has the seven points and the calls made while building, and the build plan has the list and what was logged. The drawing Derek agreed is at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu.
+
+- **What is in the folder.** New: `src/app/admin/[group]/[outlet]/review/page.tsx`, `share/page.tsx`, and `lessons/page.tsx`, `src/lib/tenants/standing.ts`, and `src/components/ui/LocalDate.tsx`. Changed: the outlet's `page.tsx` (now the Overview), the four team pages beside it, the `upload`, `plan`, and `build` pages, `OutletNav`, `ProgramFrame`, `FlagsPanel`, `LinksPanel`, `ReaderFrame`, `PlanView`, `BuildView`, `open-outlet.ts`, and their style sheets.
+- **If lint or build fails,** that is the first thing to fix. Ask Derek for the exact message. The bench has no real React types and no ESLint, so his two commands are the first real check.
+- **When it is live, walk Derek through it** (decision 110): the line of steps, then Overview, Review, Share, and the four team tabs, one screen at a time, saying what each is for. Test Kitchen should open on "Ready to share" or "Shared with your team", depending on whether his link from this morning is still working.
+- **During the walk, try what chunk 7 left:** shut a link off on the Share tab, open a blocker again on the Review tab and see the Share tab say the links are paused, and make a manager link.
+- **The test kit was saved again with chunk 8.** Its README says what is new: `make-pages.js`, the scenes for the tabs in `run2.js`, and the breaks for chunk 8 in `mut/mutate.py` (groups `c8s`, `c8r`, `c8p`, `c8l`, `c8n`).
+
+What follows is the plan this chunk was built from, kept for the record.
 
 - **What happened on December 30.** The first link worked on Derek's phone on the first try. He called the server-facing product "about 80% to 90% of what we need" and "awesome". He also called the admin's Program screen cluttered and confusing, and he called the way the link was handed to him, as a checklist, a major miss. Decision 110 is the fix: draw a screen before building it, and walk him through a finished one, one screen at a time, saying what it is for.
 - **This chunk is screens only.** Today the program home at `src/app/admin/[group]/[outlet]/page.tsx` stacks status, synopsis, the checker (`FlagsPanel.tsx`), the links (`LinksPanel.tsx`), the format tiles, and every lesson. They move onto tabs. `ProgramFrame.tsx` and `OutletNav.tsx` are where the tabs and the line of steps go. The lesson, flashcards, role play, and exam pages already exist under that folder.
@@ -134,7 +142,7 @@ Decision 109 has the seven points, and the build plan has the list. The drawing 
 - **Still to try live, during the walk through:** shutting a link off, a blocker pausing a link, and the manager link.
 - **Derek's own list for the link pages is open.** He said the tabs across the top look a little odd. Ask what else as he uses it. Do not go looking for more.
 - **The landing page's words are settled** (decision 108). The page itself is Phase 11.
-- **Uncommitted in his folder as this note was written:** `docs/decisions.md`, `docs/build-plan.md`, and this file. They go up with the next push.
+- **Uncommitted in his folder as this note was updated:** every chunk 8 file, `docs/decisions.md`, `docs/build-plan.md`, and this file. The three documents as they stood before chunk 8 were committed and pushed on December 30 ("Docs: decisions 108 to 110, chunk 8 planned").
 
 ## After chunk 8: the rest of Phase 8
 
@@ -188,4 +196,4 @@ His own open items below may come first: his full click-through of the program, 
 
 Derek can paste this:
 
-> Read docs/handoff.md, docs/decisions.md, and docs/build-plan.md from my folder C:\Dev\menu-standards-app. Link the folder first. Then give me a short plan for the share links, in plain words, and wait for my go.
+> Read docs/handoff.md, docs/decisions.md, and docs/build-plan.md from my folder C:\Dev\menu-standards-app. Link the folder first. Then tell me where chunk 8 stands, and walk me through the Program screen one screen at a time.

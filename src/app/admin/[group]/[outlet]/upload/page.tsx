@@ -17,16 +17,18 @@
  * The square brackets in the folder names stand for the group's and the
  * outlet's addresses, which Next.js reads from the browser's address bar.
  *
- * The screen opens with the outlet's navigation bar
- * (src/components/outlet/OutletNav.tsx): a way back to Admin, and tabs
- * between Upload menus and Plan.
+ * Above the screen's card is the outlet's bar
+ * (src/components/outlet/OutletNav.tsx): a way back to All groups, and the
+ * line of steps, Menus, Plan, Build, Program (decision 109). This screen
+ * is the Menus step. It reads no plan, so it marks the later steps done
+ * only once the outlet has a built program.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { OutletNav } from "@/components/outlet/OutletNav";
+import { OutletNav, stepsDone } from "@/components/outlet/OutletNav";
 import { OtherMenuField } from "@/components/upload/OtherMenuField";
 import { UploadField } from "@/components/upload/UploadField";
 import { requireUnlocked } from "@/lib/auth/guard";
@@ -64,8 +66,14 @@ export default async function UploadPage({ params }: UploadPageProps) {
 
   return (
     <section className={styles.page}>
+      <OutletNav
+        groupSlug={groupSlug}
+        outletSlug={outletSlug}
+        place={place}
+        current="upload"
+        done={stepsDone({ programBuilt: outlet.currentProgramId !== null })}
+      />
       <div className={styles.card}>
-        <OutletNav groupSlug={groupSlug} outletSlug={outletSlug} place={place} current="upload" />
         <h1 className={styles.title}>Upload menus</h1>
         <p className={styles.place}>{place}</p>
         <p className={styles.lead}>

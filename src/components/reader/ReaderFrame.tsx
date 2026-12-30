@@ -26,7 +26,10 @@
  * words, so a guess teaches nothing.
  *
  * A tab is fetched only when it is tapped, never ahead of time, so an
- * open page asks nothing of the server until someone moves.
+ * open page asks nothing of the server until someone moves. The tabs are
+ * drawn with the same rules as the tabs of the Admin's Program screen
+ * (src/components/program/Program.module.css), so the two look alike
+ * (decision 109).
  *
  * No hooks and no browser code, so it renders on the server.
  */
@@ -89,10 +92,10 @@ export function ReaderFrame({ link, current, title, eyebrow, detail = null, chil
     <section className={programStyles.page}>
       <div className={programStyles.card}>
         <nav aria-label="Training" className={styles.nav}>
-          <ul className={styles.tabs}>
+          <ul className={programStyles.tabs}>
             {TABS[link.audience].map(({ tab, label, path }) => (
               <li key={tab}>
-                <Link href={`${link.base}${path}`} prefetch={false} className={styles.tab} aria-current={tab === current ? "page" : undefined}>
+                <Link href={`${link.base}${path}`} prefetch={false} className={programStyles.tab} aria-current={tab === current ? "page" : undefined}>
                   {label}
                 </Link>
               </li>

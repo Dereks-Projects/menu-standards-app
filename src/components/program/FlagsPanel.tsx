@@ -1,23 +1,28 @@
 /*
  * Location: menu-standards-app/src/components/program/FlagsPanel.tsx
  *
- * The checker's flags on the program home, and the two ways to settle
- * them: clear a flag whose words are right (decision 105), or fix words
- * that are wrong (decision 106). The page that shows it is
- * src/app/admin/[group]/[outlet]/page.tsx, and every change is saved by
- * src/app/api/program/flags/route.ts as a new version of the program.
+ * The checker's flags on the Review tab of the Program screen
+ * (decision 109), and the two ways to settle them: clear a flag whose
+ * words are right (decision 105), or fix words that are wrong
+ * (decision 106). The page that shows it is
+ * src/app/admin/[group]/[outlet]/review/page.tsx, and every change is
+ * saved by src/app/api/program/flags/route.ts as a new version of the
+ * program.
  *
  * What the panel shows, top to bottom:
- * 1. Every open flag, blockers first: where it is, the exact words, and
- *    why. Under each, one question: are these words right, and on whose
- *    word. The choices are "Not yet", the chef, the manager, or "Me", the
- *    Admin. Beside it, "Fix the words" opens the whole piece the flag sits
- *    on in a box: the paragraph, the card's line, or one side of a role
- *    play. The Admin types the right words and says whose they are.
- * 2. Cleared and fixed flags, each with whose word closed it and when. A
- *    cleared flag can be opened again. A fixed flag shows the words as
- *    they stand now, and they can be changed again.
- * 3. Save. Nothing changes until it is pressed. Every choice and every fix
+ * 1. Blockers to settle. Each is a card: where it is, the exact words,
+ *    and why it was flagged. Under that, one question, "What do you want
+ *    to do?", with two buttons. "The words are right" asks on whose word:
+ *    not yet, the chef, the manager, or "Me", the Admin. "Fix the words"
+ *    opens the whole piece the flag sits on in a box: the paragraph, the
+ *    card's line, or one side of a role play. The Admin types the right
+ *    words and says whose they are.
+ * 2. Worth a look: the flags that stop nothing. Each is one line until it
+ *    is opened, and then it is the same card.
+ * 3. Settled flags, shown when asked for, each with whose word closed it
+ *    and when. A cleared flag can be opened again. A fixed flag shows the
+ *    words as they stand now, and they can be changed again.
+ * 4. Save. Nothing changes until it is pressed. Every choice and every fix
  *    on the screen is saved together, as one new version.
  *
  * Clearing confirms words and never changes them. Three kinds of flag
@@ -35,17 +40,22 @@
  * A flag's words were written from an uploaded menu, which is untrusted
  * input. They are only ever shown as text, and so are the words of a fix.
  *
- * After a save the page is loaded again, so the version, the status, and
- * both lists all come from the saved program, never from this screen.
+ * Color (decision 109): nothing here is colored but the accent. A settled
+ * flag says "Cleared" or "Fixed" in words, with a small mark beside the
+ * word.
+ *
+ * After a save the page is loaded again, so the version, the counts, and
+ * every list come from the saved program, never from this screen.
  */
 
 "use client";
 
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { type ChangeEvent, useState, useSyncExternalStore } from "react";
+import { type ChangeEvent, useState } from "react";
 import { z } from "zod";
 
+import { LocalDate } from "@/components/ui/LocalDate";
 import { UNLOCK_PATH } from "@/lib/auth/access";
 import type { FlagClearedBy } from "@/lib/schemas/program";
 
@@ -156,33 +166,6 @@ function fixWaitsOn(flag: FlagRow, draft: FixDraft): string | null {
 
 /* Small pieces */
 
-const noSubscription = () => () => {};
-
-/** False on the server and during hydration, true afterward, so dates show in this device's time zone. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
-
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
-
-/** " on Dec 29, 2026", once the browser can say the date in its own time zone. Nothing before that, so the sentence still reads. */
-function OnDate({ iso }: { readonly iso: string }) {
-  const hydrated = useHydrated();
-  if (!hydrated) {
-    return null;
-  }
-  return (
-    <>
-      {" on "}
-      <time dateTime={iso}>{DATE_FORMAT.format(Date.parse(iso))}</time>
-    </>
-  );
-}
-
 type Notice = { readonly text: string; readonly locked: boolean; readonly stale: boolean };
 
 function NoticeLine({ notice }: { readonly notice: Notice }) {
@@ -212,17 +195,19 @@ function NoticeLine({ notice }: { readonly notice: Notice }) {
   );
 }
 
-/** The top of one flag: what it is, where it is, the words, and why. */
+/** The top of one flag: where it is, the words, and why. A settled flag says how it was settled, in a word with a small mark. */
 function FlagBody({ flag }: { readonly flag: FlagRow }) {
-  const isBlocker = flag.severity === "blocker";
   const closed = flag.cleared;
-  const chipClass = closed !== null ? styles.chipDone : isBlocker ? styles.chipBlocked : styles.chipWaiting;
-  const chip = closed === null ? (isBlocker ? "Blocker" : "Review") : closed.fixed ? "Fixed" : "Cleared";
   const wasFixed = closed !== null && closed.fixed;
   return (
     <>
       <p className={styles.flagTop}>
-        <span className={`${styles.chip} ${chipClass ?? ""}`}>{chip}</span>
+        {closed !== null && (
+          <span className={styles.mark}>
+            <span aria-hidden="true" className={`${styles.markDot} ${styles.markDone ?? ""}`} />
+            {closed.fixed ? "Fixed" : "Cleared"}
+          </span>
+        )}
         {flag.href === null ? (
           <span className={styles.flagPlace}>{flag.place}</span>
         ) : (
@@ -237,7 +222,10 @@ function FlagBody({ flag }: { readonly flag: FlagRow }) {
           &ldquo;{flag.words}&rdquo;
         </p>
       )}
-      <p className={styles.flagReason}>{flag.reason}</p>
+      <p className={styles.flagReason}>
+        <span className={styles.flagWordsLabel}>Why it was flagged: </span>
+        {flag.reason}
+      </p>
       {wasFixed && flag.fix !== null && (
         <p className={styles.flagWords}>
           <span className={styles.flagWordsLabel}>Now: </span>
@@ -351,10 +339,18 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
   const [reopens, setReopens] = useState<readonly string[]>([]);
   /** Fixes being written, by the flag each was opened from. */
   const [fixes, setFixes] = useState<Readonly<Record<string, FixDraft>>>({});
+  /** Open flags whose "The words are right" question is showing. */
+  const [asking, setAsking] = useState<readonly string[]>([]);
+  /** Flags worth a look that have been opened. Each is one line until then. */
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  /** True while the settled flags are showing. */
+  const [showSettled, setShowSettled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const all = [...open, ...cleared];
+  const blockers = open.filter((flag) => flag.severity === "blocker");
+  const looks = open.filter((flag) => flag.severity !== "blocker");
   const fixing = all.filter((flag) => flag.fix !== null && fixes[flag.flagId] !== undefined);
   /** The pieces being fixed. Every other flag on one of them is closed by that fix, so it offers nothing of its own. */
   const fixingPieces = new Set(fixing.map((flag) => flag.fix?.piece ?? ""));
@@ -379,6 +375,20 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
       }
       return next;
     });
+  }
+
+  /** Shows or hides the question under "The words are right". Hiding it takes the answer back. */
+  function toggleAsking(flagId: string) {
+    if (asking.includes(flagId)) {
+      pick(flagId, null);
+      setAsking((current) => current.filter((id) => id !== flagId));
+    } else {
+      setAsking((current) => [...current, flagId]);
+    }
+  }
+
+  function toggleOpened(flagId: string) {
+    setOpened((current) => (current.includes(flagId) ? current.filter((id) => id !== flagId) : [...current, flagId]));
   }
 
   function toggleReopen(flagId: string) {
@@ -519,7 +529,7 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
       return <p className={styles.flagLocked}>A fix is being written for these same words on another flag. Saving it closes this flag too.</p>;
     }
     const fixButton = flag.fix !== null && (
-      <button type="button" className={styles.textButton} disabled={busy} onClick={() => startFix(flag)}>
+      <button type="button" className={flag.cleared === null ? styles.choiceButton : styles.textButton} disabled={busy} onClick={() => startFix(flag)}>
         {flag.cleared === null ? "Fix the words" : "Change the words again"}
       </button>
     );
@@ -540,18 +550,10 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
         </label>
       );
     }
+    const isAsking = flag.canConfirm && (asking.includes(flag.flagId) || picks[flag.flagId] !== undefined);
     return (
       <>
-        {flag.canConfirm ? (
-          <Whose
-            name={`confirm-${flag.flagId}`}
-            legend="Are these words right? Confirmed by:"
-            value={picks[flag.flagId] ?? null}
-            withNotYet
-            disabled={busy}
-            onPick={(by) => pick(flag.flagId, by)}
-          />
-        ) : (
+        {!flag.canConfirm && (
           <p className={styles.flagLocked}>
             {flag.words === null
               ? "The checker could not read this, so there are no words to confirm. Build again."
@@ -560,29 +562,87 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
                 : "This kind of flag cannot be confirmed. It needs new words, so build again."}
           </p>
         )}
-        {fixButton}
+        {(flag.canConfirm || flag.fix !== null) && (
+          <div className={styles.flagAsk}>
+            <p className={styles.confirmLegend}>What do you want to do?</p>
+            <div className={styles.flagAskButtons}>
+              {flag.canConfirm && (
+                <button type="button" className={styles.choiceButton} aria-expanded={isAsking} disabled={busy} onClick={() => toggleAsking(flag.flagId)}>
+                  The words are right
+                </button>
+              )}
+              {fixButton}
+            </div>
+          </div>
+        )}
+        {isAsking && (
+          <Whose
+            name={`confirm-${flag.flagId}`}
+            legend="Confirmed by:"
+            value={picks[flag.flagId] ?? null}
+            withNotYet
+            disabled={busy}
+            onPick={(by) => pick(flag.flagId, by)}
+          />
+        )}
       </>
     );
   }
 
+  const settledWord = plural(cleared.length, "settled flag", "settled flags");
+
   return (
     <div className={styles.flagsPanel}>
-      {open.length > 0 && (
-        <ul className={styles.flags}>
-          {open.map((flag) => (
-            <li key={flag.flagId} className={`${styles.flag} ${flag.severity === "blocker" ? (styles.flagBlocker ?? "") : ""}`}>
-              <FlagBody flag={flag} />
-              {controls(flag)}
-            </li>
-          ))}
-        </ul>
+      {blockers.length > 0 && (
+        <section className={styles.flagGroup} aria-labelledby="blockers-title">
+          <h2 id="blockers-title" className={styles.sectionTitle}>
+            {blockers.length === 1 ? "Blocker to settle" : "Blockers to settle"}
+          </h2>
+          <ul className={styles.flags}>
+            {blockers.map((flag) => (
+              <li key={flag.flagId} className={styles.flag}>
+                <FlagBody flag={flag} />
+                {controls(flag)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {cleared.length > 0 && (
-        <section className={styles.clearedGroup} aria-labelledby="cleared-title">
-          <h3 id="cleared-title" className={styles.clearedTitle}>
-            Cleared or fixed: {plural(cleared.length, "flag", "flags")}
-          </h3>
+      {looks.length > 0 && (
+        <section className={styles.flagGroup} aria-labelledby="looks-title">
+          <h2 id="looks-title" className={styles.sectionTitle}>
+            Worth a look
+          </h2>
+          <ul className={styles.looks}>
+            {looks.map((flag) => {
+              const isOpen = opened.includes(flag.flagId);
+              return (
+                <li key={flag.flagId} className={styles.look}>
+                  <div className={styles.lookTop}>
+                    <span className={styles.lookPlace}>{flag.place}</span>
+                    <button type="button" className={styles.textButton} aria-expanded={isOpen} onClick={() => toggleOpened(flag.flagId)}>
+                      {isOpen ? "Close" : "Open"}
+                    </button>
+                  </div>
+                  {isOpen && (
+                    <div className={styles.flag}>
+                      <FlagBody flag={flag} />
+                      {controls(flag)}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {showSettled && cleared.length > 0 && (
+        <section className={styles.flagGroup} aria-labelledby="cleared-title">
+          <h2 id="cleared-title" className={styles.sectionTitle}>
+            Settled
+          </h2>
           <ul className={styles.flags}>
             {cleared.map((flag) => (
               <li key={flag.flagId} className={styles.flag}>
@@ -590,7 +650,7 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
                 {flag.cleared !== null && (
                   <p className={styles.clearedBy}>
                     {flag.cleared.fixed ? "Words from" : "Confirmed by"} {BY_RECORD[flag.cleared.by]}
-                    <OnDate iso={flag.cleared.at} />.
+                    <LocalDate iso={flag.cleared.at} before=" on " />.
                   </p>
                 )}
                 {controls(flag)}
@@ -600,15 +660,24 @@ export function FlagsPanel({ groupSlug, outletSlug, version, open, cleared }: Fl
         </section>
       )}
 
-      {offersAnything && (
+      {(offersAnything || cleared.length > 0) && (
         <div className={styles.saveBar}>
-          <button type="button" className={styles.saveButton} disabled={busy || !canSave} onClick={save}>
-            {busy && <LoaderCircle aria-hidden="true" size={16} className={styles.spin} />}
-            {busy ? "Saving" : "Save"}
-          </button>
-          <p className={styles.saveHint} role="status">
-            {hint}
-          </p>
+          {cleared.length > 0 && (
+            <button type="button" className={styles.textButton} aria-expanded={showSettled} onClick={() => setShowSettled((current) => !current)}>
+              {showSettled ? `Hide the ${settledWord}` : `Show the ${settledWord}`}
+            </button>
+          )}
+          {offersAnything && (
+            <div className={styles.saveSide}>
+              <p className={styles.saveHint} role="status">
+                {hint}
+              </p>
+              <button type="button" className={styles.saveButton} disabled={busy || !canSave} onClick={save}>
+                {busy && <LoaderCircle aria-hidden="true" size={16} className={styles.spin} />}
+                {busy ? "Saving" : "Save"}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {notice !== null && <NoticeLine notice={notice} />}

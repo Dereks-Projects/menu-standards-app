@@ -2,7 +2,8 @@
  * Location: menu-standards-app/src/app/admin/[group]/[outlet]/course/[lesson]/page.tsx
  *
  * One lesson of an outlet's program, at
- * /admin/{group}/{outlet}/course/{lesson}. The lesson itself is laid out
+ * /admin/{group}/{outlet}/course/{lesson}, under the Lessons tab of the
+ * Program screen (decision 109). The lesson itself is laid out
  * by src/components/formats/LessonView.tsx: a written piece with practice
  * between its parts, then a check and the lesson's quiz.
  *
@@ -56,12 +57,12 @@ export default async function LessonPage({ params }: LessonPageProps) {
   const quiz = program.quizzes.find((entry) => entry.quizId === lesson.quizId);
 
   return (
-    <ProgramFrame outlet={outlet} title={lesson.title} eyebrow={TRACK_LABELS[lesson.track]} back>
+    <ProgramFrame outlet={outlet} current="lessons" title={lesson.title} detail={TRACK_LABELS[lesson.track]}>
       <LessonView
         lesson={lesson}
         quiz={quiz?.questions ?? []}
         next={following === undefined ? null : { href: `${outlet.outletPath}/course/${following.lessonId}`, title: following.title }}
-        homePath={outlet.outletPath}
+        homePath={`${outlet.outletPath}/lessons`}
       />
     </ProgramFrame>
   );

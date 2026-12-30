@@ -1,9 +1,9 @@
 /*
  * Location: menu-standards-app/src/app/admin/[group]/[outlet]/flashcards/page.tsx
  *
- * The flashcards of an outlet's program, at
- * /admin/{group}/{outlet}/flashcards. The deck itself is
- * src/components/formats/FlashcardDeck.tsx.
+ * The Flashcards tab of the Program screen (decision 109), at
+ * /admin/{group}/{outlet}/flashcards: the deck a link shows the team. The
+ * deck itself is src/components/formats/FlashcardDeck.tsx.
  *
  * Locked, like every outlet screen: the checks are in
  * src/lib/tenants/open-outlet.ts. This page only reads, and sends the
@@ -39,7 +39,7 @@ export default async function FlashcardsPage({ params }: { params: OutletParams 
   }));
 
   return (
-    <ProgramFrame outlet={outlet} title="Flashcards" back>
+    <ProgramFrame outlet={outlet} current="flashcards" title="Flashcards">
       <p className={styles.lead}>One card for each key word on the menus. Say what it means, then turn the card over.</p>
       <FlashcardDeck cards={cards} />
     </ProgramFrame>

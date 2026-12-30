@@ -1,9 +1,9 @@
 /*
  * Location: menu-standards-app/src/app/admin/[group]/[outlet]/exam/page.tsx
  *
- * The exams of an outlet's program, at /admin/{group}/{outlet}/exam: one
- * for each track. The screen itself is
- * src/components/formats/ExamView.tsx.
+ * The Exam tab of the Program screen (decision 109), at
+ * /admin/{group}/{outlet}/exam: the exams a link shows the team, one for
+ * each track. The screen itself is src/components/formats/ExamView.tsx.
  *
  * Locked, like every outlet screen: the checks are in
  * src/lib/tenants/open-outlet.ts. This page only reads. The answers travel
@@ -38,7 +38,7 @@ export default async function ExamPage({ params }: { params: OutletParams }) {
   }));
 
   return (
-    <ProgramFrame outlet={outlet} title="Exam" back>
+    <ProgramFrame outlet={outlet} current="exam" title="Exam">
       <p className={styles.lead}>The exam is a gate. It draws on every lesson of a track, and says passed or not passed yet.</p>
       <ExamView exams={exams} />
     </ProgramFrame>

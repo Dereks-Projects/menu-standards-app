@@ -35,6 +35,8 @@ export type OpenOutlet = {
   readonly outletSlug: string;
   /** The outlet's name, as every outlet screen shows it. */
   readonly place: string;
+  /** The program's title, as the property's edition (decision 86): "Bourbon Steak Edition". The links use the same words. */
+  readonly edition: string;
   /** The outlet's own address under Admin: "/admin/{group}/{outlet}". */
   readonly outletPath: string;
   readonly index: StoreIndex;
@@ -64,7 +66,7 @@ export async function openOutlet(params: OutletParams, screen: string): Promise<
   }
 
   const place = group.kind === "single" ? outlet.name : `${outlet.name}, ${group.name}`;
-  return { groupSlug, outletSlug, place, outletPath, index };
+  return { groupSlug, outletSlug, place, edition: `${outlet.name} Edition`, outletPath, index };
 }
 
 /** What a program screen finds when it looks for the outlet's program. */

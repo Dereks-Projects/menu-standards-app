@@ -1,39 +1,134 @@
 /*
  * Location: menu-standards-app/src/components/program/LinksPanel.module.css
  *
- * Styles for the Links section of the program home (LinksPanel.tsx): the
- * small form that makes a link, the box that shows a new link this once,
- * and the question asked before a link is canceled. The chips, buttons,
- * choices, notices, and the list of links use the Program screen's own
- * styles (Program.module.css). Colors, sizes, and spacing come from the
- * design tokens in src/app/globals.css.
+ * Styles for the links on the Share tab of the Program screen
+ * (LinksPanel.tsx, decisions 107 and 109): the three numbered steps that
+ * make a link, the box that shows a new link this once, the list of links
+ * already made, and the question asked before a link is shut off. The
+ * buttons, choices, notices, section titles, and status marks use the
+ * Program screen's own styles (Program.module.css). Colors, sizes, and
+ * spacing come from the design tokens in src/app/globals.css.
+ *
+ * Color: the accent only. A new link's box has a dark border in place of
+ * a colored ground, and where a link stands is a word with a small mark.
  */
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
+  gap: var(--space-6);
+  margin-top: var(--space-6);
 }
 
-/* The list sits inside the panel, which sets the gaps. */
-.panel > ul {
-  margin-top: 0;
-}
-
-/* Making a link */
+/* Making a link: three numbered steps and one button */
 
 .make {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-.field {
+.steps {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The step's number, in a soft maroon circle. */
+.stepNumber {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+/* What the step asks. A fieldset for a choice, so its question names the group for a screen reader. */
+.stepBody {
+  display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+
+.stepTitle {
+  padding: 0;
+  margin-top: var(--space-1);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+/* A legend ignores the gap its fieldset sets, so it keeps its own. */
+legend.stepTitle {
+  margin-bottom: var(--space-2);
+}
+
+/* Step 1: who the link is for, as two cards. Each is one large choice. */
+.audiences {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.audience {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--space-4);
+  cursor: pointer;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.audience:has(input:checked) {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.audience:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.audience input {
+  margin-top: 3px;
+}
+
+.audienceText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.audienceName {
+  font-weight: var(--weight-semibold);
+}
+
+.audienceOpens {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted);
 }
 
 .labelInput,
@@ -46,6 +141,10 @@
   border-radius: var(--radius-sm);
 }
 
+.labelInput {
+  max-width: 420px;
+}
+
 .labelInput:focus-visible,
 .urlInput:focus-visible {
   border-color: var(--color-accent);
@@ -55,6 +154,15 @@
 .labelInput:disabled {
   color: var(--color-text-muted);
   background-color: var(--color-surface-hover);
+}
+
+/* The one button, in line with the steps' words. */
+.makeAction {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding-left: calc(32px + var(--space-3));
 }
 
 .buttons {
@@ -71,10 +179,9 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  background-color: var(--color-success-bg);
-  border: 1px solid var(--color-success-border);
-  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
 }
 
 .freshTitle {
@@ -82,16 +189,12 @@
   gap: var(--space-2);
   align-items: center;
   font-weight: var(--weight-semibold);
-  color: var(--color-success-text);
-}
-
-.freshIcon {
-  flex-shrink: 0;
 }
 
 .freshNote {
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+  color: var(--color-text-muted);
 }
 
 .freshRow {
@@ -109,7 +212,66 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The question asked before a link is canceled */
+/* The links already made */
+
+.made {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+/* When no link can be made, the list is the first thing in the panel, and needs no line over it. */
+.made:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.rows {
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.rowTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rowText {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.rowName {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowFacts {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* The question asked before a link is shut off */
 
 .cancelAsk {
   display: flex;

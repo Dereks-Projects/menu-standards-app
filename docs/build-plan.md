@@ -461,28 +461,39 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 - [ ] The director link: the group view under `/share/[token]/` (decisions 2 and 107)
 - [ ] An email button for a new link, and reissue as one press (decision 107)
 
-### Chunk 8: the admin's Program screen, laid out like the team's view (decision 109, not built)
-Screens only. No rule in `flags.ts` or `src/lib/links/` changes.
-- [ ] Derek says go
-- [ ] The Program screen becomes tabs: Overview, Review, Share, Lessons, Flashcards, Role play, Exam
-- [ ] Overview: where the program stands, one next step, and three boxes
-- [ ] Review: the flags alone, with the three counts
-- [ ] Share: the links alone, as three numbered steps and one "Make the link" button. "Shut it off" in the list
-- [ ] The line of steps across every outlet screen: Menus, Plan, Build, Program, in place of today's tabs
-- [ ] One accent color, and one opening sentence on every screen
-- [ ] The link pages' tabs take the same look
-- [ ] Offline tests, then `pnpm lint`, `pnpm build`, push
+### Chunk 8: the admin's Program screen, laid out like the team's view (decision 109, built December 30, 2026)
+Screens only. No rule in `flags.ts` or `src/lib/links/` changed.
+- [x] Derek said go, December 30, 2026
+- [x] The Program screen is tabs: Overview, Review, Share, Lessons, Flashcards, Role play, Exam (`src/components/program/ProgramFrame.tsx`)
+- [x] Overview: where the program stands, one next step, and three boxes (`src/app/admin/[group]/[outlet]/page.tsx`)
+- [x] Review: the flags alone, with the three counts (`review/page.tsx`, `FlagsPanel.tsx`)
+- [x] Share: the links alone, as three numbered steps and one "Make the link" button. "Shut it off" in the list (`share/page.tsx`, `LinksPanel.tsx`)
+- [x] Lessons: every lesson by track, on its own tab (`lessons/page.tsx`)
+- [x] `src/lib/tenants/standing.ts`: where a program stands, worked out once for Overview, Review, and Share
+- [x] The line of steps across every outlet screen: Menus, Plan, Build, Program, in place of the old tabs (`src/components/outlet/OutletNav.tsx`). It sits above the card on all four screens
+- [x] One accent color on the Program screen, and one opening sentence on each of its tabs
+- [x] The link pages' tabs take the same look: one set of tab rules in `Program.module.css`
+- [x] `src/components/ui/LocalDate.tsx`: the one date piece, in place of two copies
+- [x] Offline tests: every suite, both type checks, 97 browser scenes, and 106 of 107 breaks on purpose noticed
+- [ ] `pnpm lint`, `pnpm build`, commit, push. Derek's five commands
 - [ ] Walk through it live with Derek, one screen at a time (decision 110), and try the two checks left from chunk 7: shutting a link off, and a blocker pausing a link
+
+### Logged with chunk 8, not fixed
+- Menus, Plan, and Build got the line of steps and nothing else. Their insides were not drawn, so their colored chips and their opening sentences are as they were. Draw them before changing them (decision 110)
+- On a phone the Admin's seven tabs wrap onto two lines, as the employee's five do
+- An opened flag worth a look shows where it is twice: once on its line, once in its card
+- A plan changed after a build shows Plan as done on the Program tabs and as not done on the Build screen. Each is true where it stands. One rule for every screen needs the Program tabs to read the plan
+- The address `/admin/{group}/{outlet}/share` and a manager's `/share/{code}` share a word. They are different doors: the first is locked, the second is open to a code
 
 ### Raised by Derek on the live test, December 30, 2026 (decision 107)
 - [x] A drawing of the new Program screen was put to Derek and agreed, December 30, 2026 (decision 109). Chunk 8 builds it
-- [ ] The Program screen in the admin is long and confusing. Plan it with Derek before any code: clearer sections, fewer colors, and plain enough for a buyer's director to read without help
+- [x] The Program screen in the admin is long and confusing. Planned with Derek from a drawing and rebuilt as chunk 8 (decision 109). His read of the built screen is still to come
 - [ ] Cleanup of the link pages: the tabs across the top, and whatever else Derek lists
 
 ### Logged with chunk 7, not fixed
 - A link page reads the index and the program from storage on every visit. Right for a restaurant's staff. The first thing to cache when links are many, with the database in Phase 10
 - The plan, flags, and links routes each hold a copy of the same two request checks ("came from this site" and "is JSON"). One shared file can replace them
-- `FlagsPanel.tsx` and `LinksPanel.tsx` each hold a copy of the small date piece. It belongs in `src/components/ui/` with the other shared pieces (decision 67)
+- Done with chunk 8: the small date piece that `FlagsPanel.tsx` and `LinksPanel.tsx` each held is now `src/components/ui/LocalDate.tsx`
 - On a phone the employee's five tabs wrap onto two lines
 
 ---

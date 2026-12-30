@@ -22,20 +22,33 @@
  * the words a fix would replace. The panel only collects the choices, and
  * src/app/api/program/flags/route.ts checks them again and saves.
  *
- * Only the Admin sees these screens in version 1 (decision 88). The
- * read-only links for managers and staff come later, and nothing is shared
- * while a blocker is open.
+ * Links are made and canceled here too, in
+ * src/components/program/LinksPanel.tsx (decision 107): the secret,
+ * read-only links for an outlet's employees and its managers. A link can
+ * be made only while nothing blocks sharing, and the links already out
+ * are paused while a blocker is open (decision 3). This page works out
+ * where each link stands. It hands the panel no code and no fingerprint:
+ * a link's address is shown once, when it is made, and never again.
+ *
+ * "Shared" is worked out here, each time the page is drawn: the program
+ * can be shared, and at least one link to it is working. It is not saved
+ * in the program, so making or canceling a link never makes a new
+ * version.
+ *
+ * Only the Admin sees these screens in version 1 (decision 88).
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { type FlagRow, FlagsPanel } from "@/components/program/FlagsPanel";
+import { LinksPanel } from "@/components/program/LinksPanel";
 import { ProgramFrame, ProgramMissing } from "@/components/program/ProgramFrame";
 import { canConfirm, flagPiece, flagPlace, isUnreadFlag, openBlockers, openReviews } from "@/lib/engine/check";
 import { fixLimit, isPointList } from "@/lib/engine/flags";
+import { linkRows, outletLinks } from "@/lib/links/links";
 import type { Track } from "@/lib/schemas/common";
-import { type CheckFlag, currentVersion, lessonRows, type Program } from "@/lib/schemas/program";
+import { type CheckFlag, currentVersion, isShareable, lessonRows, type Program } from "@/lib/schemas/program";
 import { loadProgram, openOutlet, type OutletParams } from "@/lib/tenants/open-outlet";
 
 import styles from "@/components/program/Program.module.css";
@@ -72,6 +85,22 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
   const examQuestions = program.exams.reduce((total, exam) => total + exam.questions.length, 0);
   const isSettled = program.status === "ready" || program.status === "shared";
   const statusClass = isSettled ? styles.chipDone : program.status === "flags_open" ? styles.chipBlocked : styles.chipWaiting;
+
+  // The links to this outlet's program, and where each one stands right now (decision 107).
+  const shareable = program.status !== "archived" && isShareable(program);
+  const links = linkRows(outletLinks(outlet.index, outlet.groupSlug, outlet.outletSlug), shareable);
+  const linksInUse = links.filter((link) => link.standing === "working" || link.standing === "paused").length;
+  // A program is shared while it can be shown and a link to it is working. Worked out here, never saved.
+  const statusLabel = isSettled && shareable && linksInUse > 0 ? STATUS_LABELS.shared : STATUS_LABELS[program.status];
+  const linksLead = shareable
+    ? linksInUse > 0
+      ? `${plural(linksInUse, "link is", "links are")} working. Every link is read only and shows the newest version of this program. Building again, or opening a blocker again, pauses every link until the blockers are settled.`
+      : "No link is working yet. Every link is read only and shows the newest version of this program."
+    : linksInUse > 0
+      ? `${plural(linksInUse, "link is", "links are")} paused. Anyone who opens one is told the program is being updated, until every blocker is settled.`
+      : program.checkReport === null
+        ? "A link can be made once the checker has read this program. Build again to check it."
+        : "A link can be made once every blocker is settled.";
 
   const checked = program.checkReport;
   const blockers = checked === null ? [] : openBlockers(checked.flags);
@@ -123,7 +152,7 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
     <ProgramFrame outlet={outlet} title="Program">
       <p className={styles.status}>
         <span className={styles.chip}>Version {currentVersion(program)}</span>
-        <span className={`${styles.chip} ${statusClass ?? ""}`}>{STATUS_LABELS[program.status]}</span>
+        <span className={`${styles.chip} ${statusClass ?? ""}`}>{statusLabel}</span>
       </p>
       <p className={styles.synopsis}>{program.synopsis}</p>
 
@@ -144,6 +173,16 @@ export default async function ProgramHomePage({ params }: { params: OutletParams
           )}
         </section>
       )}
+
+      <section className={styles.checker} aria-labelledby="links-title">
+        <h2 id="links-title" className={styles.trackTitle}>
+          Links
+        </h2>
+        <p className={styles.checkerLead}>{linksLead}</p>
+        {(shareable || links.length > 0) && (
+          <LinksPanel groupSlug={outlet.groupSlug} outletSlug={outlet.outletSlug} version={currentVersion(program)} shareable={shareable} links={links} />
+        )}
+      </section>
 
       <ul className={styles.tiles}>
         {tiles.map((tile) => (

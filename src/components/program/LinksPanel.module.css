@@ -1,0 +1,120 @@
+/*
+ * Location: menu-standards-app/src/components/program/LinksPanel.module.css
+ *
+ * Styles for the Links section of the program home (LinksPanel.tsx): the
+ * small form that makes a link, the box that shows a new link this once,
+ * and the question asked before a link is canceled. The chips, buttons,
+ * choices, notices, and the list of links use the Program screen's own
+ * styles (Program.module.css). Colors, sizes, and spacing come from the
+ * design tokens in src/app/globals.css.
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+/* The list sits inside the panel, which sets the gaps. */
+.panel > ul {
+  margin-top: 0;
+}
+
+/* Making a link */
+
+.make {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.labelInput,
+.urlInput {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.labelInput:focus-visible,
+.urlInput:focus-visible {
+  border-color: var(--color-accent);
+  outline-offset: 1px;
+}
+
+.labelInput:disabled {
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-hover);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+/* A link that was just made, shown this once */
+
+.fresh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-sm);
+}
+
+.freshTitle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: var(--weight-semibold);
+  color: var(--color-success-text);
+}
+
+.freshIcon {
+  flex-shrink: 0;
+}
+
+.freshNote {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.freshRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The address is long and has no spaces. It stays on one line, and the box scrolls. */
+.urlInput {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The question asked before a link is canceled */
+
+.cancelAsk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}

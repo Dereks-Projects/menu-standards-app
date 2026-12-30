@@ -413,7 +413,7 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 - [ ] Settle the form of the 30-day plan with Derek before any pre-shift screen is built (decision 84)
 - [x] `src/components/program/FlagsPanel.tsx`: clear checker flags (chunk 5, decision 105). The flag's `clearedBy` field now records whose word cleared it: the Admin's, the manager's, or the chef's
 - [ ] `src/components/program/CardEditor.tsx`: inline edits that save a new version. Words under a flag can be fixed since chunk 6 (decision 106). What is left is editing writing that has no flag on it, which can follow the share links
-- [ ] `src/components/program/LinksPanel.tsx`: copy, email, cancel, reissue
+- [x] `src/components/program/LinksPanel.tsx`: make, copy, and cancel (chunk 7, decision 107). A lost link is canceled and made again. An email button, and reissue as one press, are not built
 - [ ] `src/components/program/TeamPanel.tsx` and `WeakSpotsPanel.tsx`: sample data, clearly labeled
 - [ ] `src/components/program/UpdateMenuButton.tsx`: full rebuild in version 1
 - [x] `src/components/formats/`: lesson, practice tools, flashcards, role play, quiz, and exam (chunk 3), shared by the workspace and the links to come
@@ -430,6 +430,26 @@ One set of pages with two modes: your workspace (editable) and the manager link 
 
 ## Phase 8: Admin dashboard, director pages, secret links
 
+### Chunk 7: the share links (built December 29, 2026)
+The employee link and the manager link for one outlet (decision 107). Read only, and locked while a blocker is open.
+- [x] Settled with Derek before any code: these two links first, the welcome's words, and a link always shows the newest version
+- [x] `src/lib/links/tokens.ts`: makes link codes from the secure random source, and keeps only their fingerprints
+- [x] `src/lib/links/links.ts`: the rules for making, canceling, and listing an outlet's links
+- [x] `src/lib/links/reader.ts`: the reader's copy of a program, the only thing a link page holds. No flags, cost, history, edit stamps, or allergens
+- [x] `src/lib/links/open-link.ts`: the one lock every link page passes, and the reason a link does not open
+- [x] `src/app/api/links/route.ts`: make and cancel. The Admin only
+- [x] `src/app/learn/[token]/`: the employee's pages, phone first: the welcome, `lessons`, `course/[lesson]`, `flashcards`, `role-play`, and `exam`. Quizzes and the exam run in the browser and record nothing
+- [x] `src/app/share/[token]/`: the manager's pages: the overview, `course/[lesson]`, `flashcards`, `role-play`, and `exam`
+- [x] `src/components/reader/`: `ReaderPages.tsx`, `ReaderFrame.tsx`, and `Reader.module.css`, the pages both links share
+- [x] `src/components/program/LinksPanel.tsx` and `LinksPanel.module.css`: the Links section of the program home
+- [x] `src/app/admin/[group]/[outlet]/page.tsx`: the Links section, and "Shared" worked out from the links
+- [x] Secret pages send no-referrer and no-index headers (`next.config.ts`, in place since Phase 1), and are built fresh on every visit
+- [x] A link stays locked until every blocker is settled, and locks again when one is opened or a new build raises one
+- [ ] `pnpm lint` and `pnpm build` pass, then push
+- [ ] One real run on the live site: Derek makes both links on Test Kitchen, opens each on a phone, cancels one, and opens a blocker to see the links pause
+- [ ] **Setting** Vercel Firewall, Menu Standards project only: one rule for `/learn` and `/share`, as a flood control. Set high, because a whole staff on a restaurant's Wi-Fi shares one address. Derek sets it, with a screenshot first (decisions 18b, 47, and 107)
+
+### Still to build in Phase 8
 - [ ] `src/app/admin/page.tsx`: complete the command screen, started in Phase 4 (decision 63)
   - Every group and outlet with program status (done in Phase 4, with menus read)
   - Plan status and an Open plan button for each outlet (done in Phase 5)
@@ -437,12 +457,14 @@ One set of pages with two modes: your workspace (editable) and the manager link 
   - Cost per build, last menu upload
 - [ ] Edit, archive, or delete groups and outlets (requested October 12, 2026; none of this exists yet)
 - [ ] `src/app/admin/[group]/page.tsx`: director page, the group view (decision 88), with sample completion data, clearly labeled
-- [ ] `src/lib/links/tokens.ts`: creates link codes, stores only their fingerprints
-- [ ] `src/app/api/links/route.ts`: create, cancel, reissue
-- [ ] `src/app/share/[token]/`: manager and director views, read only
-- [ ] `src/app/learn/[token]/`: student views, phone first, quizzes run in the browser and record nothing
-- [ ] Secret pages send no-referrer and no-index headers
-- [ ] Student link stays locked until every flag is cleared
+- [ ] The director link: the group view under `/share/[token]/` (decisions 2 and 107)
+- [ ] An email button for a new link, and reissue as one press (decision 107)
+
+### Logged with chunk 7, not fixed
+- A link page reads the index and the program from storage on every visit. Right for a restaurant's staff. The first thing to cache when links are many, with the database in Phase 10
+- The plan, flags, and links routes each hold a copy of the same two request checks ("came from this site" and "is JSON"). One shared file can replace them
+- `FlagsPanel.tsx` and `LinksPanel.tsx` each hold a copy of the small date piece. It belongs in `src/components/ui/` with the other shared pieces (decision 67)
+- On a phone the employee's five tabs wrap onto two lines
 
 ---
 

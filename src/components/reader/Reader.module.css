@@ -1,0 +1,98 @@
+/*
+ * Location: menu-standards-app/src/components/reader/Reader.module.css
+ *
+ * Styles for the pages a secret link opens (ReaderFrame.tsx and
+ * ReaderPages.tsx): the tabs across the top, and the three steps on an
+ * employee's "Start here" page. The frame, the titles, the tiles, and the
+ * lesson lists use the Program screen's own styles
+ * (src/components/program/Program.module.css), so a link looks like the
+ * program the Admin approved.
+ *
+ * These pages are read on a phone first. Every tab is tall enough to tap,
+ * and the row wraps onto a second line on a narrow screen, so no tab is
+ * ever hidden off the edge. The current tab is marked by its aria-current
+ * attribute, so the look always matches what screen readers announce, and
+ * it pairs the accent color with an underline, so color is never the only
+ * signal. Colors, sizes, and spacing come from the design tokens in
+ * src/app/globals.css.
+ */
+
+/* The tabs */
+
+.nav {
+  margin-bottom: var(--space-5);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  margin-bottom: -1px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+  border-bottom-color: var(--color-border-strong);
+}
+
+.tab[aria-current="page"],
+.tab[aria-current="page"]:hover {
+  color: var(--color-accent);
+  background-color: transparent;
+  border-bottom-color: var(--color-accent);
+}
+
+/* The three steps on "Start here" */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  padding: 0;
+  margin-top: var(--space-5);
+  list-style: none;
+}
+
+/* One step: its number, drawn like a lesson's number, then what to do. */
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--weight-medium);
+  background-color: var(--color-page);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* Desktop */
+
+@media (min-width: 769px) {
+  .tab {
+    padding: 0 var(--space-3);
+  }
+}

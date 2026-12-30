@@ -1,11 +1,11 @@
 # Menu Standards: handoff note
 
-Written December 29, 2026, at the end of the thread that built chunk 5 (clearing a flag) and chunk 6 (fixing flagged words).
-The next thread settles and builds the first share links. This file is replaced at each handoff.
+Written December 29, 2026, in the thread that built chunk 7, the share links (decision 107).
+The next thread finishes chunk 7's live test if it is still open, then settles what comes next in Phase 8. This file is replaced at each handoff.
 
 ## Read first, in this order
 
-1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decisions 105 and 106 are this thread's work.
+1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decision 107 is this thread's work.
 2. This note.
 3. `private/test-kit/README.md` in Derek's folder: the offline test bench and how to set it up.
 
@@ -16,7 +16,7 @@ Two things that are out of date, so do not rely on them:
 
 ## Where the project stands
 
-Decision 98 set four chunks to **Milestone 2**: one complete program for one outlet that Derek can click through. All four are built, and two more since.
+Decision 98 set four chunks to **Milestone 2**: one complete program for one outlet that Derek can click through. All four are built, and three more since.
 
 | Chunk | What it is | State |
 |---|---|---|
@@ -27,7 +27,8 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 4 | The checker (decision 104) | Done, live, December 29 |
 | 5 | Clearing a flag on screen (decision 105) | Done, live, tested by Derek December 29 |
 | 6 | Fixing flagged words (decision 106) | Done, live, tested by Derek December 29 |
-| Next | The share links | **Not settled** |
+| 7 | The share links: employee and manager (decision 107) | Written to the folder December 29. **Check whether Derek has run lint and build, pushed, and tested live** |
+| Next | The rest of Phase 8 | **Not settled** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 
@@ -35,7 +36,7 @@ Live site: https://menu-standards-app.vercel.app (the menustandards.com domain i
 
 Milestone 2 is built, and a program has reached "Ready to share" for the first time. Derek has not yet done a full click-through of the program itself and said what he sees.
 
-Last commit Claude confirmed on GitHub: `6ac1702`. After that, `docs/decisions.md`, `docs/build-plan.md`, and this note were written to the folder, for Derek to commit as the closing step. Check `.git/logs/HEAD` before assuming either way.
+Last commit Claude confirmed on GitHub: `04a1a6b`, the documents that closed chunks 5 and 6. After that, chunk 7's files, both documents, this note, and the test kit were written to the folder for Derek to lint, build, commit, and push. Check `.git/logs/HEAD` and `.git/logs/refs/remotes/origin/main` before assuming either way. Chunk 7 has never been through `pnpm lint` or `pnpm build` unless that log shows a commit for it. If lint or build failed, that is the first thing to fix: ask Derek for the exact message.
 
 ## How we work
 
@@ -67,7 +68,9 @@ This is the method that got six chunks built. Keep it.
 Two limits met in this thread:
 
 - Files under `node_modules` cannot be read through the link, so the Next.js guides that `AGENTS.md` points to cannot be opened. Follow the patterns already working in this repository: `src/app/api/plan/route.ts` for a route, and `window.location.reload()` after a save, as `PlanView.tsx` and `FlagsPanel.tsx` do.
-- The test bench has no real React types and no ESLint. Derek's `pnpm lint` and `pnpm build` are the first real check of screen code. Both chunks in this thread went live on their first push, so the build passed, and Derek reported no lint errors. New screen code was written the way `PlanView.tsx` is written, for that reason.
+- The test bench has no real React types and no ESLint. Derek's `pnpm lint` and `pnpm build` are the first real check of screen code. Chunks 5 and 6 went live on their first push. New screen code is written the way `PlanView.tsx` and `FlagsPanel.tsx` are written, for that reason.
+- The session can stop and start again in the middle of a build. Files under `/home/claude/work` survived it once. Save the test kit to Derek's folder as soon as a chunk's tests pass.
+- Every command in the session shares one memory limit. A long run of the break-on-purpose tool can have a test stopped from outside. `mut/mutate.py` now tells a test that was stopped ("CRASHED") from one that failed ("noticed"). Run its groups one at a time.
 
 **How to talk to Derek.**
 
@@ -101,13 +104,36 @@ Decisions 104, 105, and 106 have the whole record. In short:
 - **Where it lives:** `src/lib/engine/check.ts` (kinds, places, and where a piece is kept), `src/lib/engine/flags.ts` (the rules), `src/app/api/program/flags/route.ts` (the one route), `src/components/program/FlagsPanel.tsx` (the screen), and the rules in `src/lib/schemas/program.ts`.
 - The screen decides nothing. The page works out what each flag offers on the server, and the route checks every change again against the saved program.
 
-## Next: the share links
+## Share links, as built
 
-Nothing here is settled with Derek. It is the starting point for the plan the next thread puts to him.
+Decision 107 has the whole record. In short:
 
-Why this is next: a program can now reach "Ready to share", and nothing can share it. The links are the first time a manager or a server sees the product. They open Phase 8 of the build plan.
+- **Two links for one outlet.** An employee's is `/learn/{code}` and opens on the welcome. A manager's is `/share/{code}` and opens on the overview. Both are read only and show the same program.
+- **Made on the Program screen**, in the Links section, and only while nothing blocks sharing. A new link is shown once. Only its fingerprint is stored, so it cannot be shown again: cancel it and make a new one.
+- **A link always shows the newest version.** Build again, or opening a blocker again, pauses every link until the blockers are settled. A visitor is told the program is being updated. Derek chose this over links that stay on the last version he released.
+- **A dead link looks one way.** A wrong code, a canceled link, and an expired one get the same page.
+- **"Shared" is worked out, not saved.** Making or canceling a link never makes a program version. The program file is not touched by links.
+- **A link page holds the reader's copy only** (`src/lib/links/reader.ts`): no flags, cost, history, edit stamps, or allergens. A field added to the program stays out of every link until it is named there.
+- **Where it lives:** `src/lib/links/` (`tokens.ts`, `links.ts`, `reader.ts`, `open-link.ts`), `src/app/api/links/route.ts`, `src/components/reader/` (the pages both links share), `src/app/learn/[token]/` and `src/app/share/[token]/` (thin page files), `src/components/program/LinksPanel.tsx`, and the Links section in `src/app/admin/[group]/[outlet]/page.tsx`.
+- **Fresh on every visit.** `open-link.ts` reads the request's headers first, which keeps Next.js from saving a link page. Do not remove that line. If Derek's build or the live site shows a link page being kept after its link is canceled, that line is where to look.
 
-**What is already decided:**
+**What Derek was told to test on the live site:** make an employee link and a manager link on Test Kitchen, open each on a phone, cancel one and see it stop, then open a blocker again and see the other say the program is being updated. Ask him what he saw before building anything else.
+
+**Still open from chunk 7:**
+
+- One Vercel Firewall rule for `/learn` and `/share`, in the Menu Standards project only: a flood control, set high because a whole staff on a restaurant's Wi-Fi shares one address. It is a dashboard step for Derek. Ask for a screenshot of the Firewall screen before giving clicks, and say first that it is a project setting, not a team one (decision 47).
+
+## Next: the rest of Phase 8
+
+Nothing here is settled with Derek. Put a short plan to him and wait for "go" (decision 90). The candidates, from the build plan:
+
+1. The director link and the group page: every outlet of one group, read only.
+2. The command screen: each outlet's program status, open flags, links, and demo days left.
+3. Editing writing that has no flag on it (`CardEditor.tsx`), which Derek agreed can follow the share links, if he still wants it.
+
+His own open items below may come first: his full click-through of the program, now possible on a phone through a link.
+
+**Background that still holds:**
 
 - Every link is read only, ends in a long random code, and only a fingerprint of the code is stored (decision 2). `src/lib/schemas/links.ts` already holds the shape: audience (manager, director, student), kind (client or demo), fingerprint, label, expiry, cancel. The index already has a list for links. Read both before designing anything.
 - Client links never expire. Demo links expire after 30 days. Any link can be canceled and reissued (decision 2).
@@ -116,21 +142,10 @@ Why this is next: a program can now reach "Ready to share", and nothing can shar
 - The student link opens on a welcome, "Start here", and shows no counts (decision 85). The program is titled as the property's edition, and Menu Standards stays the platform name on every link page (decisions 37 and 86).
 - `/share/*` and `/learn/*` are already on the open list in `src/lib/auth/access.ts`, so a link page checks its own code. The program screens were built as shared pieces in `src/components/formats/` so the links can reuse them (decision 100).
 
-**To settle with Derek before code:**
+**Still true for whatever comes next:**
 
-1. Which links come first. The plain reading: the employee link and the manager link for one outlet, since he has said they are "basically the same" in version 1. The director link is the group view and can follow.
-2. What a manager sees that an employee does not, if anything, in this first chunk. Pre-shift and the Current Bulletin are not settled (decisions 84 and 89), so the honest first answer may be "nothing yet".
-3. Where he makes and cancels a link: the Program screen is the likely place (`LinksPanel.tsx` in the build plan).
-4. What a visitor sees when a link is canceled, expired, or locked by an open blocker.
-
-**Engineering and security questions the next thread owns:**
-
-- `src/lib/links/tokens.ts`: codes from the system's secure random source, 32 characters or more, shown once when made, and compared by fingerprint in constant time.
-- Guessing: a wrong code must look the same as a canceled one, and the link pages need a limit on attempts at Vercel's edge, as the unlock page has (decision 18b). That is a Vercel project setting, so say so first (decision 47).
-- Link pages send no-referrer and no-index headers, and are never cached with someone's code in a shared cache.
-- Only what a reader needs reaches a link page: lessons, flashcards, role play, exams. Never the flags, the cost, the version history, or any admin address.
-- Role play scoring by AI is not built, and it is the one planned request from outside the gate. Leave it out of the first chunk unless Derek asks, and when it comes it needs its own usage limits (decision 15).
-- The program's status becomes "shared" when a link goes out. `statusAfter` in `flags.ts` already keeps "shared" only while no blocker is open.
+- Role play scoring by AI is not built, and it is the one planned request from outside the gate. Leave it out unless Derek asks, and when it comes it needs its own usage limits (decision 15).
+- The director link covers a whole group. `src/lib/schemas/links.ts` already allows it (no outlet, no program). `open-link.ts` refuses it today, and the links route will not make one.
 
 ## Open items that are Derek's to settle, not to build
 
@@ -144,7 +159,7 @@ Why this is next: a program can now reach "Ready to share", and nothing can shar
 ## Housekeeping
 
 - The local OpenAI key `menu-standards-local-2` expires **March 29, 2027**. An expired key shows as "OpenAI answered with error 401 (token_invalidated)". The production key is good until September 29, 2027. Nothing in this thread called a model.
-- The test kit in `private/test-kit` was saved with chunk 6. `private/` is not in Git. Its `mut/mutate.py` breaks the code in 117 named places and takes about 25 minutes in all. Never touch `src` in the bench while it runs.
+- The test kit in `private/test-kit` was saved with chunk 7. `private/` is not in Git. Its `mut/mutate.py` breaks the code in 201 named places, 84 of them for the links. Run it one group at a time, and never touch `src` in the bench while it runs.
 
 ## Rules that never bend
 

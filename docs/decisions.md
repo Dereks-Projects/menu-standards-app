@@ -18,10 +18,12 @@
 *Why:* managers and staff need access without accounts, and a leaked storage file must not open a program.
 *Reaffirmed December 7, 2026:* a box that let the manager link post a daily note was tried in the prototype and removed the same day. Every secret link stays read only.
 *Added December 10, 2026:* the director link is the group view: every outlet in one group. The manager and student links are outlet views (decision 88).
+*Built December 29, 2026:* the employee link and the manager link for one outlet (decision 107). The director link is not built yet.
 
 **3. The student link stays locked until every checker flag is cleared.**
 *Why:* nothing unverified reaches staff.
 *Added December 29, 2026:* the flags that lock a link are the blockers (decision 104), and they are cleared on the program home (decision 105).
+*Built December 29, 2026:* the manager link locks the same way, and a link is locked again the moment a blocker is opened again or a new build raises one (decision 107).
 
 **4. Food or beverage is tagged on each item and term, not on each upload.** One program, filtered by view (All, Food, Beverage), with one exam per track.
 *Why:* bar menus carry food and food menus carry dessert wines.
@@ -220,6 +222,53 @@ What the real Bourbon Steak reads gave on December 14, 2026:
 
 *Why:* decision 81 already groups small sections, and a lesson with one row, no tool, and one question is not a lesson.
 *Recorded:* December 14, 2026. Derek chose this over a shorter check.
+
+**107. The share links.** Decided with Derek and built on December 29, 2026. It is chunk 7, and it opens Phase 8.
+
+What a link is: a secret, read-only address to one outlet's program (decisions 2 and 88). An employee's link is `/learn/{code}`. A manager's link is `/share/{code}`. Anyone with the address can read the program. Nobody can change anything through it.
+
+Derek's three calls:
+1. The employee link and the manager link for one outlet come first. The director link, which is the group view, follows.
+2. The welcome's words: "Welcome to the Test Kitchen Edition. This is your menu training. It teaches what we serve and what to say to a guest." Then three steps: read the lessons, practice with flashcards and role play, take the exam. One button: "Start the first lesson".
+3. A link always shows the newest version of the program. So Build again on an outlet with links pauses them until every blocker is settled, and a clean build goes to staff without the Admin reading it first. The other way was offered and set aside for version 1: links that stay on the last version the Admin released until he presses a button. It is more to build.
+
+What Derek sees, in a new Links section on the program home:
+- While nothing blocks sharing: a label for his own list ("Lido, GM"), a choice of Client (never expires) or Demo (30 days), and two buttons, "Make an employee link" and "Make a manager link".
+- A new link is shown once, with a Copy button, in place of the form until he presses "Done. I have the link". It cannot be shown again. A lost link is canceled and a new one is made.
+- Every link the outlet has: who it is for, its label, how long it lasts, and where it stands: Working, Paused, Expired, or Canceled. "Cancel this link" asks once more first, because a canceled link cannot be turned back on.
+- While a blocker is open no link can be made, and the links already out read "Paused".
+- The status chip reads "Shared" while the program can be shown and at least one link is working.
+
+What a visitor sees:
+- An employee: the tabs Start here, Lessons, Flashcards, Role play, and Exam. "Start here" is the welcome, and it shows no counts (decision 85).
+- A manager: the tabs Overview, Flashcards, Role play, and Exam. The overview shows the synopsis, the counts, and every lesson. It is the one page a manager sees that an employee does not. Pre-shift and the Current Bulletin are not settled (decisions 84 and 89), so nothing else differs yet.
+- The program is titled as the property's edition, and Menu Standards stays the name in the header and footer (decisions 37 and 86). A name that brings its own "The" reads "Welcome to The Lido Edition".
+- A link that does not work: "This link is not active. Ask the person who sent it for a new one." A wrong code, a canceled link, and an expired one get the same page, so a guess teaches nothing.
+- A working link while a blocker is open: "This program is being updated. Please check back soon."
+- A lesson address saved before a new build: "This lesson has moved", with a button to the list. A new build writes new lessons.
+- The exam says passed or not passed yet on the phone. Nothing is recorded, so a manager cannot see who passed (decision 88).
+
+What code holds, whatever a visitor sends:
+- The code: 24 bytes from the system's secure random source, written as 32 characters (`src/lib/links/tokens.ts`). That is 192 bits. It is made on the server, sent to the Admin's screen once, and never stored or logged. The index keeps only its SHA-256 fingerprint, so a leaked storage file opens nothing. Fingerprints are compared in constant time, and every link is compared before an answer is given.
+- One lock for every link page (`src/lib/links/open-link.ts`): the code's shape, its fingerprint, the kind of page it was made for, canceled or expired, the outlet and its group, the program it was made for, and then whether that program can be shown. A code of the wrong shape is refused before storage is read.
+- A link page never holds the program. It holds the reader's copy (`src/lib/links/reader.ts`), built by naming each field it keeps: lessons, flashcards, role play, and exams, and for a manager the synopsis. It has no flags, no cost, no version history, no edit stamps, no source trails, and no allergens. Allergens stay off until how to show them is settled (decision 100).
+- Every link page is built fresh on each visit and sent with "no-store", so a canceled link stops at once and no page with a code in its address sits in a shared cache. Link pages send no referrer and are not indexed (`next.config.ts`, in place since Phase 1).
+- Nothing is written when a link is opened. A link's use is not counted, so an open page can never cause a write to storage.
+- The code is part of the address. So it is in the visitor's own browser history, and in Vercel's request logs, which only the account's owner can read. That is the nature of a secret link, and it is why any link can be canceled.
+- Only the Admin makes or cancels a link (`src/app/api/links/route.ts`), behind the same checks as the flags route: the pass, the same site, JSON, size, shape, the outlet, and that the page shows the newest version. No link is made while a blocker is open.
+- A label is cleaned and shown as text. An outlet holds 30 working links at most, and 200 on record.
+
+The engineering calls:
+- "Shared" is worked out each time a screen is drawn, from the links, and is not saved in the program. This changed from the plan put to Derek, which saved it and moved the version number by one. A saved "Shared" goes stale the moment the last link is canceled or the program is built again. The program file is not touched by links at all, so it stays one portable file (decision 88).
+- The fingerprint is plain SHA-256. A slow, password-style hash protects short secrets a person chose. A code is long and random.
+- One set of pages for both links (`src/components/reader/`), drawn with the same pieces as the Admin's screens (`src/components/formats/`), so a link shows exactly what was approved. Each page file under `src/app/learn/[token]/` and `src/app/share/[token]/` only says whose link it is.
+- A tab or a lesson is fetched when it is tapped, never ahead of time.
+- `lastUsedAt` and `useCount` stay in `src/lib/schemas/links.ts` and are never written.
+
+*Not yet:* the director link. The command screen's list of every link and its demo days. One Vercel Firewall rule for `/learn` and `/share`, in the Menu Standards project only (decisions 18b and 47): a flood control, set high because a whole staff on a restaurant's Wi-Fi shares one address. It is Derek's to set, with a screenshot first. A code cannot be guessed either way. Scoring role play by AI (decision 15). An email button, and reissue as one press: today it is Cancel, then Make. A page for an expired demo that invites the visitor to get in touch.
+*To revisit with the database (Phase 10):* a link page reads the index and the program from storage on every visit. That is right for a restaurant's staff and is the first thing to cache when links are many.
+*Why:* a program could reach "Ready to share" and nothing could share it. A link is the first time a manager or a server sees the product, and the first time anything is open to someone without the password, so what a link can hold is decided by code and not by care.
+*Recorded:* December 29, 2026. Tested offline on the real Bourbon Steak program, with stand-ins for storage and the lock: the codes, the rules, the reader's copy, the route with storage failing and with a save that loses a race, every way a link can fail to open, all eleven link pages, and the Links section in a real browser at phone and desktop width and from the keyboard. The code was then broken on purpose in 84 places, and the tests noticed every one. Not yet run through `pnpm lint` and `pnpm build`, and not yet tested on the live site.
 
 ---
 

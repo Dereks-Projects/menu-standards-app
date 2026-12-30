@@ -484,14 +484,22 @@ Found on the live site during the walk through of chunk 8: no link could be made
 - [x] The reason read from Vercel's log, through the Vercel connector Derek added that day. It was used to read only
 - [x] `readVersionTag` in `src/lib/storage/blob.ts`, and `loadIndexForSave` in `src/lib/storage/index-store.ts`
 - [x] `index.test.ts`: reproduces the live failure on the old code, and passes on the new
-- [ ] `pnpm lint`, `pnpm build`, commit, push
-- [ ] Derek presses "Make the link" on the live site. Then read the log for "two version tags differ": it says whether the cause was the one suspected
-- [ ] If the save still fails, the log now holds both tags. Start from there, and change nothing else first
+- [x] `pnpm lint`, `pnpm build`, commit, push. Done December 30, 2026
+- [x] Derek made a link on the live site at 5:44 PM. It saved, and the log proved the cause: the tag with the file carries "W/" on the front
 
 ### Chunk 9: the "All groups" screen (decision 111, agreed from a drawing, not built)
 - [ ] `src/app/admin/page.tsx` and `Admin.module.css`, to the drawing's fourth frame
 - [ ] Where each outlet stands, worked out from the index alone
 - [ ] Offline tests, then `pnpm lint`, `pnpm build`, push, and a walk through
+
+### Chunk 10: the team's link on a phone, and admin tooltips (decision 113, agreed from drawings, not built)
+- [ ] Welcome: the dark band, the three steps as rows, the first lessons
+- [ ] Tabs on one line on a phone, with the shorter words
+- [ ] A lesson one part at a time, with the bar and the Next button
+- [ ] Menu items closed by default, normal case, and words to know said once for a part
+- [ ] Pitch first: the guest question in its own box. It changes how a lesson is written and needs a rebuild
+- [ ] Tooltips on the admin's steps and tabs, on pointer and on keyboard focus
+- [ ] The same lesson pieces draw the admin's four team tabs, so check those at desktop width too
 
 ### Logged with chunk 8, not fixed
 - Menus, Plan, and Build got the line of steps and nothing else. Their insides were not drawn, so their colored chips and their opening sentences are as they were. Draw them before changing them (decision 110)

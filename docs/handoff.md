@@ -3,9 +3,16 @@
 Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
 Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is live: it passed lint and build and was pushed as commit `61c1009`.
 
-**Read this first.** During the walk through, the live site could not make a link: storage refused every save of the index (decision 112). A fix is in Derek's folder and tested offline. Until Derek has pushed it and made a link on the live site, nothing that saves is trusted: no saving flags, no build, no shutting off a link. If the save still fails after the push, the log now holds both version tags. Read it with the Vercel connector (read only) and start from there.
+**Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
-Then, in order: finish the walk through of chunk 8 (Overview, Review, the four team tabs, and the two checks left from chunk 7), and build chunk 9, the "All groups" screen Derek agreed from a drawing (decision 111). This thread is long. Start a fresh one for chunk 9. This file is replaced at each handoff.
+**Next, in a fresh thread, in this order:**
+1. Chunk 9, the "All groups" screen (decision 111, drawing frame 4).
+2. Chunk 10, the team's link on a phone, and tooltips for the admin (decision 113, drawing frames 5 and 6).
+Derek agreed all of it from drawings and is "on board with changes". Give him a short plan and wait for his go. He was getting lost in the detail by the end of this thread: keep every reply short, one step at a time, and say what he is looking at.
+
+**Still owed from chunk 8:** the walk through of Overview, Review, and the four team tabs (decision 110), and the two checks left from chunk 7: shut a link off, and open a blocker again to see the links pause. Derek saw the Share tab and the team's link, and made links.
+
+Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. This file is replaced at each handoff.
 
 ## Read first, in this order
 
@@ -33,8 +40,9 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 6 | Fixing flagged words (decision 106) | Done, live, tested by Derek December 29 |
 | 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
 | 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
-| fix | Saving the index (decision 112) | **In the folder, tested offline. Waiting on Derek's push and one press of "Make the link"** |
+| fix | Saving the index (decision 112) | **Live December 30, and proven by the log** |
 | 9 | The "All groups" screen (decision 111) | **Agreed from a drawing. Not built** |
+| 10 | The team's link on a phone, and admin tooltips (decision 113) | **Agreed from drawings. Not built** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 

@@ -7,6 +7,13 @@
  * is /{groupSlug}/{outletSlug}. A single restaurant is a group of one,
  * where both slugs match and the group page is the outlet page. These are
  * records, not accounts. No people are stored here.
+ *
+ * Two dates say a group or an outlet is out of use (decision 116):
+ * - archivedAt: it is off "All groups" and its links do not open. Nothing
+ *   is erased, and it can be restored.
+ * - deletingAt: a delete has begun and its files are being erased. It can
+ *   no longer be restored, only finished. The record is removed once the
+ *   files are gone, so this date is seen only when a delete was cut short.
  */
 
 import { z } from "zod";
@@ -24,6 +31,7 @@ export const GroupSchema = z.object({
   kind: GroupKindSchema,
   createdAt: IsoDateTimeSchema,
   archivedAt: IsoDateTimeSchema.nullable().default(null),
+  deletingAt: IsoDateTimeSchema.nullable().default(null),
 });
 
 export const OutletSchema = z.object({
@@ -35,6 +43,7 @@ export const OutletSchema = z.object({
   description: optionalText(200).default(""),
   createdAt: IsoDateTimeSchema,
   archivedAt: IsoDateTimeSchema.nullable().default(null),
+  deletingAt: IsoDateTimeSchema.nullable().default(null),
   /** The program in use here, once one is built. */
   currentProgramId: IdSchema.nullable().default(null),
 });

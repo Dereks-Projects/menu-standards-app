@@ -10,11 +10,17 @@
  * 2. One line that says how many outlets need the Admin, and which ones.
  * 3. One card for each group. A single restaurant is a card of its own. A
  *    hotel or a restaurant group is one card with its outlets inside.
+ *    Each card has a quiet Manage button, which opens the group's Manage
+ *    screen (src/app/admin/[group]/manage/page.tsx, decision 116): change
+ *    names, archive, restore, and delete.
  * 4. Under each outlet, the same line of steps the outlet's own screens
  *    show (src/components/outlet/OutletNav.tsx): Menus, Plan, Build,
  *    Program. Each step is a link, and says a word or two about itself.
  *    Resting the pointer on a step, or reaching it with the Tab key,
  *    shows a tooltip that says what the step is for (decision 113).
+ * 5. "Archived", when anything is: a list that stays closed until it is
+ *    asked for. Each row has Restore, and Manage for anything more. It is
+ *    a plain details element, so it opens without any script.
  *
  * This page decides nothing. Where an outlet stands, its next step, and
  * the words for both come from src/lib/tenants/outlet-stand.ts, which is
@@ -38,21 +44,25 @@
  * settle" but not how many: the count is on the outlet's Review tab.
  *
  * Group and outlet names were typed by the Admin and are only ever shown
- * as text. Archived groups and outlets are left out. Groups are listed by
- * name.
+ * as text. Archived groups and outlets are left out of the cards and the
+ * top line, and listed under "Archived"
+ * (src/lib/tenants/manage-view.ts). Groups are listed by name.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { RestoreButton } from "@/components/manage/RestoreButton";
 import { OUTLET_STEPS, stepsDone } from "@/components/outlet/OutletNav";
+import { LocalDate } from "@/components/ui/LocalDate";
 import { Tip, withTip } from "@/components/ui/Tip";
 import { TipKeys } from "@/components/ui/TipKeys";
 import { requireUnlocked } from "@/lib/auth/guard";
-import { type Group, type GroupKind, type Outlet, outletPath } from "@/lib/schemas/tenant";
+import { type Group, type Outlet, outletPath } from "@/lib/schemas/tenant";
 import { outletCountKey, summarizeOutletFiles } from "@/lib/storage/blob";
 import { readIndex } from "@/lib/storage/index-store";
 import { readPlanVersion } from "@/lib/storage/plan-store";
+import { archivedRows, KIND_LABELS, managePath } from "@/lib/tenants/manage-view";
 import {
   type Need,
   needSummary,
@@ -71,12 +81,6 @@ export const metadata: Metadata = {
 
 const PAGE_PATH = "/admin";
 const NEW_GROUP_PATH = "/admin/new";
-
-const KIND_LABELS: Readonly<Record<GroupKind, string>> = {
-  single: "Single restaurant",
-  hotel: "Hotel",
-  restaurant_group: "Restaurant group",
-};
 
 /** "/admin/seagate/pool-bar", as the browser shows an outlet's address. */
 function adminOutletPath(groupSlug: string, outletSlug: string): string {
@@ -162,10 +166,21 @@ type OutletBlockProps = {
   readonly row: OutletRow;
   /** A single restaurant's name is the card's heading. An outlet inside a group sits one level below the group's name. */
   readonly level: 2 | 3;
+  /** The group's Manage screen, for a single restaurant, whose card has no header to hold the button. */
+  readonly manage?: string;
 };
 
+/** The quiet button that opens a group's Manage screen. */
+function ManageLink({ href, name }: { readonly href: string; readonly name: string }) {
+  return (
+    <Link href={href} className={styles.secondaryButton} aria-label={`Manage ${name}`}>
+      Manage
+    </Link>
+  );
+}
+
 /** One outlet: its name, where it stands, its one next step, and its line of steps. */
-function OutletBlock({ row, level }: OutletBlockProps) {
+function OutletBlock({ row, level, manage }: OutletBlockProps) {
   const { stand } = row;
   const done = stepsDone(stand.progress);
   const toneClass = TONE_CLASSES[stand.tone];
@@ -181,13 +196,16 @@ function OutletBlock({ row, level }: OutletBlockProps) {
             <span className={styles.standLine}>{stand.line}</span>
           </p>
         </div>
-        <Link
-          href={`${row.path}${stand.action.path}`}
-          className={styles.primaryButton}
-          aria-label={`${stand.action.label}, ${row.name}`}
-        >
-          {stand.action.label}
-        </Link>
+        <div className={styles.outletButtons}>
+          {manage !== undefined && <ManageLink href={manage} name={row.name} />}
+          <Link
+            href={`${row.path}${stand.action.path}`}
+            className={styles.primaryButton}
+            aria-label={`${stand.action.label}, ${row.name}`}
+          >
+            {stand.action.label}
+          </Link>
+        </div>
       </div>
       <ol className={styles.steps} aria-label={`Steps for ${row.name}`}>
         {OUTLET_STEPS.map(({ screen, label, path, tip, tipAlign }, index) => {
@@ -242,6 +260,7 @@ export default async function AllGroupsPage() {
     return { group, isSingle, rows };
   });
 
+  const archived = archivedRows(index);
   const allRows = cards.flatMap((card) => card.rows);
   const needs = allRows.flatMap((row): Need[] => (row.stand.need === null ? [] : [{ name: row.name, need: row.stand.need }]));
   const summary = needSummary(needs);
@@ -287,14 +306,17 @@ export default async function AllGroupsPage() {
               return (
                 <li key={group.groupId} className={styles.group}>
                   {only !== undefined ? (
-                    <OutletBlock row={only} level={2} />
+                    <OutletBlock row={only} level={2} manage={managePath(group.slug)} />
                   ) : (
                     <>
                       <div className={styles.groupHeader}>
-                        <h2 className={styles.groupTitle}>{group.name}</h2>
-                        <p className={styles.groupKind}>
-                          {KIND_LABELS[group.kind]}, {count(rows.length, "outlet")}
-                        </p>
+                        <div className={styles.groupHeaderText}>
+                          <h2 className={styles.groupTitle}>{group.name}</h2>
+                          <p className={styles.groupKind}>
+                            {KIND_LABELS[group.kind]}, {count(rows.length, "outlet")}
+                          </p>
+                        </div>
+                        <ManageLink href={managePath(group.slug)} name={group.name} />
                       </div>
                       {rows.length === 0 ? (
                         <p className={styles.noOutlets}>This group has no active outlets.</p>
@@ -313,6 +335,40 @@ export default async function AllGroupsPage() {
               );
             })}
           </ul>
+        )}
+
+        {archived.length > 0 && (
+          <details className={styles.archived}>
+            <summary className={styles.archivedSummary}>
+              <h2 className={styles.archivedTitle}>Archived ({archived.length})</h2>
+              <span className={styles.archivedToggle}>
+                <span className={styles.whenClosed}>Show archived</span>
+                <span className={styles.whenOpen}>Hide archived</span>
+              </span>
+            </summary>
+            <p className={styles.archivedNote}>Off the list above, with links paused. Nothing is erased. Restore brings one back as it was.</p>
+            <ul className={styles.archivedList}>
+              {archived.map((row) => (
+                <li key={row.key} className={styles.archivedRow}>
+                  <div className={styles.archivedText}>
+                    <p className={styles.archivedName}>{row.name}</p>
+                    {row.state === "deleting" ? (
+                      <p className={styles.archivedFacts}>{row.what}. Its delete did not finish. Open Manage to finish it.</p>
+                    ) : (
+                      <p className={styles.archivedFacts}>
+                        {row.what}. Archived
+                        {row.archivedAt !== null && <LocalDate iso={row.archivedAt} before=" " />}. Its links are paused.
+                      </p>
+                    )}
+                  </div>
+                  <div className={styles.archivedButtons}>
+                    <ManageLink href={row.managePath} name={row.name} />
+                    {row.state === "archived" && <RestoreButton groupSlug={row.groupSlug} outletSlug={row.outletSlug} name={row.name} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
       <TipKeys />

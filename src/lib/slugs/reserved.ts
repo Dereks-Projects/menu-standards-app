@@ -42,6 +42,7 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "lock",
   "login",
   "logout",
+  "manage",
   "new",
   "outlet",
   "plan",

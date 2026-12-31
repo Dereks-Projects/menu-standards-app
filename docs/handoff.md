@@ -9,13 +9,16 @@ Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, t
 
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
+Updated later on December 31, 2026 by the thread that built Build 1 (decision 116). **A group or an outlet can now be renamed, archived, restored, and deleted, from a Manage screen.** Every file is written to Derek's folder. It is built and tested offline, and it is NOT live: it has not been through `pnpm lint` or `pnpm build` unless `.git/logs/HEAD` shows a commit after `94df2eb`. If lint or build failed, that is the first thing to fix: ask Derek for the exact message. The section "Build 1" below has the rest.
+
 **Next, in this order:**
+First: Derek runs the five commands for Build 1. Then walk him through it on the live site, one screen at a time (decision 110). Then Build 2: the landing page, the header and footer, and no portfolio arrow. He asked for all of it on December 31. It is not drawn and not agreed. Draw it first.
 The walks of chunks 8, 9, and 10 are finished (December 31).
 **The about page is live (decision 115):** commit `163509d`, with About in the menu and the footer and "Admin" renamed "All groups" in the menu. Derek looked at it and said "its done. good enough for now". The home page still reads "Hello world!", and the about page links to it.
-**This thread ended here, on December 31, 2026. Derek asked to move on in a new thread.** Nothing is waiting for a push except this note and the build plan. The next thread starts by giving Derek a short plan for the next build (item 3 below: edit, archive, and delete groups and outlets) in plain words, and waits for his go. Draw it first if it adds a screen (decision 110).
+**The about page's thread ended there, on December 31, 2026.** The next thread gave Derek a short plan for edit, archive, and delete, drew it, and built it the same day as Build 1 (decision 116).
 1. Every check from chunks 7 to 10 is done. Asked about the paused links, Derek said "yes, links are behaving fine".
 2. An open question he has not answered: keep showing the last approved version while a blocker is open, in place of pausing the links. It is written up under "Still to build in Phase 8" in the build plan.
-3. The assistant proposed this order for what is left, and Derek has not said go on any of it: edit, archive, and delete groups and outlets; then the director's page and link; then the basics pages, the database, and the launch pages.
+3. The assistant proposed this order for what is left: edit, archive, and delete groups and outlets (built as Build 1); then the director's page and link; then the basics pages, the database, and the launch pages. On December 31 Derek put the landing page, the header and footer, and the portfolio arrow next, as Build 2.
 4. On December 31 Derek pointed out that the pending list left out the landing page, the about page, and the header and footer update. The landing page was already in Phase 11. The about page and the header and footer update were added to Phase 11 that day. He then gave the about page's six sections (decision 115), approved the drafted words with two changes, and the page was built the same day. For the header and footer he let the assistant's proposal stand: each public page is added to the menu and the footer as it is built, and "Admin" reads "All groups". Change the about page's words only with him. When he asks what is pending, list every open item in the build plan, the launch pages included.
 The guest question in its own box (decision 113, item 4) is held. It reopens the lesson writer and needs a paid rebuild, so pitch its cost before building it.
 
@@ -25,11 +28,11 @@ The guest question in its own box (decision 113, item 4) is held. It reopens the
 
 **Nothing is owed from the chunk 8 walk.** Derek has now seen every screen that is built: "All groups", the Overview, Review, Share, the four team tabs, the team's link, and a manager link. He made links and shut one off. No check is left.
 
-Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. This file is replaced at each handoff.
+Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. Build 1's three frames sit in a second row under the first six. This file is replaced at each handoff.
 
 ## Read first, in this order
 
-1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decisions 107 to 110 are this thread's work. Read 109 and 110 before anything else: they say what to build next and how Derek wants to be shown it.
+1. `docs/decisions.md` and `docs/build-plan.md` in Derek's folder. They are the source of truth and win over everything else, this note included. Decision 116 is the newest. Read 110 and 116 before anything else: how Derek wants to be shown a screen, and what was just built.
 2. This note.
 3. `private/test-kit/README.md` in Derek's folder: the offline test bench and how to set it up.
 
@@ -171,6 +174,20 @@ What follows is the plan this chunk was built from, kept for the record.
 - **The landing page's words are settled** (decision 108). The page itself is Phase 11.
 - **Uncommitted in his folder as this note was updated:** every chunk 8 file, `docs/decisions.md`, `docs/build-plan.md`, and this file. The three documents as they stood before chunk 8 were committed and pushed on December 30 ("Docs: decisions 108 to 110, chunk 8 planned").
 
+## Build 1, manage groups and outlets: built, not yet live
+
+Decision 116 has the six points and every call made while building, and the build plan has the list and what was logged. The drawing Derek agreed is frames 7, 8, and 9 at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu#artboard-Groups-Manage.
+
+- **What is in the folder.** New: `src/lib/tenants/manage-group.ts` and `manage-view.ts`, `src/app/api/groups/manage/route.ts`, `src/app/admin/[group]/manage/page.tsx`, and `src/components/manage/` (`ManagePanel.tsx`, `RestoreButton.tsx`, `Manage.module.css`). Changed: `src/lib/storage/blob.ts` (erasing a folder), `src/lib/schemas/tenant.ts` and `src/lib/tenants/create-group.ts` (`deletingAt`), `src/lib/slugs/reserved.ts` (`manage`), `src/app/admin/page.tsx` and `Admin.module.css` (the Manage button and the Archived list), and the three documents.
+- **What Derek should see on the live site.** On "All groups", a white "Manage" button beside Test Kitchen's dark button. It opens "Manage Test Kitchen": a Names box with one field and "Save names", and an Archive box with one "Archive" button. After something is archived, "All groups" has "Archived (1)" at the bottom with "Show archived".
+- **The walk (decision 110), in this order.** 1. The Manage button and the screen. 2. Record a throwaway group at "New group", a hotel with two outlets, so there is something safe to press on. 3. Rename one of its outlets and save. 4. Archive one outlet, find it under "Show archived", and restore it. 5. Archive the whole group, open its Manage screen from the Archived list, type its name, and press "Delete for good". 6. Read Vercel's log for that delete through the Vercel connector, read only: one line, "Erased a deleted group's or outlet's files.", with a count.
+- **Step 5 is the erase code's first run against real storage.** The bench cannot reach Vercel Blob, so the erase was tested against a stand-in. If the delete does not finish, the Manage screen says so and offers "Finish deleting". Ask Derek what he sees, and read the log before changing anything.
+- **Do the archive test with a link open on a phone** if he wants to see it: archive Test Kitchen, and the team's link shows the dead-link page. Restore it, and the same link works again. Test Kitchen can be archived and renamed, and it cannot be deleted. Its archived Manage screen says so.
+- **Things to say up front.** A rename changes the name on every screen at once, the program's title included. Sentences an AI wrote keep the old name until Build again. A delete cannot be undone and keeps no copy.
+- **An open question he has not answered:** line 3 of the landing page. It is in the build plan under Phase 11, with the words proposed in its place.
+- **Build 2, as the assistant proposed it:** the five lines in place of "Hello world!", the name at the left of the header with About and the menu at the right, no portfolio arrow, and the four sister sites in a new Informative Media column in the footer. Not drawn, not agreed.
+- **The test kit was saved again with Build 1.** Its README says what is new: `manage.test.ts`, `erase.test.ts`, `manage-page.test.tsx`, `entry6.tsx`, `run10.js`, the new scenes in `run6.js`, and eight groups of breaks in `mut/mutate.py` whose names begin `b1`.
+
 ## Chunk 10: live, with one fix waiting for a push
 
 Decisions 113 and 114 have the calls made while building, and the build plan has the list and what was logged.
@@ -242,4 +259,4 @@ His own open items below may come first: his full click-through of the program, 
 
 Derek can paste this:
 
-> Read docs/handoff.md, docs/decisions.md, and docs/build-plan.md from my folder C:\Dev\menu-standards-app. Link the folder first. Then tell me where chunk 8 stands, and walk me through the Program screen one screen at a time.
+> Read docs/handoff.md, docs/decisions.md, and docs/build-plan.md from my folder C:\Dev\menu-standards-app. Link the folder first. Then tell me where Build 1 stands, and walk me through the Manage screen one screen at a time.

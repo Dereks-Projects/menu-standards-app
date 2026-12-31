@@ -1,0 +1,526 @@
+/*
+ * Location: menu-standards-app/src/components/manage/Manage.module.css
+ *
+ * Styles for the Manage screen at /admin/{group}/manage (decision 116):
+ * the page frame, the trail back to "All groups", and the boxes for
+ * names, archiving, and deleting. The page
+ * (src/app/admin/[group]/manage/page.tsx), the panel (ManagePanel.tsx),
+ * and the Restore button on "All groups" (RestoreButton.tsx) all read
+ * this one file. Colors, sizes, and spacing come from the design tokens
+ * in src/app/globals.css.
+ *
+ * Color is spare on purpose. One dark button is the usual next step.
+ * Red is kept for delete alone, and every red control also says what it
+ * does in words, so color is never the only signal.
+ *
+ * Every control is at least 44 pixels tall, so it can be tapped on a
+ * phone.
+ */
+
+/* Page frame */
+
+.page {
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* The trail back to All groups. It looks the same as the one above every outlet screen (src/components/outlet/OutletNav.module.css). */
+
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.trailStep {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.trailLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.trailLink:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.separator {
+  color: var(--color-text-muted);
+}
+
+.trailPlace {
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+}
+
+/* The panel: one box under another */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.card {
+  min-width: 0;
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* The box that deletes. Its border is red, and its words say what it does. */
+.cardDanger {
+  border-color: var(--color-danger-border);
+}
+
+.cardTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+.eyebrow {
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.eyebrowMuted {
+  color: var(--color-text-muted);
+}
+
+.ruled {
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Names */
+
+/* The fieldset only switches every field off while a request is on its way. */
+.fields {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.fieldNarrow {
+  flex: 0 1 280px;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.input:focus-visible {
+  border-color: var(--color-accent);
+  outline-offset: 1px;
+}
+
+.input:disabled {
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-hover);
+}
+
+.hint {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-5);
+}
+
+/* Rows: something to archive, restore, or delete, with its buttons */
+
+.rows {
+  padding: 0;
+  margin-top: var(--space-4);
+  list-style: none;
+}
+
+.row + .row {
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.rowTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rowText {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.rowName {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.rowFacts {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The question asked before something is archived */
+
+.ask {
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-3);
+  background-color: var(--color-page);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.askText {
+  max-width: var(--measure);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.ask .buttons {
+  margin-top: var(--space-3);
+}
+
+/* The line at the top of an archived group */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+}
+
+.bannerDanger {
+  border-color: var(--color-danger-text);
+}
+
+.bannerText {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.bannerTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+}
+
+.bannerLine {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+/* Delete for good */
+
+.deleteBox {
+  min-width: 0;
+}
+
+/* An outlet's delete box opens under its row, inside the Archived box. */
+.deleteInRow {
+  padding: var(--space-4);
+  margin-top: var(--space-3);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+}
+
+.deleteLead {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+/* An outlet's box sits inside a list, so the mark is set here and not left to the browser. */
+.eraseList {
+  padding-left: var(--space-5);
+  margin-top: var(--space-2);
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.eraseList li + li {
+  margin-top: var(--space-1);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.confirmName {
+  overflow-wrap: anywhere;
+}
+
+.confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.confirmField {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+
+/* Buttons */
+
+.primaryButton,
+.secondaryButton,
+.dangerButton,
+.dangerQuietButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.primaryButton {
+  color: var(--color-on-ink);
+  background-color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background-color: var(--color-ink-hover);
+}
+
+.secondaryButton {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+}
+
+.dangerButton {
+  color: var(--color-on-ink);
+  background-color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-text);
+}
+
+.dangerButton:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.dangerQuietButton {
+  color: var(--color-danger-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-danger-text);
+}
+
+.dangerQuietButton:hover:not(:disabled) {
+  background-color: var(--color-danger-bg);
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  background: none;
+  border: none;
+}
+
+.textButton:hover:not(:disabled) {
+  color: var(--color-accent-hover);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled,
+.dangerQuietButton:disabled,
+.textButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* A request that failed, in words, with an icon */
+
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-danger-text);
+  /* A message with no spaces in it still wraps, and never pushes the page sideways. */
+  overflow-wrap: anywhere;
+  background-color: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+}
+
+.notice p {
+  min-width: 0;
+}
+
+.notice a {
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.noticeIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* Desktop */
+
+@media (min-width: 769px) {
+  .page {
+    padding: var(--space-7) var(--space-5) var(--space-8);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .card {
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .banner {
+    padding: var(--space-4) var(--space-5);
+  }
+}

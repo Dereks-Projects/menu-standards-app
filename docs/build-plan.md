@@ -11,7 +11,7 @@
 
 ## The shape in one paragraph
 
-Derek is the only user. Restaurants are records, not accounts: a **group** with one or more **outlets**, addressed as `/admin/{group}/{outlet}` (decision 62). Derek runs everything from the command screen at `/admin`, uploads menus on site, approves the plan with the manager, and the engine (reader, planner, builders, checker) builds one program per outlet, tagged food or beverage. Derek clears the checker's flags, then hands out **read-only secret links**: manager, director, and student. Client links never expire; demo links expire after 30 days. Everything is locked behind Derek's password except a short open list.
+Derek is the only user. Restaurants are records, not accounts: a **group** with one or more **outlets**, addressed as `/admin/{group}/{outlet}` (decision 62). Derek runs everything from the command screen at `/admin`, renames, archives, and deletes a group at `/admin/{group}/manage` (decision 116), uploads menus on site, approves the plan with the manager, and the engine (reader, planner, builders, checker) builds one program per outlet, tagged food or beverage. Derek clears the checker's flags, then hands out **read-only secret links**: manager, director, and student. Client links never expire; demo links expire after 30 days. Everything is locked behind Derek's password except a short open list.
 
 The app is static (decision 88): only Derek creates or edits anything, every link is a read-only view of the same program, and nothing depends on who is looking, what day it is, or what they did before. The director link is the group view; the manager and student links are outlet views.
 
@@ -458,7 +458,7 @@ The employee link and the manager link for one outlet (decision 107). Read only,
   - Plan status and an Open plan button for each outlet (done in Phase 5)
   - All open flags, every link and its status, demo days remaining
   - Cost per build, last menu upload
-- [ ] Edit, archive, or delete groups and outlets (requested October 12, 2026; none of this exists yet)
+- [x] Edit, archive, or delete groups and outlets (requested October 12, 2026). Built December 31, 2026 as Build 1 (decision 116). See its own list below
 - [ ] `src/app/admin/[group]/page.tsx`: director page, the group view (decision 88), with sample completion data, clearly labeled
 - [ ] The director link: the group view under `/share/[token]/` (decisions 2 and 107)
 - [ ] An email button for a new link, and reissue as one press (decision 107)
@@ -537,6 +537,31 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - A tooltip appears on a screen at least 769 pixels wide with a pointer that can rest. A tablet shows none
 - The step styles are still written twice (logged with chunk 9)
 
+### Build 1: manage groups and outlets (decision 116, built December 31, 2026)
+Rename, archive, restore, and delete. The first code in the app that erases a stored file.
+- [x] A short plan in plain words, then a drawing: frames 7, 8, and 9 at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu#artboard-Groups-Manage. Derek: "i like it. build it, then we will walk through"
+- [x] `src/lib/tenants/manage-group.ts`: the rules for renaming, archiving, restoring, and the two index steps of a delete
+- [x] `src/lib/tenants/manage-view.ts`: what the Manage screen and the Archived list show, worked out from the index
+- [x] `src/app/api/groups/manage/route.ts`: the one route. A delete marks the record, erases the folder, then removes the records
+- [x] `src/lib/storage/blob.ts`: `groupFolder`, `eraseOutletFiles`, and `eraseGroupFiles`, the only place a stored file is removed
+- [x] `src/lib/schemas/tenant.ts`: `deletingAt` on a group and an outlet. `src/lib/tenants/create-group.ts` sets it empty on a new record
+- [x] `src/lib/slugs/reserved.ts`: `manage` is reserved
+- [x] `src/app/admin/[group]/manage/page.tsx`: the Manage screen, which opens an archived group too
+- [x] `src/components/manage/`: `ManagePanel.tsx`, `RestoreButton.tsx`, and `Manage.module.css`
+- [x] `src/app/admin/page.tsx` and `Admin.module.css`: a Manage button on each card, and the Archived list
+- [x] Offline tests: every earlier suite, three type checks, `manage.test.ts` (27), `erase.test.ts` (8), `manage-page.test.tsx`, `groups.test.tsx`, 37 browser scenes in `run10.js`, 30 in `run6.js`, and 124 of 124 breaks on purpose noticed
+- [ ] `pnpm lint`, `pnpm build`, commit, push. The files are in Derek's folder
+- [ ] Walk it live with Derek, one screen at a time (decision 110): the Manage button, a rename, an archive and a restore with a link open on a phone, then a delete
+- [ ] The first delete on the live site is the erase code's first run against real storage. Make a throwaway group for it, and read Vercel's log afterward
+
+### Logged with Build 1, not fixed
+- There is no way to add an outlet to a group that exists. It is the natural next button on the Manage screen. Pitch it before building it
+- A delete cannot be undone, and nothing keeps a copy. If a client ever needs one kept, that is a decision of its own
+- A build that is running when its outlet is archived stops at its next step, and not before
+- The manage route holds a third copy of the two request checks ("came from this site" and "is JSON"), logged with chunk 7
+- "All groups" says "This group has no active outlets." for a group whose outlets are all archived. The Manage button is where they are restored
+- An erased file can stay in Vercel's cache for up to a minute, by Vercel's own documents
+
 ### Logged with chunk 8, not fixed
 - Menus, Plan, and Build got the line of steps and nothing else. Their insides were not drawn, so their colored chips and their opening sentences are as they were. Draw them before changing them (decision 110)
 - On a phone the Admin's seven tabs wrap onto two lines, as the employee's five do
@@ -587,9 +612,10 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
   - [x] Offline tests: `about.test.tsx`, 19 browser scenes in `run9.js`, and 36 of 36 breaks on purpose noticed
   - [x] `pnpm lint`, `pnpm build`, commit, push: commit `163509d`, and Vercel's build of it is ready on production
   - [x] Derek looked at it live, December 31, 2026: "its done. good enough for now"
-- [ ] To settle before the landing page is built: its third line (decision 108) says a second AI "checks every word" against the menu. Decision 114 took those words off the Overview, as a promise an AI cannot keep. The landing page needs the same care. Raised by the assistant on December 31, 2026. Not yet put to Derek as a change
+- [ ] To settle before the landing page is built: its third line (decision 108) says a second AI "checks every word" against the menu. Decision 114 took those words off the Overview, as a promise an AI cannot keep. The landing page needs the same care. Put to Derek on December 31, 2026, with these words in its place: "A second AI reads every line against the menu, and nothing reaches staff until a person settles what it flags." He has not answered
 - [x] The header and the footer, updated December 31, 2026 (decision 115), all in `src/config/site.ts`: About is in the menu and the footer, the portfolio arrow shows on the about page, and the admin's first menu link reads "All groups"
-- [ ] The header and the footer, still to do at launch: add the landing page's sections, how it works, and the legal pages as each is built (the rule in `site.ts`: a page is listed only once it exists). Ask Derek whether he wants anything else changed
+- [ ] The header and the footer, still to do at launch: add the landing page's sections, how it works, and the legal pages as each is built (the rule in `site.ts`: a page is listed only once it exists)
+- [ ] Build 2, asked for by Derek on December 31, 2026: the landing page, a better header and footer, and no portfolio arrow. The assistant proposed: the five lines in place of "Hello world!", the name at the left of the header with About and the menu at the right, and the four sister sites in a new Informative Media column in the footer. Not drawn and not agreed yet. Draw it first (decision 110)
 - [ ] The home page still reads "Hello world!". The about page and the header's name both link to it. It is the landing page's job (decision 108)
 - [ ] `/restaurants`: a public showcase of the outlets Menu Standards serves, listing only clients who agree (decision 64)
 - [ ] Legal pages under `src/app/legal/`, with the standard language each requires, in place before client data arrives:

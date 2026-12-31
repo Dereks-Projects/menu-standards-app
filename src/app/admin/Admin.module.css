@@ -4,13 +4,15 @@
  * Styles for "All groups" at /admin (decision 111): the page top, the
  * line that says which outlets need the Admin, one card for each group,
  * and inside it each outlet with its standing, its one button, and its
- * line of steps. Colors, sizes, and spacing come from the design tokens
- * in src/app/globals.css.
+ * line of steps. Under the cards, the "Archived" list (decision 116).
+ * Colors, sizes, and spacing come from the design tokens in
+ * src/app/globals.css.
  *
- * Color is spare on purpose. Each outlet has one dark button. Maroon
- * marks a group's name and the step an outlet is on. The small mark
- * beside a standing only repeats what its words say, so color is never
- * the only signal.
+ * Color is spare on purpose. Each outlet has one dark button. Manage and
+ * Restore are quiet white buttons, so the dark one stays the next step.
+ * Maroon marks a group's name and the step an outlet is on. The small
+ * mark beside a standing only repeats what its words say, so color is
+ * never the only signal.
  *
  * The line of steps looks the same as the one above every outlet screen
  * (src/components/outlet/OutletNav.module.css). A change to one belongs
@@ -166,12 +168,17 @@
 .groupHeader {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: baseline;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
   justify-content: space-between;
   padding-bottom: var(--space-4);
   margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
+}
+
+.groupHeaderText {
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .groupTitle {
@@ -186,6 +193,7 @@
 }
 
 .groupKind {
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
@@ -221,6 +229,14 @@
 .outletText {
   flex: 1 1 380px;
   min-width: 0;
+}
+
+/* A single restaurant's card: its quiet Manage button, then its one dark button. */
+.outletButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .outletTitle {
@@ -338,6 +354,112 @@
   overflow-wrap: anywhere;
 }
 
+/* Archived: a list that stays closed until it is asked for */
+
+.archived {
+  margin-top: var(--space-6);
+}
+
+.archivedSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* The browser's own arrow is replaced by the words "Show archived" and "Hide archived". */
+.archivedSummary::-webkit-details-marker {
+  display: none;
+}
+
+.archivedTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+}
+
+.archivedToggle {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.archivedSummary:hover .archivedToggle {
+  color: var(--color-accent-hover);
+}
+
+.whenOpen,
+.archived[open] .whenClosed {
+  display: none;
+}
+
+.archived[open] .whenOpen {
+  display: inline;
+}
+
+.archivedNote {
+  max-width: var(--measure);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.archivedList {
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+  list-style: none;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.archivedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.archivedRow + .archivedRow {
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.archivedText {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.archivedName {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.archivedFacts {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.archivedButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 /* The narrowest phones: four steps across would break "Program" in two, so the steps sit two by two. */
 
 @media (max-width: 359px) {
@@ -362,7 +484,8 @@
     padding: var(--space-3) var(--space-5);
   }
 
-  .group {
+  .group,
+  .archivedList {
     padding: var(--space-5) var(--space-6);
   }
 

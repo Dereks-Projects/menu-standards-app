@@ -171,6 +171,7 @@ export function newGroupRecords(request: NewGroupRequest, now: Date = new Date()
     kind: request.kind,
     createdAt,
     archivedAt: null,
+    deletingAt: null,
   };
 
   const outletInputs =
@@ -184,6 +185,7 @@ export function newGroupRecords(request: NewGroupRequest, now: Date = new Date()
     description: input.description,
     createdAt,
     archivedAt: null,
+    deletingAt: null,
     currentProgramId: null,
   }));
 

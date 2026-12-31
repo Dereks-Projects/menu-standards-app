@@ -14,7 +14,9 @@
  *    quiz folded shut until it is opened, and the way on to the next
  *    lesson.
  * LessonPager.tsx shows one of these at a time and draws the bar and the
- * Next button.
+ * Next button. It keeps the screen being shown in the page's address
+ * ("#part-2", "#check"), so a refresh stays on the same part and the
+ * browser's Back goes to the part before.
  *
  * A menu item is closed until it is tapped (decision 113): its name and
  * its price. Opening it shows its card (decision 102): what it is, one
@@ -103,8 +105,8 @@ export function LessonView({ lesson, quiz, next, homePath }: LessonViewProps) {
   const partCount = lesson.parts.length;
   const checkId = `check-${lesson.lessonId}`;
   const steps: LessonStep[] = [
-    ...lesson.parts.map((part, index) => ({ id: part.partId, label: `Part ${index + 1} of ${partCount}`, name: part.heading })),
-    { id: checkId, label: CHECK_NAME, name: CHECK_NAME },
+    ...lesson.parts.map((part, index) => ({ id: part.partId, label: `Part ${index + 1} of ${partCount}`, name: part.heading, anchor: `part-${index + 1}` })),
+    { id: checkId, label: CHECK_NAME, name: CHECK_NAME, anchor: "check" },
   ];
 
   return (

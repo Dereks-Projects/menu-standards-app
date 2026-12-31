@@ -13,29 +13,40 @@
  * practice tool or a question is still there when the reader comes back
  * to it.
  *
+ * The part that is showing is kept in the page's address, after the "#":
+ * "#part-2", or "#check" for the last screen. So:
+ * - refreshing the page stays on the same part,
+ * - the browser's Back, and the back swipe on a phone, go to the part
+ *   before, and no longer leave the lesson,
+ * - an address with no part, or one this lesson does not have, opens the
+ *   first part.
+ * The address is the only place it is kept. Nothing is recorded or sent
+ * anywhere: a browser never sends what follows the "#" to a server
+ * (decision 88). An answer tapped in a practice tool is not in the
+ * address, so a refresh still clears those.
+ *
  * Moving to another part brings the bar to the top of the screen and puts
  * the keyboard and a screen reader on it, so the new part is read from
- * its start.
+ * its start. Opening or refreshing the page moves nothing.
  *
- * Nothing is recorded or sent anywhere. Reloading the page starts the
- * lesson at its first part (decision 88).
- *
- * A browser file: it keeps track of which part is showing.
+ * A browser file: it reads and sets the page's address.
  */
 
 "use client";
 
-import { Children, type ReactNode, useEffect, useRef, useState } from "react";
+import { Children, type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 
 import styles from "./Formats.module.css";
 
-/** One part of the lesson, as the bar and the Next button name it. */
+/** One part of the lesson, as the bar, the Next button, and the address name it. */
 export type LessonStep = {
   readonly id: string;
   /** What the bar says while this part is showing: "Part 1 of 3". */
   readonly label: string;
   /** What the Next button that leads here says after "Next:". */
   readonly name: string;
+  /** What follows the "#" in the address while this part is showing: "part-2". Letters, numbers, and hyphens. */
+  readonly anchor: string;
 };
 
 type LessonPagerProps = {
@@ -44,25 +55,61 @@ type LessonPagerProps = {
   readonly children: ReactNode;
 };
 
+/** Tells React when the part of the address after the "#" changes. */
+function watchAddress(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function addressNow(): string {
+  return window.location.hash;
+}
+
+/** The server never sees what follows the "#", so it always draws the first part. */
+function addressOnServer(): string {
+  return "";
+}
+
 export function LessonPager({ steps, children }: LessonPagerProps) {
   const pages = Children.toArray(children);
   const count = Math.min(pages.length, steps.length);
-  const [current, setCurrent] = useState(0);
+  const address = useSyncExternalStore(watchAddress, addressNow, addressOnServer);
+  const named = steps.findIndex((entry) => `#${entry.anchor}` === address);
+  const current = named >= 0 && named < count ? named : 0;
+
   const bar = useRef<HTMLDivElement>(null);
-  // The first part is where the page opens, so nothing is moved until the reader presses a button.
-  const hasMoved = useRef(false);
 
+  // When the part changes, by a button or by the browser's Back, bring the bar to the top and put the focus on it.
+  // Every change of part is a change of address, so this listens for that and nothing else.
+  // Opening or refreshing the page changes no address, so it moves nothing.
   useEffect(() => {
-    if (!hasMoved.current || bar.current === null) {
-      return;
-    }
-    bar.current.focus({ preventScroll: true });
-    bar.current.scrollIntoView({ block: "start" });
-  }, [current]);
+    const anchors = new Set(steps.map((entry) => `#${entry.anchor}`));
+    let frame = 0;
+    const toTop = () => {
+      const now = window.location.hash;
+      if (now !== "" && !anchors.has(now)) {
+        return;
+      }
+      // Wait one frame, so the part being moved to is on the screen first.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        bar.current?.focus({ preventScroll: true });
+        bar.current?.scrollIntoView({ block: "start" });
+      });
+    };
+    window.addEventListener("hashchange", toTop);
+    return () => {
+      window.removeEventListener("hashchange", toTop);
+      cancelAnimationFrame(frame);
+    };
+  }, [steps]);
 
+  /** Shows another part by naming it in the address. The browser records the step, so its Back button returns here. */
   const show = (index: number) => {
-    hasMoved.current = true;
-    setCurrent(index);
+    const target = steps[index];
+    if (target !== undefined) {
+      window.location.hash = target.anchor;
+    }
   };
 
   const step = steps[current];

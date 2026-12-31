@@ -519,12 +519,17 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - [x] `pnpm lint`, `pnpm build`, commit, push: commit `43ebe17`, and Vercel's build of it is ready on production
 - [x] Derek saw the welcome live, December 31, 2026: "mobile is perfect", and the text is broken up better
 - [x] Fixed from that walk: on a wide screen the band is a card as wide as the lists, not the full width of the window (`Reader.module.css`)
-- [ ] Push that fix, then finish the walk (decision 110): one lesson end to end on a phone, and the tooltips and the Overview on a desktop
+- [x] The band fix is pushed: commit `9005338`
+- [x] Derek read a lesson live: "content looks good". He asked whether a refresh starts a lesson over. It did
+- [x] Fixed from that walk: a lesson keeps its part in the page's address, so a refresh stays put and Back goes to the part before (`LessonPager.tsx`, `LessonView.tsx`)
+- [ ] Push that fix, then finish the walk (decision 110): refresh and swipe back inside a lesson on a phone, and the tooltips and the Overview on a desktop
 
 ### Logged with chunk 10, not fixed
 - A lesson's sentences and its practice tools still show item names in capitals, as the menu prints them. Only the item rows are shown in title case
 - Title case is a rule of thumb. It will write "Mcallan" for a menu that prints "MCALLAN". The printed line under the item is always exact
 - Without scripts a lesson shows only its first part. The practice tools and quizzes already need scripts
+- A refresh keeps the part but clears any answer tapped in a practice tool or a question
+- Nothing remembers which lessons a person has finished. It can be kept on the phone itself with no accounts. Pitch it before building it
 - The words-to-know box drops a repeat only when two sentences read the same. Two cards that explain one word in different words are both kept
 - A tooltip appears on a screen at least 769 pixels wide with a pointer that can rest. A tablet shows none
 - The step styles are still written twice (logged with chunk 9)

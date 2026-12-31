@@ -516,8 +516,10 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - [x] The same lesson pieces draw the admin's Lessons tab, checked at desktop width
 - [x] The Overview's five fixes (decision 114): `src/app/admin/[group]/[outlet]/page.tsx`, `ProgramFrame.tsx`, `Program.module.css`
 - [x] Offline tests: every earlier suite, both type checks, `words.test.ts` (6), `lesson.test.tsx`, the new checks in `reader.test.tsx`, `screens.test.tsx`, and `groups.test.tsx`, 34 browser scenes in `run7.js`, and 59 of 59 breaks on purpose noticed
-- [ ] `pnpm lint`, `pnpm build`, commit, push
-- [ ] Walk through it live with Derek on a phone (decision 110): the welcome, one lesson end to end, and the tooltips on a desktop
+- [x] `pnpm lint`, `pnpm build`, commit, push: commit `43ebe17`, and Vercel's build of it is ready on production
+- [x] Derek saw the welcome live, December 31, 2026: "mobile is perfect", and the text is broken up better
+- [x] Fixed from that walk: on a wide screen the band is a card as wide as the lists, not the full width of the window (`Reader.module.css`)
+- [ ] Push that fix, then finish the walk (decision 110): one lesson end to end on a phone, and the tooltips and the Overview on a desktop
 
 ### Logged with chunk 10, not fixed
 - A lesson's sentences and its practice tools still show item names in capitals, as the menu prints them. Only the item rows are shown in title case

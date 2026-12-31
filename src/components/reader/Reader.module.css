@@ -11,7 +11,8 @@
  * so a link shows the program the Admin approved.
  *
  * These pages are read on a phone first, so on a phone they run edge to
- * edge. On a wide screen they sit in a column in the middle. Colors,
+ * edge. On a wide screen they sit in a column in the middle, and the
+ * welcome's band is a card in that column. Colors,
  * sizes, and spacing come from the design tokens in src/app/globals.css.
  *
  * Color: the band is the one strong color on a link, and it is a darker
@@ -305,8 +306,15 @@
     box-shadow: var(--shadow-sm);
   }
 
+  /* The band becomes a card as wide as the lists under it, not a stripe across the whole window. */
+  .band {
+    max-width: calc(760px - 2 * var(--space-4));
+    margin: var(--space-6) auto 0;
+    border-radius: var(--radius-lg);
+  }
+
   .bandInner {
-    padding: var(--space-7) var(--space-4);
+    padding: var(--space-6);
   }
 
   .bandButton {

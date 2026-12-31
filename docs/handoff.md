@@ -5,12 +5,12 @@ Updated the same day by the thread that built chunk 8: the admin's Program scree
 
 Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, the "All groups" screen (decision 111), is live:** commit `db3ad74`, and Derek walked it.
 
-**Chunk 10 is written to Derek's folder and tested offline: the team's link on a phone, the admin's tooltips, and the Overview fixes (decisions 113 and 114). It is not live until `.git/logs/HEAD` shows a commit for it and `.git/logs/refs/remotes/origin/main` shows the push.** If lint or build failed, that is the first thing to fix: ask Derek for the exact message. The offline bench has no ESLint and no real React types, so lint and build are the first true check of the new browser file, `LessonPager.tsx`.
+**Chunk 10 is live: the team's link on a phone, the admin's tooltips, and the Overview fixes (decisions 113 and 114).** Commit `43ebe17` passed lint and build. Derek saw the welcome and said the phone is perfect. One fix from that walk is in his folder and waits for a push: on a wide screen the band is a card, not the full width of the window. Check `.git/logs/HEAD` for a commit after `43ebe17`.
 
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
 **Next, in this order:**
-1. Chunk 10: Derek runs the five commands, then walk him through it on the live site (decision 110). On his phone: open a team link, the welcome, one lesson from its first part to "Check yourself". On his desktop: rest the pointer on a step and a tab, and look at the Overview.
+1. Finish the walk of chunk 10 on the live site (decision 110). Still to see: one lesson from its first part to "Check yourself", the tooltips on a desktop, and the Overview.
 2. The rest of Phase 8 in the build plan. Nothing in it is agreed yet.
 The guest question in its own box (decision 113, item 4) is held. It reopens the lesson writer and needs a paid rebuild, so pitch its cost before building it.
 
@@ -50,7 +50,7 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
 | fix | Saving the index (decision 112) | **Live December 30, and proven by the log** |
 | 9 | The "All groups" screen (decision 111) | **Live December 31, and walked** |
-| 10 | The team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114) | **Built December 31 and written to the folder. Not live until Derek pushes** |
+| 10 | The team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114) | **Live December 31. The band fix for wide screens waits for a push. The walk is half done** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 
@@ -166,7 +166,7 @@ What follows is the plan this chunk was built from, kept for the record.
 - **The landing page's words are settled** (decision 108). The page itself is Phase 11.
 - **Uncommitted in his folder as this note was updated:** every chunk 8 file, `docs/decisions.md`, `docs/build-plan.md`, and this file. The three documents as they stood before chunk 8 were committed and pushed on December 30 ("Docs: decisions 108 to 110, chunk 8 planned").
 
-## Chunk 10: built, not yet live
+## Chunk 10: live, with one fix waiting for a push
 
 Decisions 113 and 114 have the calls made while building, and the build plan has the list and what was logged.
 

@@ -7,12 +7,17 @@
  * what is the one next step.
  *
  * Top to bottom:
- * 1. Where the program stands, in a few words, with one button for the
- *    next step: settle the blockers, make a link, or nothing at all.
- * 2. Three boxes: Review (the checker's flags), Share (the links), and
+ * 1. The property's edition as the title, so the Admin always sees which
+ *    restaurant this is.
+ * 2. Where the program stands, in a few words, with one button for the
+ *    next step: settle the blockers, or make a link. When nothing is
+ *    needed the button is a quiet one, so the screen does not ask for
+ *    something its own words say is not needed.
+ * 3. Three boxes: Review (the checker's flags), Share (the links), and
  *    What your team gets (the lessons, flashcards, role play, and exams).
- *    Each opens its tab.
- * 3. The synopsis: the same words a manager sees on a manager link.
+ *    Each opens its tab. The boxes carry the counts, so the sentence
+ *    above them does not repeat them.
+ * 4. The synopsis: the same words a manager sees on a manager link.
  *
  * This page only reads and only counts. The flags are settled on the
  * Review tab (review/page.tsx) and the links are made on the Share tab
@@ -56,16 +61,9 @@ const TRACK_NAMES: Readonly<Record<Track, string>> = {
 type Stand = {
   readonly title: string;
   readonly line: string;
-  readonly action: { readonly href: string; readonly label: string };
+  /** "quiet" is true when the step is there to take but nothing needs doing, so the button does not shout. */
+  readonly action: { readonly href: string; readonly label: string; readonly quiet?: boolean };
 };
-
-/** What the checker left, as the start of a sentence. */
-function flagsSettled(standing: ProgramStanding): string {
-  if (standing.reviews.length > 0) {
-    return "Nothing blocks sharing";
-  }
-  return standing.settled.length > 0 ? "Every flag is settled" : "The checker found nothing to flag";
-}
 
 function whereItStands(outletPath: string, program: Program, standing: ProgramStanding): Stand {
   const build = { href: `${outletPath}/build`, label: "Go to Build" };
@@ -92,16 +90,14 @@ function whereItStands(outletPath: string, program: Program, standing: ProgramSt
   if (standing.working === 0) {
     return {
       title: "Ready to share",
-      line: `${flagsSettled(standing)}. ${standing.links.length === 0 ? "No link has been made yet." : "No link is working now."}`,
+      line: standing.links.length === 0 ? "No link has been made yet." : "No link is working now.",
       action: { href: `${outletPath}/share`, label: "Make a link" },
     };
   }
   return {
     title: standing.teamHasLink ? "Shared with your team" : "Shared with a manager",
-    line: `${flagsSettled(standing)} and ${plural(standing.working, "link is", "links are")} working. ${
-      look > 0 ? `${plural(look, "flag is", "flags are")} worth a look when you have time.` : "There is nothing you need to do."
-    }`,
-    action: { href: `${outletPath}/share`, label: "Make another link" },
+    line: look > 0 ? `${plural(look, "flag is", "flags are")} worth a look when you have time.` : "There is nothing you need to do.",
+    action: { href: `${outletPath}/share`, label: "Make another link", quiet: true },
   };
 }
 
@@ -205,7 +201,7 @@ export default async function ProgramOverviewPage({ params }: { params: OutletPa
       href: `${outlet.outletPath}/review`,
       icon: REVIEW_ICON,
       name: "Review",
-      text: "A second AI checked every word against the menu. You settle what it flags.",
+      text: "A second AI read this program against the menu. You settle what it flags.",
       foot: reviewLine(standing),
     },
     {
@@ -222,7 +218,8 @@ export default async function ProgramOverviewPage({ params }: { params: OutletPa
     <ProgramFrame
       outlet={outlet}
       current="overview"
-      title="Program"
+      eyebrow="Program"
+      title={outlet.edition}
       aside={
         <>
           Version {currentVersion(program)}
@@ -238,7 +235,7 @@ export default async function ProgramOverviewPage({ params }: { params: OutletPa
           </h2>
           <p className={styles.standLine}>{stand.line}</p>
         </div>
-        <Link href={stand.action.href} className={styles.primaryButton}>
+        <Link href={stand.action.href} className={stand.action.quiet === true ? styles.quietButton : styles.primaryButton}>
           {stand.action.label}
         </Link>
       </section>

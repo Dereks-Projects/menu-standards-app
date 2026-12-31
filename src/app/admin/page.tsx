@@ -13,6 +13,8 @@
  * 4. Under each outlet, the same line of steps the outlet's own screens
  *    show (src/components/outlet/OutletNav.tsx): Menus, Plan, Build,
  *    Program. Each step is a link, and says a word or two about itself.
+ *    Resting the pointer on a step, or reaching it with the Tab key,
+ *    shows a tooltip that says what the step is for (decision 113).
  *
  * This page decides nothing. Where an outlet stands, its next step, and
  * the words for both come from src/lib/tenants/outlet-stand.ts, which is
@@ -44,6 +46,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { OUTLET_STEPS, stepsDone } from "@/components/outlet/OutletNav";
+import { Tip, withTip } from "@/components/ui/Tip";
+import { TipKeys } from "@/components/ui/TipKeys";
 import { requireUnlocked } from "@/lib/auth/guard";
 import { type Group, type GroupKind, type Outlet, outletPath } from "@/lib/schemas/tenant";
 import { outletCountKey, summarizeOutletFiles } from "@/lib/storage/blob";
@@ -186,14 +190,15 @@ function OutletBlock({ row, level }: OutletBlockProps) {
         </Link>
       </div>
       <ol className={styles.steps} aria-label={`Steps for ${row.name}`}>
-        {OUTLET_STEPS.map(({ screen, label, path }, index) => {
+        {OUTLET_STEPS.map(({ screen, label, path, tip, tipAlign }, index) => {
+          const tipId = `tip-${row.key}-${screen}`;
           const isNow = stand.now === screen;
           const isDone = !isNow && done.includes(screen);
           const state = isNow ? ", now" : isDone ? ", done" : "";
           const stepClass = isNow ? `${styles.step} ${styles.stepNow ?? ""}` : isDone ? `${styles.step} ${styles.stepDone ?? ""}` : styles.step;
           return (
-            <li key={screen} className={styles.stepItem}>
-              <Link href={`${row.path}${path}`} className={stepClass}>
+            <li key={screen} className={withTip(styles.stepItem)}>
+              <Link href={`${row.path}${path}`} className={stepClass} aria-describedby={tipId}>
                 <span className={styles.stepState}>
                   Step {index + 1}
                   {state}
@@ -201,6 +206,9 @@ function OutletBlock({ row, level }: OutletBlockProps) {
                 <span className={styles.stepName}>{label}</span>
                 <span className={styles.stepNote}>{stand.notes[screen]}</span>
               </Link>
+              <Tip id={tipId} title={label} align={tipAlign}>
+                {tip}
+              </Tip>
             </li>
           );
         })}
@@ -307,6 +315,7 @@ export default async function AllGroupsPage() {
           </ul>
         )}
       </div>
+      <TipKeys />
     </section>
   );
 }

@@ -3,16 +3,22 @@
 Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
 Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is live: it passed lint and build and was pushed as commit `61c1009`.
 
-Updated December 31, 2026 by the thread that built chunk 9, the "All groups" screen (decision 111). **Chunk 9 is written to Derek's folder and tested offline. It is not live until `.git/logs/HEAD` shows a commit for it and `.git/logs/refs/remotes/origin/main` shows the push.** If lint or build failed, that is the first thing to fix: ask Derek for the exact message.
+Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, the "All groups" screen (decision 111), is live:** commit `db3ad74`, and Derek walked it.
+
+**Chunk 10 is written to Derek's folder and tested offline: the team's link on a phone, the admin's tooltips, and the Overview fixes (decisions 113 and 114). It is not live until `.git/logs/HEAD` shows a commit for it and `.git/logs/refs/remotes/origin/main` shows the push.** If lint or build failed, that is the first thing to fix: ask Derek for the exact message. The offline bench has no ESLint and no real React types, so lint and build are the first true check of the new browser file, `LessonPager.tsx`.
 
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
 **Next, in this order:**
-1. Chunk 9: Derek runs the five commands, then walk him through "All groups" on the live site (decision 110), and on into the walk still owed from chunk 8.
-2. Chunk 10, the team's link on a phone, and tooltips for the admin (decision 113, drawing frames 5 and 6). Two calls are Derek's and were put to him on December 30 without an answer yet: whether the guest question in its own box is built with chunk 10 or held (it reopens the lesson writer, decision 103, and needs a paid rebuild), and whether the band keeps the shade `#4f0f14`.
-Derek agreed all of it from drawings and is "on board with changes". Give him a short plan and wait for his go. He was getting lost in the detail by the end of this thread: keep every reply short, one step at a time, and say what he is looking at.
+1. Chunk 10: Derek runs the five commands, then walk him through it on the live site (decision 110). On his phone: open a team link, the welcome, one lesson from its first part to "Check yourself". On his desktop: rest the pointer on a step and a tab, and look at the Overview.
+2. The rest of Phase 8 in the build plan. Nothing in it is agreed yet.
+The guest question in its own box (decision 113, item 4) is held. It reopens the lesson writer and needs a paid rebuild, so pitch its cost before building it.
 
-**Still owed from chunk 8:** the walk through of Overview, Review, and the four team tabs (decision 110), and the two checks left from chunk 7: shut a link off, and open a blocker again to see the links pause. Derek saw the Share tab and the team's link, and made links.
+**How Derek reads.** On December 31 a reply that named chunks, frames, a closed lesson writer, and a color code got "I don't know what the fuck you are talking about". Say what he will see, in his words, and nothing else. Do not ask him to decide what the assistant can decide. He said "we need to keep moving through these edits".
+
+**The live site is `https://menu-standards-app.vercel.app`.** The menustandards.com domain is not connected to Vercel yet (it is at GoDaddy). The assistant sent him to menustandards.com on December 31, and that was wrong.
+
+**Still owed from chunk 8:** the walk through of the Review tab and the Admin's four team tabs (decision 110), and the two checks left from chunk 7: shut a link off, and open a blocker again to see the links pause. Derek has now seen "All groups", the Overview, the Share tab, and the team's link, and made links.
 
 Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. This file is replaced at each handoff.
 
@@ -43,8 +49,8 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
 | 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
 | fix | Saving the index (decision 112) | **Live December 30, and proven by the log** |
-| 9 | The "All groups" screen (decision 111) | **Built December 31 and written to the folder. Not live until Derek pushes** |
-| 10 | The team's link on a phone, and admin tooltips (decision 113) | **Agreed from drawings. Not built** |
+| 9 | The "All groups" screen (decision 111) | **Live December 31, and walked** |
+| 10 | The team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114) | **Built December 31 and written to the folder. Not live until Derek pushes** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 
@@ -160,7 +166,17 @@ What follows is the plan this chunk was built from, kept for the record.
 - **The landing page's words are settled** (decision 108). The page itself is Phase 11.
 - **Uncommitted in his folder as this note was updated:** every chunk 8 file, `docs/decisions.md`, `docs/build-plan.md`, and this file. The three documents as they stood before chunk 8 were committed and pushed on December 30 ("Docs: decisions 108 to 110, chunk 8 planned").
 
-## Chunk 9, the "All groups" screen: built, not yet live
+## Chunk 10: built, not yet live
+
+Decisions 113 and 114 have the calls made while building, and the build plan has the list and what was logged.
+
+- **What is in the folder.** New: `src/components/formats/lesson-text.ts` and `LessonPager.tsx`, and `src/components/ui/Tip.tsx`, `Tip.module.css`, and `TipKeys.tsx`. Changed: `src/app/globals.css` (three tokens for the band), `LessonView.tsx`, `Formats.module.css`, the three files in `src/components/reader/`, `OutletNav.tsx`, `ProgramFrame.tsx`, `Program.module.css`, `src/app/admin/page.tsx`, and `src/app/admin/[group]/[outlet]/page.tsx`.
+- **What Derek should see on a phone.** A team link opens on a dark band with the restaurant's name and one white button, "Start the first lesson". Five tabs sit on one line: Start, Lessons, Cards, Role play, Exam. A lesson shows "Part 1 of 2", menu items closed with a name and a price, and a dark "Next" button at the bottom.
+- **What Derek should see on a desktop.** Resting the pointer on Menus, Plan, Build, Program, or any Program tab shows a small dark box that says what it is for. The Overview's title is the restaurant's name, and "Make another link" is a white button.
+- **No saved program changed.** Test Kitchen does not need a rebuild.
+- **The test kit was saved again with chunk 10.** Its README says what is new.
+
+## Chunk 9, the "All groups" screen: live
 
 Decision 111 has the calls made while building, and the build plan has the list and what was logged.
 

@@ -17,8 +17,10 @@
  * approved.
  *
  * The two audiences differ in one place, the first page:
- * - An employee opens on a welcome: what this is, three steps, and one
- *   button to begin. It shows no counts (decision 85).
+ * - An employee opens on a welcome (decision 113): the edition's name on
+ *   a dark band with one button to begin, the three steps as rows that
+ *   can be tapped, and the first lessons. It shows no counts
+ *   (decision 85). The exam's pass mark is a rule, not a count.
  * - A manager opens on an overview: the synopsis, the counts, and every
  *   lesson.
  *
@@ -45,7 +47,7 @@ import { lessonRows } from "@/lib/schemas/program";
 
 import programStyles from "@/components/program/Program.module.css";
 
-import { ReaderClosed, ReaderFrame, lessonsPath, lessonsTab } from "./ReaderFrame";
+import { ReaderClosed, ReaderFrame, ReaderShell, lessonsPath, lessonsTab } from "./ReaderFrame";
 
 import styles from "./Reader.module.css";
 
@@ -114,36 +116,96 @@ function lessonList(link: OpenLink, withFacts: boolean) {
   });
 }
 
-/** "Welcome to the Bourbon Steak Edition", or "Welcome to The Lido Edition" for a name that brings its own "The". */
-function welcomeTitle(edition: string): string {
-  return /^the\s/i.test(edition) ? `Welcome to ${edition}` : `Welcome to the ${edition}`;
-}
+/** How many lessons the welcome lists before "See every lesson". */
+const WELCOME_LESSONS = 3;
 
-/** An employee's first page: the welcome (decision 85). It shows no counts. */
+/** The small arrow at the end of a row that leads somewhere. Decoration: the row's words say where. */
+const CHEVRON = (
+  <svg aria-hidden="true" className={styles.rowChevron} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 6l6 6-6 6" />
+  </svg>
+);
+
+/**
+ * An employee's first page: the welcome (decisions 85 and 113). The
+ * edition's name sits on a dark band with the one button that begins.
+ * Under it are the three steps, each a row that leads to its tab, and the
+ * first lessons. It shows no counts.
+ */
 function welcome(link: OpenLink) {
-  const first = link.program.lessons[0];
-  const steps = ["Read the lessons.", "Practice with flashcards and role play.", "Take the exam."];
+  const { program } = link;
+  const first = program.lessons[0];
+  const exam = program.exams[0];
+  const steps = [
+    { name: "Read the lessons", note: "A few minutes each, one part at a time.", href: `${link.base}/lessons` },
+    { name: "Practice", note: "Flashcards and guest questions.", href: `${link.base}/flashcards` },
+    ...(exam === undefined ? [] : [{ name: "Take the exam", note: `When you are ready. Pass at ${exam.passThreshold} percent.`, href: `${link.base}/exam` }]),
+  ];
+  // The first lessons of the first track taught, so the list starts where "Start the first lesson" does.
+  const firstTrack = first?.lesson.track;
+  const lessons = program.lessons.filter((entry) => entry.lesson.track === firstTrack).slice(0, WELCOME_LESSONS);
   return (
-    <ReaderFrame link={link} current="home" eyebrow="Menu training" title={welcomeTitle(link.edition)} detail={link.place}>
-      <p className={programStyles.lead}>This is your menu training. It teaches what we serve and what to say to a guest.</p>
-      <ol className={styles.steps}>
-        {steps.map((step, index) => (
-          <li key={step} className={styles.step}>
-            <span className={programStyles.lessonNumber} aria-hidden="true">
-              {index + 1}
-            </span>
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
-      {first !== undefined && (
-        <div className={programStyles.actions}>
-          <Link href={`${link.base}/course/${first.lesson.lessonId}`} prefetch={false} className={programStyles.primaryButton}>
-            Start the first lesson
-          </Link>
+    <ReaderShell link={link} current="home">
+      <section className={styles.band}>
+        <div className={styles.bandInner}>
+          <p className={styles.bandEyebrow}>Menu training</p>
+          <h1 className={styles.bandTitle}>{link.edition}</h1>
+          {link.place !== null && <p className={styles.bandPlace}>{link.place}</p>}
+          <p className={styles.bandLead}>What we serve, and what to say to a guest. Built from our own menus.</p>
+          {first !== undefined && (
+            <Link href={`${link.base}/course/${first.lesson.lessonId}`} prefetch={false} className={styles.bandButton}>
+              Start the first lesson
+            </Link>
+          )}
         </div>
-      )}
-    </ReaderFrame>
+      </section>
+
+      <div className={styles.column}>
+        <h2 className={styles.listTitle}>How it works</h2>
+        <ol className={styles.list}>
+          {steps.map((step, index) => (
+            <li key={step.name} className={styles.listItem}>
+              <Link href={step.href} prefetch={false} className={styles.rowLink}>
+                <span className={styles.stepNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span className={styles.rowText}>
+                  <span className={styles.rowName}>{step.name}</span>
+                  <span className={styles.rowNote}>{step.note}</span>
+                </span>
+                {CHEVRON}
+              </Link>
+            </li>
+          ))}
+        </ol>
+
+        {firstTrack !== undefined && lessons.length > 0 && (
+          <>
+            <h2 className={styles.listTitle}>{TRACK_LABELS[firstTrack]} lessons</h2>
+            <ol className={styles.list}>
+              {lessons.map(({ lesson }, index) => (
+                <li key={lesson.lessonId} className={styles.listItem}>
+                  <Link href={`${link.base}/course/${lesson.lessonId}`} prefetch={false} className={styles.rowLink}>
+                    <span className={styles.lessonNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.rowName}>{lesson.title}</span>
+                    </span>
+                    {CHEVRON}
+                  </Link>
+                </li>
+              ))}
+              <li className={styles.listItem}>
+                <Link href={`${link.base}/lessons`} prefetch={false} className={`${styles.rowLink} ${styles.rowMore ?? ""}`}>
+                  See every lesson
+                </Link>
+              </li>
+            </ol>
+          </>
+        )}
+      </div>
+    </ReaderShell>
   );
 }
 
@@ -230,7 +292,7 @@ export async function readerLessonPage(audience: ReaderAudience, params: LessonL
   const inTrack = lessons.filter((entry) => entry.lesson.track === found.lesson.track);
   const following = inTrack[inTrack.indexOf(found) + 1];
   return (
-    <ReaderFrame link={link} current={lessonsTab(link)} title={found.lesson.title} detail={`${TRACK_LABELS[found.lesson.track]} lesson`}>
+    <ReaderFrame link={link} current={lessonsTab(link)} title={found.lesson.title} eyebrow={`${TRACK_LABELS[found.lesson.track]} lesson`}>
       <LessonView
         lesson={found.lesson}
         quiz={found.quiz}

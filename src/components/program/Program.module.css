@@ -4,9 +4,10 @@
  * Styles for the Program screen (decision 109): the frame and its tabs
  * (ProgramFrame.tsx), the Overview, Review, and Share tabs, the checker's
  * flags (FlagsPanel.tsx), and the lesson lists. The pages a secret link
- * opens share the frame, the tabs, the tiles, and the lesson lists
- * (src/components/reader/), so a link looks like the program the Admin
- * approved. Colors, sizes, and spacing come from the design tokens in
+ * opens share the titles, the tiles, and the lesson lists
+ * (src/components/reader/), so a link shows the program the Admin
+ * approved. A link has its own frame and tabs, drawn for a phone
+ * (src/components/reader/Reader.module.css, decision 113). Colors, sizes, and spacing come from the design tokens in
  * src/app/globals.css.
  *
  * Color: one accent. Maroon marks where you are and what can be pressed.
@@ -70,8 +71,7 @@
 }
 
 /*
- * The tabs. The Program screen and the link pages use this one set of
- * rules, so they look the same. The row wraps onto a second line on a
+ * The Program screen's tabs. The row wraps onto a second line on a
  * narrow screen, so no tab is ever hidden off the edge. The current tab is
  * marked by its aria-current attribute, so the look always matches what
  * screen readers announce, and it pairs the accent color with an
@@ -198,6 +198,27 @@
   background-color: var(--color-ink-hover);
 }
 
+/* A step that is there to take when nothing needs doing: the same size, without the dark fill. */
+.quietButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-decoration: none;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.quietButton:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+}
+
 /* One opening sentence on a tab: what the tab is for. */
 .intro {
   max-width: var(--measure);
@@ -304,8 +325,9 @@
     background-color var(--transition-fast);
 }
 
+/* The icons are plain. Maroon is kept for where you are (decision 109). */
 .boxIcon {
-  color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .boxName {

@@ -42,6 +42,13 @@
   --color-accent-hover: #400000;
   --color-accent-soft: #f6eded;
 
+  /* The band at the top of an employee's welcome (decision 113): a darker
+     shade than the accent, so a large block of it is not too red on a
+     screen. White measures 14.9 to 1 on it, and the soft tint 11.3 to 1. */
+  --color-band: #4f0f14;
+  --color-on-band: #ffffff;
+  --color-band-soft: #f1dcdc;
+
   /* Status. Each state always pairs its color with an icon and a word,
      so meaning never depends on color alone. */
   --color-warning-text: #7a4a00;

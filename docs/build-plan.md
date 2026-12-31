@@ -494,22 +494,38 @@ Screens only. No rule in `flags.ts`, `src/lib/links/`, or storage changed, and t
 - [x] `src/lib/tenants/outlet-stand.ts`: where each outlet stands, its one next step, and the top line, worked out from the index and the one listing of storage
 - [x] `src/components/outlet/OutletNav.tsx`: `OUTLET_STEPS` is exported, so both screens read one list of steps
 - [x] Offline tests: every earlier suite, both type checks, `stand.test.ts` (18), `groups.test.tsx`, 20 browser scenes at five widths, and 46 of 46 breaks on purpose noticed
-- [ ] `pnpm lint`, `pnpm build`, commit, push
-- [ ] Walk through it live with Derek (decision 110), and finish the walk owed from chunk 8: Overview, Review, and the four team tabs
+- [x] `pnpm lint`, `pnpm build`, commit, push: commit `db3ad74`, and Vercel's build of it is ready on production
+- [x] Walked live with Derek, December 31, 2026: "All groups" and the Overview. He made a link and opened it. The Overview's five points became decision 114
+- [ ] Still owed from the chunk 8 walk: the Review tab, and the Admin's four team tabs
 
 ### Logged with chunk 9, not fixed
 - The step styles are written twice, in `OutletNav.module.css` and `Admin.module.css`. One shared piece can replace them when the steps next change
 - The page cannot say how many flags are open, or whether a build was started and not finished. Each needs one more read for every outlet (decision 111)
 - The site's menu still says "Admin" for this page (`src/config/site.ts`). The page is titled "All groups"
 
-### Chunk 10: the team's link on a phone, and admin tooltips (decision 113, agreed from drawings, not built)
-- [ ] Welcome: the dark band, the three steps as rows, the first lessons
-- [ ] Tabs on one line on a phone, with the shorter words
-- [ ] A lesson one part at a time, with the bar and the Next button
-- [ ] Menu items closed by default, normal case, and words to know said once for a part
-- [ ] Pitch first: the guest question in its own box. It changes how a lesson is written and needs a rebuild
-- [ ] Tooltips on the admin's steps and tabs, on pointer and on keyboard focus
-- [ ] The same lesson pieces draw the admin's four team tabs, so check those at desktop width too
+### Chunk 10: the team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114, built December 31, 2026)
+Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and no saved program changes.
+- [x] Derek said go, December 31, 2026
+- [x] Welcome: the dark band, the three steps as rows, the first lessons (`src/components/reader/ReaderPages.tsx`, `Reader.module.css`)
+- [x] Tabs on one line on a phone, with the shorter words (`src/components/reader/ReaderFrame.tsx`)
+- [x] The band's shade as design tokens in `src/app/globals.css`
+- [x] A lesson one part at a time, with the bar and the Next button (`src/components/formats/LessonPager.tsx`, `LessonView.tsx`, `Formats.module.css`)
+- [x] Menu items closed by default, title case for a name printed in capitals, and words to know said once for a part (`src/components/formats/lesson-text.ts`)
+- [ ] Pitch first, not built: the guest question in its own box. It changes how a lesson is written and needs a rebuild
+- [x] Tooltips on the admin's steps and tabs, on pointer and on keyboard focus (`src/components/ui/Tip.tsx`, `Tip.module.css`, `TipKeys.tsx`, used by `OutletNav.tsx`, `ProgramFrame.tsx`, and `src/app/admin/page.tsx`)
+- [x] The same lesson pieces draw the admin's Lessons tab, checked at desktop width
+- [x] The Overview's five fixes (decision 114): `src/app/admin/[group]/[outlet]/page.tsx`, `ProgramFrame.tsx`, `Program.module.css`
+- [x] Offline tests: every earlier suite, both type checks, `words.test.ts` (6), `lesson.test.tsx`, the new checks in `reader.test.tsx`, `screens.test.tsx`, and `groups.test.tsx`, 34 browser scenes in `run7.js`, and 59 of 59 breaks on purpose noticed
+- [ ] `pnpm lint`, `pnpm build`, commit, push
+- [ ] Walk through it live with Derek on a phone (decision 110): the welcome, one lesson end to end, and the tooltips on a desktop
+
+### Logged with chunk 10, not fixed
+- A lesson's sentences and its practice tools still show item names in capitals, as the menu prints them. Only the item rows are shown in title case
+- Title case is a rule of thumb. It will write "Mcallan" for a menu that prints "MCALLAN". The printed line under the item is always exact
+- Without scripts a lesson shows only its first part. The practice tools and quizzes already need scripts
+- The words-to-know box drops a repeat only when two sentences read the same. Two cards that explain one word in different words are both kept
+- A tooltip appears on a screen at least 769 pixels wide with a pointer that can rest. A tablet shows none
+- The step styles are still written twice (logged with chunk 9)
 
 ### Logged with chunk 8, not fixed
 - Menus, Plan, and Build got the line of steps and nothing else. Their insides were not drawn, so their colored chips and their opening sentences are as they were. Draw them before changing them (decision 110)

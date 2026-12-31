@@ -16,6 +16,16 @@
  * well as by sight. Maroon marks where you are, and nothing else on the
  * frame is colored (decision 109).
  *
+ * Each tab has a tooltip that says what it is for (decision 113,
+ * src/components/ui/Tip.tsx). It shows to a resting pointer and to the Tab
+ * key, on a wide screen. A tooltip never holds the only copy of anything:
+ * every tab also opens with a sentence that says what it is for.
+ *
+ * The small label over the title is the program's edition. The Overview
+ * turns the two around: its title is the edition, and its label says
+ * "Program", so the restaurant's name is the largest thing on the screen
+ * the Admin sees first.
+ *
  * Brand (decisions 37 and 86): the property's name appears here only as
  * content, as its edition. Menu Standards stays the product's name in the
  * site's header.
@@ -31,6 +41,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { OutletNav, type OutletScreen, stepsDone } from "@/components/outlet/OutletNav";
+import { Tip, withTip } from "@/components/ui/Tip";
 
 import styles from "./Program.module.css";
 
@@ -47,20 +58,28 @@ export type FrameOutlet = {
 /** The tabs of the Program screen. Each screen says which one it sits under. */
 export type ProgramTab = "overview" | "review" | "share" | "lessons" | "flashcards" | "role-play" | "exam";
 
-type TabEntry = { readonly tab: ProgramTab; readonly label: string; readonly path: string };
+type TabEntry = {
+  readonly tab: ProgramTab;
+  readonly label: string;
+  readonly path: string;
+  /** What the tab's tooltip says (decision 113): what the tab is for, in one or two short sentences. */
+  readonly tip: string;
+  /** "end" for the last tabs in the row, so the tooltip stays on the screen. */
+  readonly tipAlign: "start" | "end";
+};
 
 /** Each path is added to the outlet's address, and matches a folder under src/app/admin/[group]/[outlet]/. */
 const ADMIN_TABS: readonly TabEntry[] = [
-  { tab: "overview", label: "Overview", path: "" },
-  { tab: "review", label: "Review", path: "/review" },
-  { tab: "share", label: "Share", path: "/share" },
+  { tab: "overview", label: "Overview", path: "", tip: "Where this program stands, and its one next step.", tipAlign: "start" },
+  { tab: "review", label: "Review", path: "/review", tip: "What the checker flagged. Nothing is shared until every blocker is settled.", tipAlign: "start" },
+  { tab: "share", label: "Share", path: "/share", tip: "Make a link for your team or for a manager. Shut one off at any time.", tipAlign: "start" },
 ];
 
 const TEAM_TABS: readonly TabEntry[] = [
-  { tab: "lessons", label: "Lessons", path: "/lessons" },
-  { tab: "flashcards", label: "Flashcards", path: "/flashcards" },
-  { tab: "role-play", label: "Role play", path: "/role-play" },
-  { tab: "exam", label: "Exam", path: "/exam" },
+  { tab: "lessons", label: "Lessons", path: "/lessons", tip: "Every lesson, exactly as your team reads it.", tipAlign: "start" },
+  { tab: "flashcards", label: "Flashcards", path: "/flashcards", tip: "One card for each key word on the menus.", tipAlign: "start" },
+  { tab: "role-play", label: "Role play", path: "/role-play", tip: "Guest questions to answer out loud.", tipAlign: "end" },
+  { tab: "exam", label: "Exam", path: "/exam", tip: "The gate at the end of each track.", tipAlign: "end" },
 ];
 
 /** A built program stands for the three steps before it: menus read, a plan approved, and a build. */
@@ -71,6 +90,8 @@ type ProgramFrameProps = {
   /** The tab this screen sits under. */
   readonly current: ProgramTab;
   readonly title: string;
+  /** The small label over the title. The program's edition unless the screen gives another. */
+  readonly eyebrow?: string;
   /** A line under the title, such as "Food lesson". */
   readonly detail?: string | null;
   /** A short line beside the title, such as the version. */
@@ -78,21 +99,27 @@ type ProgramFrameProps = {
   readonly children: ReactNode;
 };
 
-export function ProgramFrame({ outlet, current, title, detail = null, aside = null, children }: ProgramFrameProps) {
-  const tab = ({ tab: name, label, path }: TabEntry) => (
-    <li key={name}>
-      <Link href={`${outlet.outletPath}${path}`} className={styles.tab} aria-current={name === current ? "page" : undefined}>
-        {label}
-      </Link>
-    </li>
-  );
+export function ProgramFrame({ outlet, current, title, eyebrow, detail = null, aside = null, children }: ProgramFrameProps) {
+  const tab = ({ tab: name, label, path, tip, tipAlign }: TabEntry) => {
+    const tipId = `tip-tab-${name}`;
+    return (
+      <li key={name} className={withTip()}>
+        <Link href={`${outlet.outletPath}${path}`} className={styles.tab} aria-current={name === current ? "page" : undefined} aria-describedby={tipId}>
+          {label}
+        </Link>
+        <Tip id={tipId} title={label} align={tipAlign}>
+          {tip}
+        </Tip>
+      </li>
+    );
+  };
   return (
     <section className={styles.page}>
       <OutletNav groupSlug={outlet.groupSlug} outletSlug={outlet.outletSlug} place={outlet.place} current="program" done={STEPS_WITH_A_PROGRAM} wide />
       <div className={`${styles.card} ${styles.cardWide ?? ""}`}>
         <div className={styles.head}>
           <div className={styles.headText}>
-            <p className={styles.edition}>{outlet.edition}</p>
+            <p className={styles.edition}>{eyebrow ?? outlet.edition}</p>
             <h1 className={`${styles.title} ${styles.titleLarge ?? ""}`}>{title}</h1>
             {detail !== null && <p className={styles.detail}>{detail}</p>}
           </div>

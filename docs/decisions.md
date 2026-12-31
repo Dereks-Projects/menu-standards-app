@@ -1043,7 +1043,7 @@ All of it comes from what the page already reads, so it adds no cost and no wait
 *Proven on the live site:* Derek pushed the change and made a link at 5:44 PM on December 30, 2026. It saved. The log held both tags: storage reported `"2da9…"` and the file arrived with `W/"2da9…"`. The tag that rides with the file carries a "W/" on the front, the mark of a weak tag, and storage refuses that form. Saving flags, building, and shutting off a link are trusted again.
 *Recorded:* December 30, 2026.
 
-**113. The team's link is redrawn for a phone, and the admin gets tooltips.** Agreed by Derek on December 30, 2026, from two drawings, after he read a lesson on a phone and called it "a big run on sentence" and the welcome "underwhelming". He also said he was getting lost in the admin's screens. Not built yet. The drawings are frames 5 and 6 at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu, and frame 4 shows one tooltip.
+**113. The team's link is redrawn for a phone, and the admin gets tooltips.** Agreed by Derek on December 30, 2026, from two drawings, after he read a lesson on a phone and called it "a big run on sentence" and the welcome "underwhelming". He also said he was getting lost in the admin's screens. Built December 31, 2026, as chunk 10, all but item 4. The drawings are frames 5 and 6 at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu, and frame 4 shows one tooltip.
 1. Welcome: the edition's name on a dark band with the start button, the three steps as rows that can be tapped, and the first lessons listed under them. The band is a darker shade than the accent, "not too red", for screens. The drawing uses `#4f0f14`. Settle the shade as a design token when it is built.
 2. Tabs: five across on one line on a phone, with shorter words: Start, Lessons, Cards, Role play, Exam.
 3. A lesson is read one part at a time: a bar says "Part 1 of 3", and a Next button sits at the bottom.
@@ -1053,3 +1053,30 @@ All of it comes from what the page already reads, so it adds no cost and no wait
 The team's rule stands (decision 85): no counts on an employee's link. Version 1 has no accounts, so nothing here tracks progress.
 *Why:* the content is good and the page did not show it. Everything had the same weight, every item was open, and the same sentence repeated on four cards in a row.
 *Recorded:* December 30, 2026.
+*Built:* December 31, 2026, to the drawings, after Derek opened a new link on the live site and again called it underwhelming. The calls made while building it, one line each:
+- Item 4, the guest question in its own box, is not built. It reopens the lesson writer (decision 103) and needs a paid rebuild. It stays a pitch.
+- The band's shade is now three design tokens in `src/app/globals.css`: `--color-band` (`#4f0f14`), `--color-on-band`, and `--color-band-soft`. White measures 14.9 to 1 on the band.
+- A link has its own frame now (`src/components/reader/`): the tabs on one line under the site's header, every tab the same width, and the page edge to edge on a phone. On a wide screen the page is a card in the middle. The message for a link that does not open is unchanged.
+- A manager's link uses the same short word, "Cards". The Admin's own tabs still say Flashcards.
+- The welcome follows the program: the pass mark is the exam's own, there is no exam step when the program has no exam, and the list is the first three lessons of the first track taught. An outlet inside a group keeps its second line, the outlet and its group.
+- Decision 85 stands. The pass mark is a rule the exam keeps, not a count, and the lessons are numbered 1 to 3. Nothing else on the welcome is a number.
+- A lesson's screens are its parts, then one last screen, "Check yourself", with the quiz and the way to the next lesson. "Start here" opens the first part. The bar has one piece for each screen.
+- `src/components/formats/LessonPager.tsx` shows one screen at a time. Every screen stays on the page, hidden, so an answer is still there when the reader comes back. Nothing is recorded, and a reload starts at the first part (decision 88).
+- The button back is "Previous part", not "Back", because a practice tool on the same screen can have a Back of its own.
+- Moving to another part puts the bar at the top of the screen and gives it the keyboard's focus, so the new part is read from its start.
+- Item names: a name the menu prints all in capitals is shown in title case, and any other name is left alone. Title case and not sentence case, because code cannot know that "MAINE" or "MARGAUX" is a proper name. The rules are in `src/components/formats/lesson-text.ts`. Nothing saved changes, and the printed line is still shown exactly as printed (decision 50).
+- Words to know: every sentence from the part's cards, each said once, in one box under the items. The saved cards are untouched, so a flag on a card's words still points at that card.
+- Tooltips are three small files in `src/components/ui/`: `Tip.tsx`, `Tip.module.css`, and `TipKeys.tsx`. They are on the outlet's steps, the Program screen's tabs, and the steps under each outlet on "All groups". The team's link has none.
+- A tooltip shows to a resting pointer and to the Tab key, on a screen at least 769 pixels wide with a pointer that can rest. The pointer can cross onto it, and Escape puts it away (WCAG 2.2, 1.4.13). A screen reader gets its words through the link, whether or not the box is showing.
+- The same lesson pieces draw the Admin's Lessons tab, so it is read one part at a time too. Checked at desktop width.
+- Tested offline: every earlier suite, both type checks, three new server tests, 34 browser scenes from 320 to 1200 pixels wide, and 59 breaks on purpose, all noticed. One break was missed at first: five tabs bunched at the left edge passed. A check that the tabs fill the line was added.
+
+**114. The Overview asks for nothing when nothing is needed.** Agreed by Derek on December 31, 2026, on the live walk through of chunk 9, when he asked for the Overview to be analyzed and said yes to all five points. Built the same day, with chunk 10.
+1. When a program is shared and nothing is needed, its one button, "Make another link", is a quiet button. The screen said "There is nothing you need to do" beside the loudest button on it.
+2. The Review box says "A second AI read this program against the menu." It said "checked every word", which is a promise an AI cannot keep, and a buyer's engineer would press on it.
+3. The sentence about where the program stands no longer repeats what the three boxes count. Shared reads "There is nothing you need to do." Ready to share reads "No link has been made yet."
+4. The Overview's title is the property's edition, with "Program" as the small label over it. The restaurant's name was the smallest text on the screen. The other tabs keep the tab's name as the title.
+5. The three boxes' icons are plain. Maroon is kept for where you are (decision 109).
+Items 3 and 4 change the layout and were built without a drawing first, because Derek said to keep moving. The walk through on the live site is their check (decision 110).
+*Why:* none of the five was a broken rule or a wrong fact. Each made a true screen harder to trust at a glance.
+*Recorded:* December 31, 2026.

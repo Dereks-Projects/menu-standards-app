@@ -2,44 +2,314 @@
  * Location: menu-standards-app/src/components/reader/Reader.module.css
  *
  * Styles for the pages a secret link opens (ReaderFrame.tsx and
- * ReaderPages.tsx): the space under the tabs, and the three steps on an
- * employee's "Start here" page. The frame, the tabs, the titles, the
- * tiles, and the lesson lists use the Program screen's own styles
- * (src/components/program/Program.module.css), so a link looks like the
- * program the Admin approved, and its tabs look like the Admin's
- * (decision 109).
+ * ReaderPages.tsx), as redrawn for a phone (decision 113): the tabs on
+ * one line, the white panel a page sits on, and an employee's welcome,
+ * with its dark band, its three steps, and its first lessons.
  *
- * These pages are read on a phone first. Colors, sizes, and spacing come
- * from the design tokens in src/app/globals.css.
+ * The titles, the tiles, and the lesson lists inside a page still use the
+ * Program screen's own styles (src/components/program/Program.module.css),
+ * so a link shows the program the Admin approved.
+ *
+ * These pages are read on a phone first, so on a phone they run edge to
+ * edge. On a wide screen they sit in a column in the middle. Colors,
+ * sizes, and spacing come from the design tokens in src/app/globals.css.
+ *
+ * Color: the band is the one strong color on a link, and it is a darker
+ * shade than the accent (--color-band). The current tab pairs the accent
+ * with an underline, so color is never the only signal.
  */
 
-/* The space under the tabs. The tabs themselves are the Program screen's (Program.module.css). */
-
-.nav {
-  margin-bottom: var(--space-5);
+.reader {
+  padding-bottom: var(--space-7);
 }
 
-/* The three steps on "Start here" */
+/* The tabs: one line, every tab the same width, right under the site's header. */
 
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: var(--measure);
+.tabsBar {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  max-width: 760px;
   padding: 0;
-  margin-top: var(--space-5);
+  margin-inline: auto;
   list-style: none;
 }
 
-/* One step: its number, drawn like a lesson's number, then what to do. */
-.step {
+.tabItem {
+  min-width: 0;
+}
+
+.tab {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: var(--space-3) var(--space-4);
-  font-weight: var(--weight-medium);
-  background-color: var(--color-page);
+  justify-content: center;
+  min-height: 46px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.tab:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+  border-bottom-color: var(--color-border-strong);
+}
+
+.tab[aria-current="page"],
+.tab[aria-current="page"]:hover {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+/* The ring stays inside the bar, so the edge of the screen never cuts it off. */
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The white panel every page but the welcome sits on. Edge to edge on a phone. */
+
+.panel {
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* An employee's welcome: the band */
+
+.band {
+  color: var(--color-on-band);
+  background-color: var(--color-band);
+}
+
+.bandInner {
+  max-width: 760px;
+  padding: var(--space-6) var(--space-4);
+  margin-inline: auto;
+}
+
+.bandEyebrow {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-band-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.bandTitle {
+  margin-top: var(--space-1);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.bandPlace {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--color-band-soft);
+}
+
+.bandLead {
+  max-width: 34rem;
+  margin-top: var(--space-3);
+  line-height: 1.5;
+}
+
+/* The one button on the band: light on dark, so it is the first thing seen. */
+.bandButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-5);
+  margin-top: var(--space-5);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  text-align: center;
+  text-decoration: none;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+}
+
+.bandButton:hover {
+  color: var(--color-text);
+  background-color: var(--color-accent-soft);
+}
+
+/* On the dark band the ring is light, so it can be seen. */
+.bandButton:focus-visible {
+  outline-color: var(--color-on-band);
+}
+
+/* An employee's welcome: the lists under the band */
+
+.column {
+  max-width: 760px;
+  padding: 0 var(--space-4);
+  margin-inline: auto;
+}
+
+.listTitle {
+  padding: 0 var(--space-1);
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+}
+
+.listItem + .listItem {
+  border-top: 1px solid var(--color-border);
+}
+
+/* One row: a link the whole width, tall enough to tap. */
+.rowLink {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--transition-fast);
+}
+
+.rowLink:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-hover);
+}
+
+.listItem:first-child .rowLink {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.listItem:last-child .rowLink {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.listItem:only-child .rowLink {
+  border-radius: var(--radius-md);
+}
+
+.rowLink:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A step's number, in a soft circle. */
+.stepNumber {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+/* A lesson's number, plain. */
+.lessonNumber {
+  flex: 0 0 20px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+.rowText {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowName {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowNote {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.rowChevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+/* "See every lesson": the last row of the list, in the accent, because it leads on. */
+.rowMore {
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+}
+
+.rowMore:hover {
+  color: var(--color-accent-hover);
+}
+
+/* The narrowest phones: five tabs still fit on one line at a smaller size. */
+
+@media (max-width: 359px) {
+  .tab {
+    font-size: var(--text-xs);
+  }
+
+  .bandTitle {
+    font-size: var(--text-xl);
+  }
+}
+
+/* A wide screen: the page becomes a card in the middle. */
+
+@media (min-width: 769px) {
+  .reader {
+    padding-bottom: var(--space-8);
+  }
+
+  .panel {
+    max-width: 760px;
+    padding: var(--space-6);
+    margin: var(--space-6) auto 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .bandInner {
+    padding: var(--space-7) var(--space-4);
+  }
+
+  .bandButton {
+    display: inline-flex;
+  }
 }

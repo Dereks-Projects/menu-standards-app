@@ -1,0 +1,102 @@
+/*
+ * Location: menu-standards-app/src/components/ui/Tip.module.css
+ *
+ * Styles for the Admin's tooltips (Tip.tsx, decision 113): a small dark
+ * box under a step or a tab that says what it is for.
+ *
+ * The box is not drawn at all until it is wanted, so it never adds to the
+ * width of a page. It is wanted when the pointer rests on its wrapper or
+ * the link beside it has keyboard focus, and only on a screen that is
+ * wide and has a pointer that can rest. A phone never shows it.
+ *
+ * The outer piece has clear space at its top, so the pointer can cross
+ * from the link to the box without leaving the tooltip. Colors, sizes,
+ * and spacing come from the design tokens in src/app/globals.css.
+ */
+
+.host {
+  position: relative;
+}
+
+.tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  display: none;
+  width: 250px;
+  padding-top: 10px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+
+.tipEnd {
+  right: 0;
+  left: auto;
+}
+
+.box {
+  position: relative;
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-on-ink);
+  background-color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+/* The small point that ties the box to what it describes. */
+.box::before {
+  position: absolute;
+  top: -5px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  content: "";
+  background-color: var(--color-ink);
+  transform: rotate(45deg);
+}
+
+.tipEnd .box::before {
+  right: 18px;
+  left: auto;
+}
+
+.title {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+/* A short wait before it appears, so it does not flash as the pointer passes over. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 769px) and (hover: hover) {
+  .host:hover > .tip,
+  .host > a:focus-visible ~ .tip {
+    display: block;
+    animation: appear 120ms ease 300ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host:hover > .tip,
+  .host > a:focus-visible ~ .tip {
+    animation: none;
+  }
+}
+
+/* Escape puts every tooltip away until the pointer or the focus moves again (TipKeys.tsx). */
+:global(html[data-tips="off"]) .host > .tip.tip {
+  display: none;
+}

@@ -14,9 +14,14 @@
  * readers as well as by sight. Each state is said in words, so the colored
  * line over a step is never the only signal.
  *
+ * Each step has a tooltip that says what it is for (decision 113,
+ * src/components/ui/Tip.tsx). The bar also includes TipKeys once, which
+ * lets the Escape key put a tooltip away on any outlet screen, the
+ * Program screen's tabs included.
+ *
  * Each screen says which step is current and which steps are done, from
- * what it has already read, so this works the same on the server and in
- * the browser, with no hooks. Program is the outlet's own address, and
+ * what it has already read, so this renders on the server, with no hooks
+ * of its own. Program is the outlet's own address, and
  * every tab of the Program screen shows Program as the current step.
  *
  * The bar sits above a screen's card, on the page itself, and is as wide
@@ -24,6 +29,9 @@
  */
 
 import Link from "next/link";
+
+import { Tip, withTip } from "@/components/ui/Tip";
+import { TipKeys } from "@/components/ui/TipKeys";
 
 import styles from "./OutletNav.module.css";
 
@@ -36,12 +44,16 @@ const ADMIN_PATH = "/admin";
  * src/app/admin/[group]/[outlet]/. Program is the outlet's own address.
  * The "All groups" screen (src/app/admin/page.tsx) draws the same steps
  * under each outlet, so it reads them from here.
+ *
+ * "tip" is what a step's tooltip says (decision 113): what the step is
+ * for, in one or two short sentences. The last step's tooltip lines up
+ * with the right edge, so it stays on the screen.
  */
 export const OUTLET_STEPS = [
-  { screen: "upload", label: "Menus", path: "/upload" },
-  { screen: "plan", label: "Plan", path: "/plan" },
-  { screen: "build", label: "Build", path: "/build" },
-  { screen: "program", label: "Program", path: "" },
+  { screen: "upload", label: "Menus", path: "/upload", tip: "The menus this outlet's program is built from. Upload a PDF, a photo, or a screenshot.", tipAlign: "start" },
+  { screen: "plan", label: "Plan", path: "/plan", tip: "The one page plan for this outlet. Nothing is built until you approve it.", tipAlign: "start" },
+  { screen: "build", label: "Build", path: "/build", tip: "Builds the program from the approved plan. A second AI then reads it against the menus.", tipAlign: "start" },
+  { screen: "program", label: "Program", path: "", tip: "The finished program. Settle its flags, share it, and see what your team sees.", tipAlign: "end" },
 ] as const;
 
 export type OutletScreen = (typeof OUTLET_STEPS)[number]["screen"];
@@ -117,16 +129,18 @@ export function OutletNav({ groupSlug, outletSlug, place, current, done = [], wi
       </nav>
       <nav aria-label="Steps for this outlet">
         <ol className={styles.steps}>
-          {OUTLET_STEPS.map(({ screen, label, path }, index) => {
+          {OUTLET_STEPS.map(({ screen, label, path, tip, tipAlign }, index) => {
             const isCurrent = screen === current;
             const isDone = !isCurrent && done.includes(screen);
             const state = isCurrent ? ", you are here" : isDone ? ", done" : "";
+            const tipId = `tip-step-${screen}`;
             return (
-              <li key={screen} className={styles.stepItem}>
+              <li key={screen} className={withTip(styles.stepItem)}>
                 <Link
                   href={`${outletPath}${path}`}
                   className={isDone ? `${styles.step} ${styles.stepDone ?? ""}` : styles.step}
                   aria-current={isCurrent ? "step" : undefined}
+                  aria-describedby={tipId}
                 >
                   <span className={styles.stepState}>
                     Step {index + 1}
@@ -134,11 +148,15 @@ export function OutletNav({ groupSlug, outletSlug, place, current, done = [], wi
                   </span>
                   <span className={styles.stepName}>{label}</span>
                 </Link>
+                <Tip id={tipId} title={label} align={tipAlign}>
+                  {tip}
+                </Tip>
               </li>
             );
           })}
         </ol>
       </nav>
+      <TipKeys />
     </div>
   );
 }

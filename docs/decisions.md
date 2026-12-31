@@ -1083,3 +1083,26 @@ The team's rule stands (decision 85): no counts on an employee's link. Version 1
 Items 3 and 4 change the layout and were built without a drawing first, because Derek said to keep moving. The walk through on the live site is their check (decision 110).
 *Why:* none of the five was a broken rule or a wrong fact. Each made a true screen harder to trust at a glance.
 *Recorded:* December 31, 2026.
+
+**115. The site has an about page: six short sections in the site's own design.** Decided by Derek on December 31, 2026, when he pointed out that the about page and the header and footer update were missing from the build plan. His brief, as he gave it:
+1. About the platform.
+2. About the methodology: "a veiled look at what we are doing... making a worldclass edu program out of your menu". It says what the method does for the restaurant. It does not lay out the engine's steps, its models, or its prompts.
+3. For the organization: deploy across a portfolio.
+4. About the developer: "derek engles, hospitality professional, decades of restaurant training behind this product".
+5. Philosophy: "to bring a consistent level of high quality edu using high technology".
+6. Contact: derek@informativemedia.com.
+Each section is 2 to 4 sentences. The design is "simple congruent design": the same pieces and tokens as the rest of the site, nothing new.
+- The page states only what the product does today. Pre-shift notes, reporting, and the director's view are not named until they are built.
+- The words are drafted by the assistant and approved by Derek before the page is built, as the landing page's were (decision 108).
+- The page is open to everyone, so `/about` joins the short open list (decision 18). It is a marketing page under decision 37: Menu Standards and Informative Media are the only names on it.
+*Approved and built the same day, December 31, 2026:*
+- Derek approved the drafted words with two changes. "Derek Engles" links to derekengles.com and "Informative Media" links to informativemedia.com. The developer section was rewritten to flow, because "It is part of Informative Media" read stiff. It now reads: "Menu Standards is the work of Derek Engles, a hospitality professional and Advanced Sommelier who has spent decades training restaurant teams. He builds it at Informative Media, his hospitality education and technology company."
+- The approved words live in `src/app/(marketing)/about/page.tsx`. Change them only with Derek.
+- The page is one white card with a thin line between sections. On a wide screen each heading sits in a column to the left of its words. It uses the site's existing tokens and adds none.
+- The two outside links open in a new tab and say so to a screen reader, as the footer's company link does. The contact address is a mail link.
+- `/about` is on the open list in `src/lib/auth/access.ts`. Nothing under it is open: `/about/anything` stays locked.
+- The header and footer update, as the assistant proposed it and Derek let stand ("otherwise, approved"): About is in the menu and in the footer's Product column, the portfolio arrow shows on the about page as on the home page, and the admin's first menu link reads "All groups" where it read "Admin" (decision 111). All of it is `src/config/site.ts`. The header and footer files did not need to change, beyond one note at the top of the header.
+- Left as it was: the home page still reads "Hello world!". The about page's Home link and the name in the header lead there. The landing page is Phase 11, and its words are settled (decision 108).
+- Tested offline: every earlier suite, both type checks, a server test of the words, links, open list, and menu settings, 19 browser scenes from 320 to 1600 pixels wide, and 36 breaks on purpose, all noticed. Two of those breaks first found gaps in the tests, which were closed.
+*Why:* a buyer who is handed a link wants to know who is behind the product and how it thinks before taking a meeting.
+*Recorded:* December 31, 2026.

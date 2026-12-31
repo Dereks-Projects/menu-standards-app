@@ -10,18 +10,19 @@ Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, t
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
 **Next, in this order:**
-The walks of chunks 8, 9, and 10 are finished (December 31). Nothing is waiting for a push except the two documents updated that afternoon.
-1. Ask Derek whether he saw the links say "Paused" when he opened a flag again, and whether he cleared it afterward. It is the one check from chunk 7 he has not confirmed, and the live links stay paused until the flag is cleared.
+The walks of chunks 8, 9, and 10 are finished (December 31).
+**The about page is built and in Derek's folder (decision 115), with About added to the menu and the footer and "Admin" renamed "All groups" in the menu.** Check `.git/logs/refs/remotes/origin/main` for a push after `7a084ce`, then check Vercel, then have Derek look at `/about` on a phone and a desktop. The home page still reads "Hello world!", and the about page links to it.
+1. Every check from chunks 7 to 10 is done. Asked about the paused links, Derek said "yes, links are behaving fine".
 2. An open question he has not answered: keep showing the last approved version while a blocker is open, in place of pausing the links. It is written up under "Still to build in Phase 8" in the build plan.
 3. The assistant proposed this order for what is left, and Derek has not said go on any of it: edit, archive, and delete groups and outlets; then the director's page and link; then the basics pages, the database, and the launch pages.
-4. On December 31 Derek pointed out that the pending list left out the landing page, the about page, and the header and footer update. The landing page was already in Phase 11. The about page and the header and footer update were added to Phase 11 that day. He has not said what goes on the about page or what he wants changed in the header and footer. Ask before building. When he asks what is pending, list every open item in the build plan, the launch pages included.
+4. On December 31 Derek pointed out that the pending list left out the landing page, the about page, and the header and footer update. The landing page was already in Phase 11. The about page and the header and footer update were added to Phase 11 that day. He then gave the about page's six sections (decision 115), approved the drafted words with two changes, and the page was built the same day. For the header and footer he let the assistant's proposal stand: each public page is added to the menu and the footer as it is built, and "Admin" reads "All groups". Change the about page's words only with him. When he asks what is pending, list every open item in the build plan, the launch pages included.
 The guest question in its own box (decision 113, item 4) is held. It reopens the lesson writer and needs a paid rebuild, so pitch its cost before building it.
 
 **How Derek reads.** On December 31 a reply that named chunks, frames, a closed lesson writer, and a color code got "I don't know what the fuck you are talking about". Say what he will see, in his words, and nothing else. Do not ask him to decide what the assistant can decide. He said "we need to keep moving through these edits".
 
 **The live site is `https://menu-standards-app.vercel.app`.** The menustandards.com domain is not connected to Vercel yet (it is at GoDaddy). The assistant sent him to menustandards.com on December 31, and that was wrong.
 
-**Nothing is owed from the chunk 8 walk.** Derek has now seen every screen that is built: "All groups", the Overview, Review, Share, the four team tabs, the team's link, and a manager link. He made links and shut one off. The one check left is a blocker pausing the links (item 1 above).
+**Nothing is owed from the chunk 8 walk.** Derek has now seen every screen that is built: "All groups", the Overview, Review, Share, the four team tabs, the team's link, and a manager link. He made links and shut one off. No check is left.
 
 Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. This file is replaced at each handoff.
 

@@ -15,7 +15,7 @@ Derek is the only user. Restaurants are records, not accounts: a **group** with 
 
 The app is static (decision 88): only Derek creates or edits anything, every link is a read-only view of the same program, and nothing depends on who is looking, what day it is, or what they did before. The director link is the group view; the manager and student links are outlet views.
 
-**Open to everyone:** `/`, `/how-it-works`, `/unlock`, `/legal/*`, `/share/*`, `/learn/*`, and site assets.
+**Open to everyone:** `/`, `/how-it-works`, `/about`, `/unlock`, `/legal/*`, `/share/*`, `/learn/*`, and site assets.
 **Locked:** everything else, including every `/admin` page and every AI request.
 
 **Models (decision 41):** reader, planner, and builders GPT-6.1 Sol; checker GPT-6 Astra; role play scoring GPT-6 Luna.
@@ -448,7 +448,7 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 - [x] `pnpm lint` and `pnpm build` passed on the first run, December 30, 2026. Commit `133bb57`
 - [x] Live, December 30, 2026: Derek made an employee link on Test Kitchen and went through the program on his phone
 - [x] Tried on the live site, December 31, 2026: Derek opened a manager link ("manager walk through is good") and shut a link off. The list showed it as "Shut off" with the date
-- [ ] Not confirmed: a blocker pausing the links. Derek was given the steps on December 31 (Review, show the settled flags, "Open this flag again", Save, then look at the Share tab). He asked what a paused link does and did not say what he saw. Ask him, and ask whether the flag is cleared again, because the live links stay paused until it is
+- [x] A blocker pausing the links: Derek was given the steps on December 31, 2026 (Review, show the settled flags, "Open this flag again", Save, then look at the Share tab). Asked whether the links said "Paused" and whether the flag was cleared again, he answered "yes, links are behaving fine"
 - [ ] **Setting** Vercel Firewall, Menu Standards project only: one rule for `/learn` and `/share`, as a flood control. Set high, because a whole staff on a restaurant's Wi-Fi shares one address. Derek sets it, with a screenshot first (decisions 18b, 47, and 107)
 
 ### Still to build in Phase 8
@@ -503,7 +503,7 @@ Screens only. No rule in `flags.ts`, `src/lib/links/`, or storage changed, and t
 ### Logged with chunk 9, not fixed
 - The step styles are written twice, in `OutletNav.module.css` and `Admin.module.css`. One shared piece can replace them when the steps next change
 - The page cannot say how many flags are open, or whether a build was started and not finished. Each needs one more read for every outlet (decision 111)
-- The site's menu still says "Admin" for this page (`src/config/site.ts`). The page is titled "All groups"
+- Fixed December 31, 2026 with the about page: the site's menu said "Admin" for this page. It now reads "All groups" (`src/config/site.ts`)
 
 ### Chunk 10: the team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114, built December 31, 2026)
 Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and no saved program changes.
@@ -581,11 +581,15 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - [ ] Move `src/app/page.tsx` into `src/app/(marketing)/`
 - [ ] `src/app/(marketing)/page.tsx`: the landing page. Its words are settled: the five lines in decision 108
 - [ ] `src/app/(marketing)/how-it-works/page.tsx`
-- [ ] `src/app/(marketing)/about/page.tsx`: the about page. Derek named it as pending work on December 31, 2026. It was not in this plan before that day. Its words are not settled: settle them with Derek before building
-- [ ] The header and the footer, updated for launch: `src/config/site.ts`, `src/components/Header/`, and `src/components/Footer/`. Derek named it as pending work on December 31, 2026. It was not in this plan before that day, and he has not yet said what he wants changed. Ask him before building. Known so far:
-  - The menu and the footer list a page only once it exists (the rule in `site.ts`), so the landing page, how it works, the about page, and the legal pages are each added as they are built
-  - The footer's Product column holds only Home today
-  - The menu says "Admin" for the page titled "All groups" (logged with chunk 9)
+- [x] `src/app/(marketing)/about/page.tsx` and `About.module.css`: the about page (decision 115), built December 31, 2026. Six sections: the platform, the methodology, for the organization, the developer, philosophy, and contact
+  - [x] Derek approved the words, with two links added and the developer section rewritten
+  - [x] `/about` added to the open list in `src/lib/auth/access.ts`, and to the list at the top of this plan
+  - [x] Offline tests: `about.test.tsx`, 19 browser scenes in `run9.js`, and 36 of 36 breaks on purpose noticed
+  - [ ] `pnpm lint`, `pnpm build`, commit, push, and Derek looks at it live on a phone and a desktop
+- [ ] To settle before the landing page is built: its third line (decision 108) says a second AI "checks every word" against the menu. Decision 114 took those words off the Overview, as a promise an AI cannot keep. The landing page needs the same care. Raised by the assistant on December 31, 2026. Not yet put to Derek as a change
+- [x] The header and the footer, updated December 31, 2026 (decision 115), all in `src/config/site.ts`: About is in the menu and the footer, the portfolio arrow shows on the about page, and the admin's first menu link reads "All groups"
+- [ ] The header and the footer, still to do at launch: add the landing page's sections, how it works, and the legal pages as each is built (the rule in `site.ts`: a page is listed only once it exists). Ask Derek whether he wants anything else changed
+- [ ] The home page still reads "Hello world!". The about page and the header's name both link to it. It is the landing page's job (decision 108)
 - [ ] `/restaurants`: a public showcase of the outlets Menu Standards serves, listing only clients who agree (decision 64)
 - [ ] Legal pages under `src/app/legal/`, with the standard language each requires, in place before client data arrives:
   - Privacy policy

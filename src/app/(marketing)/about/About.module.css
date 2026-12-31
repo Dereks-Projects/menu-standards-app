@@ -1,0 +1,91 @@
+/*
+ * Location: menu-standards-app/src/app/(marketing)/about/About.module.css
+ *
+ * Styles for the about page (decision 115). It uses the same pieces as the
+ * rest of the site: one white card on the page color, the title, and thin
+ * lines between sections. Every color, size, and space is a design token
+ * from src/app/globals.css. Nothing new is introduced.
+ *
+ * Phone: each section's heading sits above its words.
+ * Desktop (769px and wider): the heading sits in a column to the left of
+ * its words, so the six sections can be scanned down one edge.
+ */
+
+.page {
+  padding: var(--space-5) var(--space-4) var(--space-8);
+}
+
+.card {
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.title {
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+}
+
+.section {
+  padding-top: var(--space-5);
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  /* The header stays at the top of the screen. This keeps a heading clear
+     of it when a link opens the page at one section, such as /about#contact. */
+  scroll-margin-top: calc(var(--space-8) + var(--space-3));
+}
+
+.heading {
+  font-size: var(--text-md);
+}
+
+/* The reading width is a guard. The card is narrow enough today that the
+   words rarely reach it, and it holds the line length if the card grows. */
+.body {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+}
+
+.body p + p {
+  margin-top: var(--space-3);
+}
+
+/* A long address or name breaks inside the card, never past its edge. */
+.body a {
+  overflow-wrap: anywhere;
+}
+
+/* Desktop */
+
+@media (min-width: 769px) {
+  .page {
+    padding: var(--space-7) var(--space-5) var(--space-8);
+  }
+
+  .card {
+    padding: var(--space-7);
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .section {
+    display: grid;
+    /* Wide enough for the longest heading, "For the organization", on one line. */
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+    padding-top: var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  .body {
+    margin-top: 0;
+  }
+}

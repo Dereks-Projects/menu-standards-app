@@ -1,15 +1,16 @@
 /*
  * Location: menu-standards-app/src/config/site.ts
  *
- * Site-wide settings: product name, contact, navigation, and portfolio
- * links. Components read from this file, so a name or link changes in one
- * place.
+ * Site-wide settings: product name, contact, company, developer,
+ * navigation, and portfolio links. Components read from this file, so a
+ * name or link changes in one place.
  *
  * Navigation rule: a page is added to mainNav or adminNav only after that
  * page exists, so the menu never links to a missing page.
  *
  * adminNav lists your admin pages. The header shows it only on locked
- * pages, which means this device is unlocked.
+ * pages, which means this device is unlocked. Its first link is named for
+ * the page it opens, "All groups" (decision 111).
  */
 
 export type NavLink = {
@@ -31,6 +32,11 @@ export type SiteConfig = {
     readonly name: string;
     readonly url: string;
   };
+  /** The person behind the product, named on the about page (decision 115). */
+  readonly developer: {
+    readonly name: string;
+    readonly url: string;
+  };
   /** Pages that show the portfolio menu in the header. */
   readonly marketingPaths: readonly string[];
   readonly mainNav: readonly NavLink[];
@@ -48,10 +54,17 @@ export const siteConfig: SiteConfig = {
     name: "Informative Media",
     url: "https://informativemedia.com",
   },
-  marketingPaths: ["/"],
-  mainNav: [{ label: "Home", href: "/" }],
+  developer: {
+    name: "Derek Engles",
+    url: "https://derekengles.com",
+  },
+  marketingPaths: ["/", "/about"],
+  mainNav: [
+    { label: "Home", href: "/" },
+    { label: "About", href: "/about" },
+  ],
   adminNav: [
-    { label: "Admin", href: "/admin" },
+    { label: "All groups", href: "/admin" },
     { label: "New group", href: "/admin/new" },
   ],
   portfolio: [

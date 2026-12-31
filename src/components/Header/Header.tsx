@@ -7,8 +7,8 @@
  * - Left: the Informative Media portfolio menu, on marketing pages only.
  *   Other pages show an empty space of the same width so the name stays
  *   centered.
- * - Right: the main menu, which also holds the admin links (Admin and New
- *   group, from src/config/site.ts) and the Lock button.
+ * - Right: the main menu, which also holds the admin links (All groups and
+ *   New group, from src/config/site.ts) and the Lock button.
  *
  * The admin links and the Lock button appear only on locked pages. Being on
  * one means this device is unlocked, so there is nothing to read from the

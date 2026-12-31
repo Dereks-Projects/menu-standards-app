@@ -5,6 +5,11 @@
  * src/proxy.ts locks everything else. The header also reads this list, so
  * the Lock button appears only on locked pages.
  *
+ * Every address here is a deliberate choice. "/about" joined on December
+ * 31, 2026 (decision 115): it is a marketing page that reads no storage and
+ * shows no client data. A page is added only when it is safe for a stranger
+ * to read, and never because a link to it was needed.
+ *
  * This file holds no secrets and is safe to use in browser code.
  * When the role play scoring route is built (Phase 7), it joins this list
  * and checks the student link code itself.
@@ -20,6 +25,7 @@ export const DEFAULT_AFTER_UNLOCK_PATH = "/admin";
 const OPEN_EXACT_PATHS: ReadonlySet<string> = new Set([
   "/",
   "/how-it-works",
+  "/about",
   UNLOCK_PATH,
   UNLOCK_API_PATH,
   "/favicon.ico",

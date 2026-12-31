@@ -11,7 +11,8 @@ Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, t
 
 **Next, in this order:**
 The walks of chunks 8, 9, and 10 are finished (December 31).
-**The about page is built and in Derek's folder (decision 115), with About added to the menu and the footer and "Admin" renamed "All groups" in the menu.** Check `.git/logs/refs/remotes/origin/main` for a push after `7a084ce`, then check Vercel, then have Derek look at `/about` on a phone and a desktop. The home page still reads "Hello world!", and the about page links to it.
+**The about page is live (decision 115):** commit `163509d`, with About in the menu and the footer and "Admin" renamed "All groups" in the menu. Derek looked at it and said "its done. good enough for now". The home page still reads "Hello world!", and the about page links to it.
+**This thread ended here, on December 31, 2026. Derek asked to move on in a new thread.** Nothing is waiting for a push except this note and the build plan. The next thread starts by giving Derek a short plan for the next build (item 3 below: edit, archive, and delete groups and outlets) in plain words, and waits for his go. Draw it first if it adds a screen (decision 110).
 1. Every check from chunks 7 to 10 is done. Asked about the paused links, Derek said "yes, links are behaving fine".
 2. An open question he has not answered: keep showing the last approved version while a blocker is open, in place of pausing the links. It is written up under "Still to build in Phase 8" in the build plan.
 3. The assistant proposed this order for what is left, and Derek has not said go on any of it: edit, archive, and delete groups and outlets; then the director's page and link; then the basics pages, the database, and the launch pages.

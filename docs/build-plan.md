@@ -585,7 +585,8 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
   - [x] Derek approved the words, with two links added and the developer section rewritten
   - [x] `/about` added to the open list in `src/lib/auth/access.ts`, and to the list at the top of this plan
   - [x] Offline tests: `about.test.tsx`, 19 browser scenes in `run9.js`, and 36 of 36 breaks on purpose noticed
-  - [ ] `pnpm lint`, `pnpm build`, commit, push, and Derek looks at it live on a phone and a desktop
+  - [x] `pnpm lint`, `pnpm build`, commit, push: commit `163509d`, and Vercel's build of it is ready on production
+  - [x] Derek looked at it live, December 31, 2026: "its done. good enough for now"
 - [ ] To settle before the landing page is built: its third line (decision 108) says a second AI "checks every word" against the menu. Decision 114 took those words off the Overview, as a promise an AI cannot keep. The landing page needs the same care. Raised by the assistant on December 31, 2026. Not yet put to Derek as a change
 - [x] The header and the footer, updated December 31, 2026 (decision 115), all in `src/config/site.ts`: About is in the menu and the footer, the portfolio arrow shows on the about page, and the admin's first menu link reads "All groups"
 - [ ] The header and the footer, still to do at launch: add the landing page's sections, how it works, and the legal pages as each is built (the rule in `site.ts`: a page is listed only once it exists). Ask Derek whether he wants anything else changed

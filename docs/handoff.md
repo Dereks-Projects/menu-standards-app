@@ -5,20 +5,23 @@ Updated the same day by the thread that built chunk 8: the admin's Program scree
 
 Updated December 31, 2026 by the thread that built chunks 9 and 10. **Chunk 9, the "All groups" screen (decision 111), is live:** commit `db3ad74`, and Derek walked it.
 
-**Chunk 10 is live: the team's link on a phone, the admin's tooltips, and the Overview fixes (decisions 113 and 114).** Commit `43ebe17` passed lint and build. Derek saw the welcome and said the phone is perfect. Two fixes came out of that walk. The band is a card on a wide screen: pushed as commit `9005338`. A lesson keeps its part in the page's address, so a refresh stays put and Back goes to the part before: in his folder, waiting for a push. Check `.git/logs/HEAD` for a commit after `9005338`.
+**Chunk 10 is live: the team's link on a phone, the admin's tooltips, and the Overview fixes (decisions 113 and 114).** Commit `43ebe17` passed lint and build. Derek saw the welcome and said the phone is perfect. Two fixes came out of that walk. The band is a card on a wide screen: pushed as commit `9005338`. A lesson keeps its part in the page's address, so a refresh stays put and Back goes to the part before: pushed as commit `ddf5fb7`, live, and Derek tried it on his phone ("its awesome").
 
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
 **Next, in this order:**
-1. Finish the walk of chunk 10 on the live site (decision 110). Still to see: one lesson from its first part to "Check yourself", the tooltips on a desktop, and the Overview.
-2. The rest of Phase 8 in the build plan. Nothing in it is agreed yet.
+The walks of chunks 8, 9, and 10 are finished (December 31). Nothing is waiting for a push except the two documents updated that afternoon.
+1. Ask Derek whether he saw the links say "Paused" when he opened a flag again, and whether he cleared it afterward. It is the one check from chunk 7 he has not confirmed, and the live links stay paused until the flag is cleared.
+2. An open question he has not answered: keep showing the last approved version while a blocker is open, in place of pausing the links. It is written up under "Still to build in Phase 8" in the build plan.
+3. The assistant proposed this order for what is left, and Derek has not said go on any of it: edit, archive, and delete groups and outlets; then the director's page and link; then the basics pages, the database, and the launch pages.
+4. On December 31 Derek pointed out that the pending list left out the landing page, the about page, and the header and footer update. The landing page was already in Phase 11. The about page and the header and footer update were added to Phase 11 that day. He has not said what goes on the about page or what he wants changed in the header and footer. Ask before building. When he asks what is pending, list every open item in the build plan, the launch pages included.
 The guest question in its own box (decision 113, item 4) is held. It reopens the lesson writer and needs a paid rebuild, so pitch its cost before building it.
 
 **How Derek reads.** On December 31 a reply that named chunks, frames, a closed lesson writer, and a color code got "I don't know what the fuck you are talking about". Say what he will see, in his words, and nothing else. Do not ask him to decide what the assistant can decide. He said "we need to keep moving through these edits".
 
 **The live site is `https://menu-standards-app.vercel.app`.** The menustandards.com domain is not connected to Vercel yet (it is at GoDaddy). The assistant sent him to menustandards.com on December 31, and that was wrong.
 
-**Still owed from chunk 8:** the walk through of the Review tab and the Admin's four team tabs (decision 110), and the two checks left from chunk 7: shut a link off, and open a blocker again to see the links pause. Derek has now seen "All groups", the Overview, the Share tab, and the team's link, and made links.
+**Nothing is owed from the chunk 8 walk.** Derek has now seen every screen that is built: "All groups", the Overview, Review, Share, the four team tabs, the team's link, and a manager link. He made links and shut one off. The one check left is a blocker pausing the links (item 1 above).
 
 Derek added a frame of his own to the drawing (`Artboard-r0l4`). Read it before changing the drawing, and never overwrite it. This file is replaced at each handoff.
 
@@ -50,7 +53,7 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
 | fix | Saving the index (decision 112) | **Live December 30, and proven by the log** |
 | 9 | The "All groups" screen (decision 111) | **Live December 31, and walked** |
-| 10 | The team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114) | **Live December 31. The fix that keeps a lesson's part through a refresh waits for a push. The walk is half done** |
+| 10 | The team's link on a phone, admin tooltips, and the Overview fixes (decisions 113 and 114) | **Live December 31, with both fixes from the walk. Walked and approved by Derek** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
 

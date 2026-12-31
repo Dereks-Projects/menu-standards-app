@@ -447,10 +447,12 @@ The employee link and the manager link for one outlet (decision 107). Read only,
 - [x] A link stays locked until every blocker is settled, and locks again when one is opened or a new build raises one
 - [x] `pnpm lint` and `pnpm build` passed on the first run, December 30, 2026. Commit `133bb57`
 - [x] Live, December 30, 2026: Derek made an employee link on Test Kitchen and went through the program on his phone
-- [ ] Still to try on the live site: the manager link, canceling a link, and a blocker pausing a link. The plan was: Derek makes both links on Test Kitchen, opens each on a phone, cancels one, and opens a blocker to see the links pause
+- [x] Tried on the live site, December 31, 2026: Derek opened a manager link ("manager walk through is good") and shut a link off. The list showed it as "Shut off" with the date
+- [ ] Not confirmed: a blocker pausing the links. Derek was given the steps on December 31 (Review, show the settled flags, "Open this flag again", Save, then look at the Share tab). He asked what a paused link does and did not say what he saw. Ask him, and ask whether the flag is cleared again, because the live links stay paused until it is
 - [ ] **Setting** Vercel Firewall, Menu Standards project only: one rule for `/learn` and `/share`, as a flood control. Set high, because a whole staff on a restaurant's Wi-Fi shares one address. Derek sets it, with a screenshot first (decisions 18b, 47, and 107)
 
 ### Still to build in Phase 8
+- [ ] To decide with Derek, raised December 31, 2026: what a team sees while a blocker is open. Today the links pause and a visitor reads "This program is being updated" (decision 3). So a rebuild after a menu change can lock a whole staff out until someone settles a flag. The other way is to keep showing the last approved version until the new one is cleared. The assistant recommended the second way. Derek has not answered. It changes decision 3, and its size has not been looked at. Pitch it before building
 - [ ] `src/app/admin/page.tsx`: complete the command screen, started in Phase 4 (decision 63)
   - Every group and outlet with program status (done in Phase 4, with menus read)
   - Plan status and an Open plan button for each outlet (done in Phase 5)
@@ -477,7 +479,7 @@ Screens only. No rule in `flags.ts` or `src/lib/links/` changed.
 - [x] Offline tests: every suite, both type checks, 97 browser scenes, and 106 of 107 breaks on purpose noticed
 - [x] `pnpm lint`, `pnpm build`, commit, push. Passed and pushed December 30, 2026, commit `61c1009`
 - [x] Live. Derek opened the Share tab and it matched the drawing
-- [ ] Walk through it live with Derek, one screen at a time (decision 110), and try the two checks left from chunk 7: shutting a link off, and a blocker pausing a link. Started December 30: he saw the Share tab, then the saving fault stopped the walk. Overview, Review, and the four team tabs are still to walk
+- [x] Walked live with Derek, one screen at a time (decision 110). Started December 30 with the Share tab. Finished December 31, 2026: the Overview, the Review tab ("review tab is good"), the four team tabs with their tooltips, and shutting a link off. The blocker pausing a link is tracked under chunk 7
 
 ### The saving fix (decision 112, built December 30, 2026)
 Found on the live site during the walk through of chunk 8: no link could be made, because storage refused every save of the index.
@@ -496,7 +498,7 @@ Screens only. No rule in `flags.ts`, `src/lib/links/`, or storage changed, and t
 - [x] Offline tests: every earlier suite, both type checks, `stand.test.ts` (18), `groups.test.tsx`, 20 browser scenes at five widths, and 46 of 46 breaks on purpose noticed
 - [x] `pnpm lint`, `pnpm build`, commit, push: commit `db3ad74`, and Vercel's build of it is ready on production
 - [x] Walked live with Derek, December 31, 2026: "All groups" and the Overview. He made a link and opened it. The Overview's five points became decision 114
-- [ ] Still owed from the chunk 8 walk: the Review tab, and the Admin's four team tabs
+- [x] The chunk 8 walk is finished, December 31, 2026: the Review tab and the Admin's four team tabs
 
 ### Logged with chunk 9, not fixed
 - The step styles are written twice, in `OutletNav.module.css` and `Admin.module.css`. One shared piece can replace them when the steps next change
@@ -522,7 +524,8 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - [x] The band fix is pushed: commit `9005338`
 - [x] Derek read a lesson live: "content looks good". He asked whether a refresh starts a lesson over. It did
 - [x] Fixed from that walk: a lesson keeps its part in the page's address, so a refresh stays put and Back goes to the part before (`LessonPager.tsx`, `LessonView.tsx`)
-- [ ] Push that fix, then finish the walk (decision 110): refresh and swipe back inside a lesson on a phone, and the tooltips and the Overview on a desktop
+- [x] That fix is pushed: commit `ddf5fb7`, and Vercel's build of it is ready on production
+- [x] The walk is finished, December 31, 2026 (decision 110). On a phone: a refresh stayed on the same part and the back swipe went to the part before ("its awesome"). On a desktop: the tooltips and the three Overview points were all there
 
 ### Logged with chunk 10, not fixed
 - A lesson's sentences and its practice tools still show item names in capitals, as the menu prints them. Only the item rows are shown in title case
@@ -578,6 +581,11 @@ Screens only. No rule in the engine, `src/lib/links/`, or storage changed, and n
 - [ ] Move `src/app/page.tsx` into `src/app/(marketing)/`
 - [ ] `src/app/(marketing)/page.tsx`: the landing page. Its words are settled: the five lines in decision 108
 - [ ] `src/app/(marketing)/how-it-works/page.tsx`
+- [ ] `src/app/(marketing)/about/page.tsx`: the about page. Derek named it as pending work on December 31, 2026. It was not in this plan before that day. Its words are not settled: settle them with Derek before building
+- [ ] The header and the footer, updated for launch: `src/config/site.ts`, `src/components/Header/`, and `src/components/Footer/`. Derek named it as pending work on December 31, 2026. It was not in this plan before that day, and he has not yet said what he wants changed. Ask him before building. Known so far:
+  - The menu and the footer list a page only once it exists (the rule in `site.ts`), so the landing page, how it works, the about page, and the legal pages are each added as they are built
+  - The footer's Product column holds only Home today
+  - The menu says "Admin" for the page titled "All groups" (logged with chunk 9)
 - [ ] `/restaurants`: a public showcase of the outlets Menu Standards serves, listing only clients who agree (decision 64)
 - [ ] Legal pages under `src/app/legal/`, with the standard language each requires, in place before client data arrives:
   - Privacy policy

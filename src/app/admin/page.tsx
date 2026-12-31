@@ -1,43 +1,68 @@
 /*
  * Location: menu-standards-app/src/app/admin/page.tsx
  *
- * The command screen, at /admin: every group and outlet, where each one
- * stands, and the way into each outlet's work. It started in Phase 4 with
- * groups, outlets, menus read, and program status, gained plan status in
- * Phase 5, and gains a column or panel as each later phase adds a stage
- * (build, checker flags, links, cost). Phase 8 completes it.
+ * "All groups", at /admin: the first screen after unlocking (decision
+ * 111). It lists every group and outlet, says where each outlet stands in
+ * a few words, and gives each one a single button: its one next step.
+ *
+ * Top to bottom:
+ * 1. The title, and a way to record a new group.
+ * 2. One line that says how many outlets need the Admin, and which ones.
+ * 3. One card for each group. A single restaurant is a card of its own. A
+ *    hotel or a restaurant group is one card with its outlets inside.
+ * 4. Under each outlet, the same line of steps the outlet's own screens
+ *    show (src/components/outlet/OutletNav.tsx): Menus, Plan, Build,
+ *    Program. Each step is a link, and says a word or two about itself.
+ *
+ * This page decides nothing. Where an outlet stands, its next step, and
+ * the words for both come from src/lib/tenants/outlet-stand.ts, which is
+ * tested by itself. Code does the counting, never the AI.
  *
  * Locked. The password gate (src/proxy.ts) checks first, and this page
  * checks the pass again itself (decision 18a). The gate is a door and a
  * cost control, not user accounts.
  *
- * Where the numbers come from:
- * - Groups and outlets: the index (src/lib/storage/index-store.ts).
- * - Menus read and plan: one listing of storage on every visit counts each
- *   outlet's reader records and finds its latest plan version
- *   (src/lib/storage/blob.ts); each latest plan is then read for its status
- *   (src/lib/storage/plan-store.ts). If any of this fails, the page still
- *   shows every group and says the figures are unavailable.
- * - Program: whether the outlet has a program yet. Programs arrive in
- *   Phase 6, so every outlet shows "Not built yet" for now.
+ * Where the facts come from. Nothing was added for this screen, so it
+ * costs and waits no more than the page it replaced:
+ * - Groups, outlets, programs, and links: the index
+ *   (src/lib/storage/index-store.ts).
+ * - Menus read and the plan: one listing of storage on every visit counts
+ *   each outlet's reader records and finds its latest plan version
+ *   (src/lib/storage/blob.ts); each latest plan is then read for its
+ *   status (src/lib/storage/plan-store.ts). If any of this fails, the
+ *   page still shows every outlet, says the figures are unavailable, and
+ *   stands each outlet on what the index alone knows.
+ * The program files are not opened here. The page can say "Flags to
+ * settle" but not how many: the count is on the outlet's Review tab.
  *
- * Archived groups and outlets are left out. Groups are listed by name.
+ * Group and outlet names were typed by the Admin and are only ever shown
+ * as text. Archived groups and outlets are left out. Groups are listed by
+ * name.
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { OUTLET_STEPS, stepsDone } from "@/components/outlet/OutletNav";
 import { requireUnlocked } from "@/lib/auth/guard";
-import type { PlanStatus } from "@/lib/schemas/plan";
-import { type Group, type GroupKind, groupPath, type Outlet, outletPath } from "@/lib/schemas/tenant";
+import { type Group, type GroupKind, type Outlet, outletPath } from "@/lib/schemas/tenant";
 import { outletCountKey, summarizeOutletFiles } from "@/lib/storage/blob";
 import { readIndex } from "@/lib/storage/index-store";
 import { readPlanVersion } from "@/lib/storage/plan-store";
+import {
+  type Need,
+  needSummary,
+  outletFacts,
+  type OutletFiles,
+  type OutletStand,
+  outletStand,
+  type StandTone,
+} from "@/lib/tenants/outlet-stand";
 
 import styles from "./Admin.module.css";
 
 export const metadata: Metadata = {
-  title: "Admin",
+  title: "All groups",
 };
 
 const PAGE_PATH = "/admin";
@@ -49,17 +74,12 @@ const KIND_LABELS: Readonly<Record<GroupKind, string>> = {
   restaurant_group: "Restaurant group",
 };
 
-/** "/admin/seagate", as the browser shows a group's address. */
-function adminGroupPath(groupSlug: string): string {
-  return `${PAGE_PATH}${groupPath(groupSlug)}`;
-}
-
 /** "/admin/seagate/pool-bar", as the browser shows an outlet's address. */
 function adminOutletPath(groupSlug: string, outletSlug: string): string {
   return `${PAGE_PATH}${outletPath(groupSlug, outletSlug)}`;
 }
 
-/** "1 group", "3 outlets". */
+/** "1 outlet", "3 outlets". */
 function count(amount: number, word: string): string {
   return `${amount} ${word}${amount === 1 ? "" : "s"}`;
 }
@@ -86,30 +106,14 @@ function activeGroups(groups: readonly Group[], outlets: readonly Outlet[]): Gro
     .map((group) => ({ group, outlets: outletsByGroup.get(group.slug) ?? [] }));
 }
 
-type OutletStanding = {
-  readonly menusRead: number;
-  /** The latest plan's status and version, or null when the outlet has no plan. */
-  readonly plan: { readonly status: PlanStatus; readonly version: number } | null;
-};
-
-const PLAN_LABELS: Readonly<Record<PlanStatus, string>> = {
-  draft: "Draft",
-  approved: "Approved",
-};
-
-function planLabel(standing: OutletStanding | undefined): string {
-  const plan = standing?.plan ?? null;
-  return plan === null ? "Not started" : `${PLAN_LABELS[plan.status]}, version ${plan.version}`;
-}
-
 /**
  * Menus read and the latest plan for every active outlet, keyed by
  * outletCountKey, or null when storage could not be read.
  */
-async function loadStandings(entries: readonly GroupEntry[]): Promise<ReadonlyMap<string, OutletStanding> | null> {
+async function loadOutletFiles(entries: readonly GroupEntry[]): Promise<ReadonlyMap<string, OutletFiles> | null> {
   try {
     const figures = await summarizeOutletFiles();
-    const standings = new Map<string, OutletStanding>();
+    const files = new Map<string, OutletFiles>();
     await Promise.all(
       entries.flatMap(({ group, outlets }) =>
         outlets.map(async (outlet) => {
@@ -117,134 +121,185 @@ async function loadStandings(entries: readonly GroupEntry[]): Promise<ReadonlyMa
           const found = figures.get(key);
           const version = found?.latestPlanVersion ?? null;
           const plan = version === null ? null : await readPlanVersion(group.slug, outlet.slug, version);
-          standings.set(key, {
+          files.set(key, {
             menusRead: found?.menusRead ?? 0,
             plan: plan === null ? null : { status: plan.status, version: plan.version },
           });
         }),
       ),
     );
-    return standings;
+    return files;
   } catch (error) {
     console.error("Loading outlet figures failed.", error);
     return null;
   }
 }
 
-export default async function AdminPage() {
+/** The small mark beside an outlet's standing. It only repeats what the words say. */
+const TONE_CLASSES: Readonly<Record<StandTone, string | undefined>> = {
+  done: styles.dotDone,
+  waiting: styles.dotWaiting,
+  idle: undefined,
+};
+
+/** One outlet as the page draws it: where it is, what it is called, and where it stands. */
+type OutletRow = {
+  readonly key: string;
+  /** The outlet's own address under Admin. */
+  readonly path: string;
+  /** The name its card shows. A single restaurant goes by its group's name. */
+  readonly name: string;
+  /** A line under the name: the kind of group for a single restaurant, or the outlet's own description. */
+  readonly detail: string;
+  readonly stand: OutletStand;
+};
+
+type OutletBlockProps = {
+  readonly row: OutletRow;
+  /** A single restaurant's name is the card's heading. An outlet inside a group sits one level below the group's name. */
+  readonly level: 2 | 3;
+};
+
+/** One outlet: its name, where it stands, its one next step, and its line of steps. */
+function OutletBlock({ row, level }: OutletBlockProps) {
+  const { stand } = row;
+  const done = stepsDone(stand.progress);
+  const toneClass = TONE_CLASSES[stand.tone];
+  return (
+    <>
+      <div className={styles.outletTop}>
+        <div className={styles.outletText}>
+          {level === 2 ? <h2 className={styles.outletTitle}>{row.name}</h2> : <h3 className={styles.outletTitle}>{row.name}</h3>}
+          {row.detail !== "" && <p className={styles.outletDetail}>{row.detail}</p>}
+          <p className={styles.stand}>
+            <span aria-hidden="true" className={toneClass === undefined ? styles.dot : `${styles.dot} ${toneClass}`} />
+            <span className={styles.standTitle}>{stand.title}</span>
+            <span className={styles.standLine}>{stand.line}</span>
+          </p>
+        </div>
+        <Link
+          href={`${row.path}${stand.action.path}`}
+          className={styles.primaryButton}
+          aria-label={`${stand.action.label}, ${row.name}`}
+        >
+          {stand.action.label}
+        </Link>
+      </div>
+      <ol className={styles.steps} aria-label={`Steps for ${row.name}`}>
+        {OUTLET_STEPS.map(({ screen, label, path }, index) => {
+          const isNow = stand.now === screen;
+          const isDone = !isNow && done.includes(screen);
+          const state = isNow ? ", now" : isDone ? ", done" : "";
+          const stepClass = isNow ? `${styles.step} ${styles.stepNow ?? ""}` : isDone ? `${styles.step} ${styles.stepDone ?? ""}` : styles.step;
+          return (
+            <li key={screen} className={styles.stepItem}>
+              <Link href={`${row.path}${path}`} className={stepClass}>
+                <span className={styles.stepState}>
+                  Step {index + 1}
+                  {state}
+                </span>
+                <span className={styles.stepName}>{label}</span>
+                <span className={styles.stepNote}>{stand.notes[screen]}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+export default async function AllGroupsPage() {
   await requireUnlocked(PAGE_PATH);
 
   const index = await readIndex();
   const entries = activeGroups(index.groups, index.outlets);
-  const standings = await loadStandings(entries);
+  const files = await loadOutletFiles(entries);
+  const now = new Date();
 
-  const outletTotal = entries.reduce((total, entry) => total + entry.outlets.length, 0);
-  const menuTotal =
-    standings === null ? null : [...standings.values()].reduce((total, standing) => total + standing.menusRead, 0);
+  const cards = entries.map(({ group, outlets }) => {
+    // A single restaurant is a group of one, and its card is the outlet itself.
+    const isSingle = group.kind === "single" && outlets.length === 1;
+    const rows = outlets.map((outlet): OutletRow => {
+      const key = outletCountKey(group.slug, outlet.slug);
+      const outletFiles = files === null ? null : (files.get(key) ?? { menusRead: 0, plan: null });
+      return {
+        key: outlet.outletId,
+        path: adminOutletPath(group.slug, outlet.slug),
+        name: isSingle ? group.name : outlet.name,
+        detail: isSingle ? KIND_LABELS[group.kind] : outlet.description,
+        stand: outletStand(outletFacts(index, group.slug, outlet.slug, outletFiles, now)),
+      };
+    });
+    return { group, isSingle, rows };
+  });
+
+  const allRows = cards.flatMap((card) => card.rows);
+  const needs = allRows.flatMap((row): Need[] => (row.stand.need === null ? [] : [{ name: row.name, need: row.stand.need }]));
+  const summary = needSummary(needs);
 
   return (
     <section className={styles.page}>
       <div className={styles.inner}>
         <div className={styles.top}>
-          <div>
-            <h1 className={styles.title}>Admin</h1>
-            <p className={styles.lead}>Every group and outlet, and where each one stands.</p>
+          <div className={styles.topText}>
+            <h1 className={styles.title}>All groups</h1>
+            <p className={styles.lead}>Every restaurant you have set up, where each one stands, and its one next step.</p>
           </div>
-          <Link href={NEW_GROUP_PATH} className={styles.primaryButton}>
+          <Link href={NEW_GROUP_PATH} className={styles.secondaryButton}>
             New group
           </Link>
         </div>
 
-        {entries.length > 0 && (
-          <p className={styles.summary}>
-            {count(entries.length, "group")}, {count(outletTotal, "outlet")}
-            {menuTotal !== null && <>, {count(menuTotal, "menu")} read</>}
+        {allRows.length > 0 && (
+          <p className={styles.needs}>
+            <span className={styles.needsLead}>{summary.lead}</span>
+            {summary.detail !== "" && <span className={styles.needsDetail}> {summary.detail}</span>}
           </p>
         )}
 
-        {standings === null && (
+        {files === null && (
           <p className={styles.notice} role="status">
             Menu counts and plans could not be loaded right now. Refresh the page to try again.
           </p>
         )}
 
-        {entries.length === 0 ? (
+        {cards.length === 0 ? (
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>No groups yet</p>
             <p className={styles.emptyText}>Record your first restaurant, hotel, or restaurant group to begin.</p>
+            <Link href={NEW_GROUP_PATH} className={styles.primaryButton}>
+              Record your first group
+            </Link>
           </div>
         ) : (
           <ul className={styles.groups}>
-            {entries.map(({ group, outlets }) => {
-              const isSingle = group.kind === "single";
+            {cards.map(({ group, isSingle, rows }) => {
+              const only = isSingle ? rows[0] : undefined;
               return (
                 <li key={group.groupId} className={styles.group}>
-                  <div className={styles.groupHeader}>
-                    <div className={styles.groupName}>
-                      <h2 className={styles.groupTitle}>
-                        {group.name}
-                      </h2>
-                      <code className={styles.address}>{adminGroupPath(group.slug)}</code>
-                    </div>
-                    <span className={styles.kind}>{KIND_LABELS[group.kind]}</span>
-                  </div>
-
-                  {outlets.length === 0 ? (
-                    <p className={styles.noOutlets}>This group has no active outlets.</p>
+                  {only !== undefined ? (
+                    <OutletBlock row={only} level={2} />
                   ) : (
-                    <ul className={styles.outlets}>
-                      {outlets.map((outlet) => {
-                        const standing = standings?.get(outletCountKey(group.slug, outlet.slug));
-                        const name = isSingle ? group.name : outlet.name;
-                        const outletAdminPath = adminOutletPath(group.slug, outlet.slug);
-                        return (
-                          <li
-                            key={outlet.outletId}
-                            className={isSingle ? `${styles.outlet} ${styles.outletSingle}` : styles.outlet}
-                          >
-                            {!isSingle && (
-                              <div className={styles.outletName}>
-                                <span className={styles.outletTitle}>{outlet.name}</span>
-                                <code className={styles.address}>{outletAdminPath}</code>
-                                {outlet.description !== "" && (
-                                  <span className={styles.description}>{outlet.description}</span>
-                                )}
-                              </div>
-                            )}
-                            <dl className={styles.status}>
-                              <div className={styles.statusItem}>
-                                <dt>Menus read</dt>
-                                <dd>{standings === null ? "Unavailable" : (standing?.menusRead ?? 0)}</dd>
-                              </div>
-                              <div className={styles.statusItem}>
-                                <dt>Plan</dt>
-                                <dd>{standings === null ? "Unavailable" : planLabel(standing)}</dd>
-                              </div>
-                              <div className={styles.statusItem}>
-                                <dt>Program</dt>
-                                <dd>{outlet.currentProgramId === null ? "Not built yet" : "Built"}</dd>
-                              </div>
-                            </dl>
-                            <div className={styles.outletLinks}>
-                              <Link
-                                href={`${outletAdminPath}/upload`}
-                                className={styles.secondaryLink}
-                                aria-label={`Upload menus for ${name}`}
-                              >
-                                Upload menus
-                              </Link>
-                              <Link
-                                href={`${outletAdminPath}/plan`}
-                                className={styles.planLink}
-                                aria-label={`Open the plan for ${name}`}
-                              >
-                                Open plan
-                              </Link>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                    <>
+                      <div className={styles.groupHeader}>
+                        <h2 className={styles.groupTitle}>{group.name}</h2>
+                        <p className={styles.groupKind}>
+                          {KIND_LABELS[group.kind]}, {count(rows.length, "outlet")}
+                        </p>
+                      </div>
+                      {rows.length === 0 ? (
+                        <p className={styles.noOutlets}>This group has no active outlets.</p>
+                      ) : (
+                        <ul className={styles.outlets}>
+                          {rows.map((row) => (
+                            <li key={row.key} className={styles.outlet}>
+                              <OutletBlock row={row} level={3} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
                   )}
                 </li>
               );

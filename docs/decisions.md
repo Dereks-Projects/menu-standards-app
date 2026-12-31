@@ -1010,7 +1010,7 @@ Decisions 88, 90, and 98 hold.
 *Why:* the first share link worked on the first try and was handed over as a checklist. Derek had to stop the test to find out he was looking at the finished product.
 *Recorded:* December 30, 2026.
 
-**111. The first screen after unlocking is "All groups", and it guides.** Agreed by Derek on December 30, 2026, from a drawing, after he said the Admin page made him feel despair. Not built yet. It is chunk 9. The drawing is the fourth frame at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu#artboard-Admin.
+**111. The first screen after unlocking is "All groups", and it guides.** Agreed by Derek on December 30, 2026, from a drawing, after he said the Admin page made him feel despair. Built December 31, 2026, as chunk 9. The drawing is the fourth frame at https://claude.ai/artifact/37pzXsTJv7KR9qKXPWzpwu#artboard-Admin.
 1. The page is titled "All groups", the words every outlet screen already uses for the way back to it.
 2. One line at the top says how many outlets need the Admin, and which ones.
 3. Each outlet says where it stands in a few words, with a small mark, and has one dark button: its one next step. For a built program that is "Open the program". The old page had no way into a built program.
@@ -1019,6 +1019,20 @@ Decisions 88, 90, and 98 hold.
 All of it comes from what the page already reads, so it adds no cost and no wait. It can say "Flags to settle" but not how many: the count lives in the program file, and one more read for each outlet is held back for now.
 *Why:* the page reported three bare facts and offered "Upload menus" and "Open plan" for an outlet whose program was built and shared. It no longer matched the screens around it.
 *Recorded:* December 30, 2026.
+*Built:* December 31, 2026, to the drawing's fourth frame. The calls made while building it, one line each:
+- One new file works out where an outlet stands and its one next step: `src/lib/tenants/outlet-stand.ts`. The page (`src/app/admin/page.tsx`) draws what it says and decides nothing. It adds no rule and reads nothing new: the index, the one listing of storage, and each outlet's latest plan, as the old page read them.
+- An outlet "needs you" when its work has started and the next step is the Admin's: a plan to make, a plan to approve, a build to run, a program to check, flags to settle, or a program that is ready with no working link. An outlet with no menus has not started and a shared one is done, so neither is counted. The top line names up to three outlets, then says "and 2 more".
+- Links are counted by the same function the Share tab uses (`linkRows` in `src/lib/links/links.ts`), so the two screens cannot disagree about "Shared". A test holds them to it.
+- One change from the drawing: the program's version sits under Program ("Shared, version 11"), and Build says "Built". The drawing had the version under Build. Every Save on the Program screen makes a version, so the number is the program's, not the build's.
+- The Plan step says Approved, Waiting for approval, or Not started. The plan's version number is gone from this screen.
+- A plan changed after a build: the standing follows the program the team sees, and the Plan step is not called done until the plan is approved again. This screen reads the plan, so it can say so. The Program tabs still cannot (logged with chunk 8).
+- When storage cannot be listed, every outlet is still shown. One with a program stands on the index. One without says "Not known right now", and is not counted as needing the Admin.
+- An outlet inside a group shows its description under its name. The drawing had no line for it, and the old page showed it.
+- On phones narrower than 360 pixels the four steps sit two by two. Four across broke the word "Program" in two.
+- The empty page gets one dark button, "Record your first group". "New group" at the top is now the quiet button, so each outlet's next step is the only dark button near it.
+- `OUTLET_STEPS` in `src/components/outlet/OutletNav.tsx` is now exported, so both screens read one list of steps. The step styles are written twice, in `OutletNav.module.css` and `Admin.module.css`, and each file says so.
+- The tooltip in the drawing's fourth frame is chunk 10 (decision 113), not this chunk.
+- Tested offline: 18 checks of the rules, the page as the server draws it, 20 browser scenes at five widths from 320 to 1200 pixels, and 46 breaks on purpose, all noticed. Every earlier suite still passes.
 
 **112. A save takes the index's version tag from storage's own answer.** Decided December 30, 2026, after the live site could not make a link.
 *What happened:* Derek pressed "Make the link" twice, five minutes apart, and both failed with "The link could not be saved." Vercel's log held the reason both times: "The index kept changing during this update. Try again." Storage had refused the save three tries in a row, each time saying the version tag was not current. Nobody else was writing. The last save that worked was the first link, that morning. Chunk 8 did not touch the saving code.

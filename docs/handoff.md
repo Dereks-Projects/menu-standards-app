@@ -3,11 +3,13 @@
 Written December 30, 2026, at the end of the thread that built chunk 7, the share links (decision 107), and agreed the next chunk with Derek.
 Updated the same day by the thread that built chunk 8: the admin's Program screen, laid out like the team's view (decision 109). Chunk 8 is live: it passed lint and build and was pushed as commit `61c1009`.
 
+Updated December 31, 2026 by the thread that built chunk 9, the "All groups" screen (decision 111). **Chunk 9 is written to Derek's folder and tested offline. It is not live until `.git/logs/HEAD` shows a commit for it and `.git/logs/refs/remotes/origin/main` shows the push.** If lint or build failed, that is the first thing to fix: ask Derek for the exact message.
+
 **Saving was broken on the live site and is fixed** (decision 112). Storage refused every save of the index, because the version tag that arrives with the file carries "W/" on the front. A save now asks storage for the tag. Derek pushed it and made a link at 5:44 PM on December 30, and the log proved the cause. The Vercel connector Derek added that day reads the logs. Use it to read only.
 
-**Next, in a fresh thread, in this order:**
-1. Chunk 9, the "All groups" screen (decision 111, drawing frame 4).
-2. Chunk 10, the team's link on a phone, and tooltips for the admin (decision 113, drawing frames 5 and 6).
+**Next, in this order:**
+1. Chunk 9: Derek runs the five commands, then walk him through "All groups" on the live site (decision 110), and on into the walk still owed from chunk 8.
+2. Chunk 10, the team's link on a phone, and tooltips for the admin (decision 113, drawing frames 5 and 6). Two calls are Derek's and were put to him on December 30 without an answer yet: whether the guest question in its own box is built with chunk 10 or held (it reopens the lesson writer, decision 103, and needs a paid rebuild), and whether the band keeps the shade `#4f0f14`.
 Derek agreed all of it from drawings and is "on board with changes". Give him a short plan and wait for his go. He was getting lost in the detail by the end of this thread: keep every reply short, one step at a time, and say what he is looking at.
 
 **Still owed from chunk 8:** the walk through of Overview, Review, and the four team tabs (decision 110), and the two checks left from chunk 7: shut a link off, and open a blocker again to see the links pause. Derek saw the Share tab and the team's link, and made links.
@@ -41,7 +43,7 @@ Decision 98 set four chunks to **Milestone 2**: one complete program for one out
 | 7 | The share links: employee and manager (decision 107) | Live December 30, commit `133bb57`. Lint and build passed first time. Derek made an employee link and used the program on his phone |
 | 8 | The admin's Program screen as tabs (decision 109) | **Live December 30. The walk through (decision 110) is half done** |
 | fix | Saving the index (decision 112) | **Live December 30, and proven by the log** |
-| 9 | The "All groups" screen (decision 111) | **Agreed from a drawing. Not built** |
+| 9 | The "All groups" screen (decision 111) | **Built December 31 and written to the folder. Not live until Derek pushes** |
 | 10 | The team's link on a phone, and admin tooltips (decision 113) | **Agreed from drawings. Not built** |
 
 Live site: https://menu-standards-app.vercel.app (the menustandards.com domain is not connected yet). Deploy is a push to main.
@@ -157,6 +159,15 @@ What follows is the plan this chunk was built from, kept for the record.
 - **Derek's own list for the link pages is open.** He said the tabs across the top look a little odd. Ask what else as he uses it. Do not go looking for more.
 - **The landing page's words are settled** (decision 108). The page itself is Phase 11.
 - **Uncommitted in his folder as this note was updated:** every chunk 8 file, `docs/decisions.md`, `docs/build-plan.md`, and this file. The three documents as they stood before chunk 8 were committed and pushed on December 30 ("Docs: decisions 108 to 110, chunk 8 planned").
+
+## Chunk 9, the "All groups" screen: built, not yet live
+
+Decision 111 has the calls made while building, and the build plan has the list and what was logged.
+
+- **What is in the folder.** New: `src/lib/tenants/outlet-stand.ts`. Rewritten: `src/app/admin/page.tsx` and `src/app/admin/Admin.module.css`. One word changed: `OUTLET_STEPS` is exported from `src/components/outlet/OutletNav.tsx`.
+- **What Derek should see on the live site.** The page is titled "All groups". One line at the top says what needs him. Test Kitchen is one card: "Shared with your team" and a dark "Open the program" button if a link is working, or "Ready to share" and "Make a link" if none is. Under it, four steps: Menus, Plan, Build, Program.
+- **One change from the drawing**, said to Derek: the version number sits under Program, and Build says "Built".
+- **The test kit was saved again with chunk 9.** Its README says what is new: `stand.test.ts`, `groups.test.tsx`, `run6.js`, and the groups `c9s`, `c9g`, and `c9b` in `mut/mutate.py`.
 
 ## After chunk 8: the rest of Phase 8
 

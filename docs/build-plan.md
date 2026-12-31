@@ -487,10 +487,20 @@ Found on the live site during the walk through of chunk 8: no link could be made
 - [x] `pnpm lint`, `pnpm build`, commit, push. Done December 30, 2026
 - [x] Derek made a link on the live site at 5:44 PM. It saved, and the log proved the cause: the tag with the file carries "W/" on the front
 
-### Chunk 9: the "All groups" screen (decision 111, agreed from a drawing, not built)
-- [ ] `src/app/admin/page.tsx` and `Admin.module.css`, to the drawing's fourth frame
-- [ ] Where each outlet stands, worked out from the index alone
-- [ ] Offline tests, then `pnpm lint`, `pnpm build`, push, and a walk through
+### Chunk 9: the "All groups" screen (decision 111, built December 31, 2026)
+Screens only. No rule in `flags.ts`, `src/lib/links/`, or storage changed, and the page reads nothing it did not read before.
+- [x] Derek said go, December 31, 2026
+- [x] `src/app/admin/page.tsx` and `Admin.module.css`, to the drawing's fourth frame
+- [x] `src/lib/tenants/outlet-stand.ts`: where each outlet stands, its one next step, and the top line, worked out from the index and the one listing of storage
+- [x] `src/components/outlet/OutletNav.tsx`: `OUTLET_STEPS` is exported, so both screens read one list of steps
+- [x] Offline tests: every earlier suite, both type checks, `stand.test.ts` (18), `groups.test.tsx`, 20 browser scenes at five widths, and 46 of 46 breaks on purpose noticed
+- [ ] `pnpm lint`, `pnpm build`, commit, push
+- [ ] Walk through it live with Derek (decision 110), and finish the walk owed from chunk 8: Overview, Review, and the four team tabs
+
+### Logged with chunk 9, not fixed
+- The step styles are written twice, in `OutletNav.module.css` and `Admin.module.css`. One shared piece can replace them when the steps next change
+- The page cannot say how many flags are open, or whether a build was started and not finished. Each needs one more read for every outlet (decision 111)
+- The site's menu still says "Admin" for this page (`src/config/site.ts`). The page is titled "All groups"
 
 ### Chunk 10: the team's link on a phone, and admin tooltips (decision 113, agreed from drawings, not built)
 - [ ] Welcome: the dark band, the three steps as rows, the first lessons

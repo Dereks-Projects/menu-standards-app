@@ -34,8 +34,10 @@ const ADMIN_PATH = "/admin";
  * The outlet's steps, in the order the work happens. Each path is added to
  * the outlet's address, and matches a folder under
  * src/app/admin/[group]/[outlet]/. Program is the outlet's own address.
+ * The "All groups" screen (src/app/admin/page.tsx) draws the same steps
+ * under each outlet, so it reads them from here.
  */
-const OUTLET_STEPS = [
+export const OUTLET_STEPS = [
   { screen: "upload", label: "Menus", path: "/upload" },
   { screen: "plan", label: "Plan", path: "/plan" },
   { screen: "build", label: "Build", path: "/build" },
